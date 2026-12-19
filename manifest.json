@@ -1,0 +1,16 @@
+{
+  "name": "Makeeezy Fee",
+  "short_name": "Makeeezy Fee",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f0f4f9",
+  "theme_color": "#0067c0",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2991/2991148.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
