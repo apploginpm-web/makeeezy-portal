@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Makeeezy Fee</title>
+  <style>
+    :root {
+      --bg-base: #f0f4f9;
+      --bg-gradient:
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.22) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(129, 140, 248, 0.22) 0px, transparent 48%),
+        radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.14) 0px, transparent 45%),
+        radial-gradient(at 0% 100%, rgba(99, 102, 241, 0.16) 0px, transparent 45%),
+        linear-gradient(135deg, #eef2ff 0%, #f8fafc 50%, #f0f9ff 100%);
+      --acrylic: rgba(255, 255, 255, 0.68);
+      --acrylic-strong: rgba(255, 255, 255, 0.86);
+      --acrylic-solid: rgba(255, 255, 255, 0.96);
+      --border: rgba(255, 255, 255, 0.92);
+      --stroke: rgba(15, 23, 42, 0.08);
+      --stroke-strong: rgba(15, 23, 42, 0.14);
+      --accent: #0067c0;
+      --accent-hover: #005a9e;
+      --accent-grad: linear-gradient(135deg, #0078d4 0%, #005fb8 100%);
+      --accent-soft: rgba(0, 103, 192, 0.1);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --success: #0d7a36;
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --success-grad: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      --danger: #c42b1c;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --danger-grad: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      --warn: #b45309;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04), 0 0 1px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      background-image: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      padding: 20px 16px 48px;
+      overflow-x: hidden;
+    }
+
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(85px);
+      z-index: -1;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .blob-1 { width: 380px; height: 380px; background: #60a5fa; top: -100px; left: -80px; }
+    .blob-2 { width: 340px; height: 340px; background: #a78bfa; bottom: -80px; right: -60px; }
+
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg-base);
+      background-image: var(--bg-gradient);
+      display: grid;
+      place-items: center;
+      z-index: 2000;
+      padding: 20px;
+    }
+    .lock-screen.hidden { display: none; }
+
+    .lock-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--acrylic-solid);
+      backdrop-filter: blur(30px) saturate(160%);
+      -webkit-backdrop-filter: blur(30px) saturate(160%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 34px 28px 28px;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-grad);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 20px;
+      box-shadow: 0 8px 18px rgba(0, 103, 192, 0.32);
+      flex-shrink: 0;
+    }
+    .lock-card .brand-icon {
+      width: 58px;
+      height: 58px;
+      font-size: 26px;
+      border-radius: 16px;
+      margin: 0 auto 14px;
+    }
+    .lock-card h2 { margin: 0 0 6px; font-size: 23px; font-weight: 700; letter-spacing: -0.02em; }
+    .lock-card p { margin: 0 0 20px; font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+    .lock-form { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+    .field-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+      letter-spacing: 0.01em;
+    }
+    .lock-error {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--danger);
+      background: var(--danger-soft);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      display: none;
+      text-align: center;
+    }
+    .auth-mode-note {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      line-height: 1.45;
+    }
+    .auth-mode-note.setup {
+      color: var(--success);
+      background: var(--success-soft);
+    }
+
+    .app-shell { max-width: 960px; margin: auto; }
+    .app-shell.locked { display: none; }
+
+    .titlebar {
+      background: var(--acrylic);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+      display: inline-block;
+    }
+    .live-dot.offline {
+      background: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--acrylic-strong);
+      border: 1px solid var(--stroke);
+      padding: 5px 12px 5px 6px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent-grad);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .btn-pill {
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--acrylic-strong);
+      color: var(--accent);
+      border: 1px solid rgba(0, 103, 192, 0.2);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-pill:hover { background: var(--accent-soft); transform: translateY(-1px); }
+
+    .btn-logout {
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(239, 68, 68, 0.08);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.18);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-logout:hover { background: var(--danger-soft); transform: translateY(-1px); }
+
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+    .kpi-card {
+      background: var(--acrylic-strong);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 26px; font-weight: 700; margin-top: 6px; letter-spacing: -0.025em; }
+    .kpi-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; }
+    .kpi-icon.green { background: var(--success-soft); color: var(--success); }
+    .kpi-icon.red { background: var(--danger-soft); color: var(--danger); }
+    .kpi-icon.blue { background: var(--accent-soft); color: var(--accent); }
+
+    .green { color: var(--success); }
+    .red { color: var(--danger); }
+    .blue { color: var(--accent); }
+    .amber { color: var(--warn); }
+
+    .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+    .split-card {
+      background: var(--acrylic);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .split-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .split-name { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+    .share-pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+    .split-amt { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
+    .progress-track { height: 6px; width: 100%; background: rgba(15, 23, 42, 0.08); border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+    .progress-fill { height: 100%; background: var(--accent-grad); border-radius: 999px; }
+    .progress-fill.alt { background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); }
+    .split-detail { font-size: 12px; color: var(--text-secondary); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+
+    .approval-panel {
+      background: linear-gradient(135deg, rgba(255, 251, 235, 0.94), rgba(254, 243, 199, 0.85));
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+      display: none;
+    }
+    .approval-panel h2 { margin: 0 0 12px; font-size: 14.5px; color: var(--warn); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+    .breakdown { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip {
+      background: var(--acrylic-strong);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-sm);
+    }
+    .chip strong { color: var(--danger); margin-left: 4px; font-weight: 700; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+    .panel {
+      background: var(--acrylic-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--stroke); }
+    .panel h2 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+    .count-badge { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(15, 23, 42, 0.06); color: var(--text-secondary); }
+    .count-badge.red { background: var(--danger-soft); color: var(--danger); }
+    .count-badge.green { background: var(--success-soft); color: var(--success); }
+
+    .form-stack { display: flex; flex-direction: column; gap: 11px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-bottom: 2px solid rgba(15, 23, 42, 0.18);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    input:hover, select:hover { background: #ffffff; }
+    input:focus, select:focus {
+      background: #ffffff;
+      border-color: rgba(0, 103, 192, 0.35);
+      border-bottom-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 103, 192, 0.1);
+    }
+
+    .custom-note { font-size: 12px; font-weight: 500; color: var(--warn); background: var(--warn-soft); padding: 8px 11px; border-radius: var(--radius-sm); display: none; }
+
+    button {
+      padding: 11px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--accent-grad); color: #ffffff; box-shadow: 0 4px 12px rgba(0, 103, 192, 0.25); }
+    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-primary:active { transform: scale(0.985); }
+
+    .btn-danger { background: var(--danger-grad); color: #ffffff; box-shadow: 0 4px 12px rgba(196, 43, 28, 0.22); }
+    .btn-danger:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-danger:active { transform: scale(0.985); }
+
+    .btn-secondary { background: #ffffff; color: var(--text-primary); border: 1px solid var(--stroke-strong); }
+    .btn-secondary:hover { background: #f8fafc; }
+
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
+    .btn-approve { background: var(--success-grad); color: white; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25); }
+    .btn-approve:hover { filter: brightness(1.06); }
+    .btn-reject { background: var(--danger-soft); color: var(--danger); }
+    .btn-reject:hover { background: rgba(239, 68, 68, 0.22); }
+    .btn-undo { background: rgba(15, 23, 42, 0.06); color: var(--text-secondary); }
+    .btn-undo:hover { background: rgba(15, 23, 42, 0.12); color: var(--text-primary); }
+
+    ul { list-style: none; margin: 0; padding: 0; }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 13px;
+      margin-bottom: 7px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      transition: all 0.14s ease;
+      gap: 10px;
+    }
+    li:hover { background: #ffffff; border-color: var(--stroke-strong); box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04); }
+    li:last-child { margin-bottom: 0; }
+
+    .item-meta { display: flex; flex-direction: column; gap: 3px; }
+    .item-title { font-weight: 600; color: var(--text-primary); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .item-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; }
+    .pill-paid { background: var(--success-soft); color: var(--success); }
+    .pill-pending { background: var(--danger-soft); color: var(--danger); }
+    .pill-cat { background: var(--warn-soft); color: var(--warn); }
+
+    .item-right { display: flex; align-items: center; gap: 8px; font-weight: 700; flex-shrink: 0; }
+    .btn-del { background: transparent; color: var(--text-muted); border: 1px solid transparent; padding: 5px 8px; font-size: 12px; border-radius: 7px; }
+    .btn-del:hover { background: var(--danger-soft); color: var(--danger); }
+
+    .empty { justify-content: center; color: var(--text-muted); font-size: 13px; font-weight: 500; background: transparent; border: 1px dashed rgba(15, 23, 42, 0.14); padding: 18px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.36);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      place-items: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--acrylic-solid);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-box h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+    .modal-box p { margin: 0 0 14px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .modal-highlight { background: var(--accent-soft); border: 1px solid rgba(0, 103, 192, 0.18); border-radius: var(--radius-md); padding: 13px 14px; font-size: 13.5px; line-height: 1.55; }
+    .modal-highlight.ok { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.28); }
+    .modal-highlight.bad { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.28); }
+
+    @media (max-width: 700px) {
+      .summary, .split-grid, .grid-2 { grid-template-columns: 1fr; }
+      .kpi-value { font-size: 22px; }
+      .titlebar { padding: 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <!-- Teacher Setup / PIN Login Screen -->
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-card">
+      <div class="brand-icon">M</div>
+      <h2>Makeeezy Fee</h2>
+      <p id="lockSubtitle">Aap kaun se teacher hain? Select karke apna PIN set ya login karein.</p>
+
+      <form id="authForm" class="lock-form">
+        <div>
+          <label class="field-label" for="teacherSelect">Select Teacher</label>
+          <select id="teacherSelect" required>
+            <option value="">-- Teacher chuniye --</option>
+            <option value="Priyanshu Sir" id="optPriyanshu">Priyanshu Sir</option>
+            <option value="Satyam" id="optSatyam">Satyam Sir</option>
+          </select>
+        </div>
+
+        <div class="auth-mode-note" id="authModeNote" style="display:none;"></div>
+
+        <div id="pinFieldsWrap" style="display:none;">
+          <label class="field-label" for="pinInput" id="pinInputLabel">Enter PIN</label>
+          <input type="password" inputmode="numeric" maxlength="6" id="pinInput" placeholder="4 se 6 digits ka PIN" autocomplete="off" />
+        </div>
+
+        <div id="confirmPinWrap" style="display:none;">
+          <label class="field-label" for="confirmPinInput">Confirm PIN</label>
+          <input type="password" inputmode="numeric" maxlength="6" id="confirmPinInput" placeholder="PIN dobara daalein" autocomplete="off" />
+        </div>
+
+        <div class="lock-error" id="lockError"></div>
+        <button type="submit" class="btn-primary" id="authSubmitBtn" style="margin-top:4px;" disabled>Continue</button>
+      </form>
+
+      <div style="margin-top:14px; font-size:11.5px; color:var(--text-muted);" id="cloudLockStatus">
+        Cloud se teacher status load ho raha hai...
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div class="app-shell locked" id="appShell">
+    <header class="titlebar">
+      <div class="brand">
+        <div class="brand-icon">M</div>
+        <div>
+          <h1>Makeeezy Fee</h1>
+          <p><span class="live-dot" id="syncDot"></span> <span id="syncText">Connecting to Cloud...</span></p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="user-chip">
+          <span class="avatar" id="userAvatar">P</span>
+          <span id="loggedInBadge">Priyanshu Sir</span>
+        </div>
+        <button type="button" class="btn-pill" id="changePinBtn">Change PIN</button>
+        <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <section class="summary">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Total Fees (Paid)</div>
+          <div class="kpi-value green" id="totalFees">₹0</div>
+        </div>
+        <div class="kpi-icon green">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Total Expenses</div>
+          <div class="kpi-value red" id="totalExp">₹0</div>
+        </div>
+        <div class="kpi-icon red">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 9h6M9 13h6M9 17h4"/></svg>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Final Net Profit</div>
+          <div class="kpi-value blue" id="netProfit">₹0</div>
+        </div>
+        <div class="kpi-icon blue">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M17 7h4v4"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <div class="split-grid">
+      <div class="split-card">
+        <div class="split-top">
+          <div class="split-name">
+            Priyanshu Sir <span class="share-pill">66.66%</span>
+          </div>
+          <div class="split-amt" id="priyanshuTotal">₹0</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width: 66.66%;"></div></div>
+        <div class="split-detail" id="priyanshuDetail">
+          <span>Profit Share: ₹0</span>
+          <span>Pocket Exp: ₹0</span>
+        </div>
+      </div>
+
+      <div class="split-card">
+        <div class="split-top">
+          <div class="split-name">
+            Satyam Sir <span class="share-pill">33.33%</span>
+          </div>
+          <div class="split-amt" id="satyamTotal">₹0</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill alt" style="width: 33.33%;"></div></div>
+        <div class="split-detail" id="satyamDetail">
+          <span>Profit Share: ₹0</span>
+          <span>Pocket Exp: ₹0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="approval-panel" id="approvalPanel">
+      <h2>
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        Pending Partner Approvals
+      </h2>
+      <ul id="approvalList"></ul>
+    </div>
+
+    <div class="breakdown" id="catBreakdown"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Student Fee Entry</h2>
+        </div>
+        <form id="feeForm" class="form-stack">
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="studentClass">Class</label>
+              <select id="studentClass">
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5" selected>Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10">Class 10</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="studentDropdown">Student</label>
+              <select id="studentDropdown" required></select>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="feeOption">Fee Amount</label>
+            <select id="feeOption">
+              <option value="700" selected>₹700 (Default Fee)</option>
+              <option value="custom" id="customOptionLabel">Custom Amount...</option>
+            </select>
+          </div>
+
+          <div class="custom-note" id="customNote">
+            Tay fees (₹700) se kam ya zyada hone par dusre partner ki permission zaroori hogi.
+          </div>
+
+          <button type="submit" class="btn-primary" id="feeSubmitBtn">Submit Fee (Mark Paid)</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Add Expense (Kharcha)</h2>
+        </div>
+        <form id="expForm" class="form-stack">
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="expCategory">Category</label>
+              <select id="expCategory" required>
+                <option value="Print">Print</option>
+                <option value="Notes">Notes</option>
+                <option value="Chalk">Chalk</option>
+                <option value="Marker">Marker</option>
+                <option value="Rent">Rent</option>
+                <option value="Light">Light</option>
+                <option value="Stationery">Stationery</option>
+                <option value="Other" id="expOtherOptionLabel">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="expPaidBy">Paid By</label>
+              <select id="expPaidBy">
+                <option value="Common Cash">Common Cash</option>
+                <option value="Priyanshu Sir">Priyanshu Sir</option>
+                <option value="Satyam">Satyam Sir</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="expAmount">Amount (₹)</label>
+            <input type="number" id="expAmount" placeholder="Enter Amount" required />
+          </div>
+          <button type="submit" class="btn-danger">Save Expense</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="red">Unpaid Students</h2>
+          <span class="count-badge red" id="unpaidCount">0</span>
+        </div>
+        <ul id="unpaidList"></ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="green">Paid Students</h2>
+          <span class="count-badge green" id="paidCount">0</span>
+        </div>
+        <ul id="paidList"></ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Recent Expenses</h2>
+        <span class="count-badge" id="expCount">0</span>
+      </div>
+      <ul id="expList"></ul>
+    </div>
+  </div>
+
+  <!-- Change PIN Modal -->
+  <div class="modal-backdrop" id="changePinModal">
+    <div class="modal-box">
+      <h3>Change Your PIN</h3>
+      <p>Apna naya 4 se 6 digits ka PIN set karein.</p>
+      <div class="form-stack">
+        <input type="password" inputmode="numeric" maxlength="6" id="oldPinInput" placeholder="Purana PIN daalein" />
+        <input type="password" inputmode="numeric" maxlength="6" id="newPinInput" placeholder="Naya PIN (4-6 digits)" />
+        <input type="password" inputmode="numeric" maxlength="6" id="confirmNewPinInput" placeholder="Naya PIN dobara daalein" />
+        <div class="lock-error" id="changePinError"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="changePinCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="changePinSave">Save PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Fee Modal -->
+  <div class="modal-backdrop" id="customModal">
+    <div class="modal-box">
+      <h3>Custom Fee Amount</h3>
+      <p>Tay fees <strong>₹700</strong> se kam ya zyada hone par dusre partner ki permission lagegi.</p>
+      <input type="number" id="modalFeeInput" placeholder="Enter Amount (₹)" min="0" />
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="modalCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="modalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Other Expense Modal -->
+  <div class="modal-backdrop" id="expOtherModal">
+    <div class="modal-box">
+      <h3>Other Expense</h3>
+      <p>Kis tarah ka expense hai? Naam daalein:</p>
+      <input type="text" id="expOtherInput" placeholder="Expense ka naam (e.g. Tea, Fan Repair)" />
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="expOtherCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="expOtherConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Student Modal -->
+  <div class="modal-backdrop" id="studentModal">
+    <div class="modal-box">
+      <h3 id="studentModalTitle">Add Student</h3>
+      <p>Naye bacche ka naam daalein. Ye hamesha ke liye save ho jayega (delete nahi hoga).</p>
+      <input type="text" id="newStudentNameInput" placeholder="Enter Student Name" />
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="studentModalCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="studentModalConfirm">Add Student</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Approval Request Modal -->
+  <div class="modal-backdrop" id="approvalPopupModal">
+    <div class="modal-box">
+      <h3 class="amber" id="approvalPopupTitle">Approval Request Aayi Hai</h3>
+      <p id="approvalPopupDesc">Kripya approve ya reject karein:</p>
+      <div class="modal-highlight" id="approvalPopupBody"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-reject" id="popupRejectBtn">Reject</button>
+        <button type="button" class="btn-approve" id="popupApproveBtn">Approve</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Notification Modal -->
+  <div class="modal-backdrop" id="notifPopupModal">
+    <div class="modal-box">
+      <h3 id="notifPopupTitle">Update</h3>
+      <div class="modal-highlight" id="notifPopupBody"></div>
+      <button type="button" class="btn-primary" id="notifOkBtn" style="width:100%; margin-top:16px;">OK, Theek Hai</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAEeN4-zaRX96TduVGYz2-R9Zq5Z2fEVV8",
+      authDomain: "makeeezy-fee.firebaseapp.com",
+      projectId: "makeeezy-fee",
+      storageBucket: "makeeezy-fee.firebasestorage.app",
+      messagingSenderId: "394713725963",
+      appId: "1:394713725963:web:752fcaf8a09271fbd69b0e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const STATE_DOC = doc(db, "makeeezy", "sharedState");
+
+    const STANDARD_FEE = 700;
+
+    // Elements
+    const lockScreen = document.getElementById('lockScreen');
+    const appShell = document.getElementById('appShell');
+    const authForm = document.getElementById('authForm');
+    const teacherSelect = document.getElementById('teacherSelect');
+    const optPriyanshu = document.getElementById('optPriyanshu');
+    const optSatyam = document.getElementById('optSatyam');
+    const authModeNote = document.getElementById('authModeNote');
+    const pinFieldsWrap = document.getElementById('pinFieldsWrap');
+    const pinInputLabel = document.getElementById('pinInputLabel');
+    const pinInput = document.getElementById('pinInput');
+    const confirmPinWrap = document.getElementById('confirmPinWrap');
+    const confirmPinInput = document.getElementById('confirmPinInput');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const lockError = document.getElementById('lockError');
+    const cloudLockStatus = document.getElementById('cloudLockStatus');
+
+    const loggedInBadge = document.getElementById('loggedInBadge');
+    const userAvatar = document.getElementById('userAvatar');
+    const changePinBtn = document.getElementById('changePinBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const syncDot = document.getElementById('syncDot');
+    const syncText = document.getElementById('syncText');
+
+    const changePinModal = document.getElementById('changePinModal');
+    const oldPinInput = document.getElementById('oldPinInput');
+    const newPinInput = document.getElementById('newPinInput');
+    const confirmNewPinInput = document.getElementById('confirmNewPinInput');
+    const changePinError = document.getElementById('changePinError');
+    const changePinCancel = document.getElementById('changePinCancel');
+    const changePinSave = document.getElementById('changePinSave');
+
+    const approvalPopupModal = document.getElementById('approvalPopupModal');
+    const approvalPopupTitle = document.getElementById('approvalPopupTitle');
+    const approvalPopupDesc = document.getElementById('approvalPopupDesc');
+    const approvalPopupBody = document.getElementById('approvalPopupBody');
+    const popupApproveBtn = document.getElementById('popupApproveBtn');
+    const popupRejectBtn = document.getElementById('popupRejectBtn');
+
+    const notifPopupModal = document.getElementById('notifPopupModal');
+    const notifPopupTitle = document.getElementById('notifPopupTitle');
+    const notifPopupBody = document.getElementById('notifPopupBody');
+    const notifOkBtn = document.getElementById('notifOkBtn');
+
+    // State
+    let currentUser = localStorage.getItem('mk_logged_user') || '';
+    let teacherPins = {}; // { "Priyanshu Sir": "1234", "Satyam": "5678" }
+    let fees = [];
+    let pendingFees = [];
+    let pendingExpDeletes = [];
+    let expenses = [];
+    let notifications = [];
+    let selectedCustomAmount = null;
+    let selectedOtherExpense = null;
+    let activePopup = null;
+    let cloudLoaded = false;
+
+    function fmt(num) {
+      return '₹' + Number(num).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
+
+    function displayName(user) {
+      return user === 'Satyam' ? 'Satyam Sir' : user;
+    }
+
+    function showLockError(msg) {
+      lockError.textContent = msg;
+      lockError.style.display = msg ? 'block' : 'none';
+    }
+
+    function updateTeacherDropdownUI() {
+      const pSet = Boolean(teacherPins['Priyanshu Sir']);
+      const sSet = Boolean(teacherPins['Satyam']);
+
+      optPriyanshu.textContent = pSet ? 'Priyanshu Sir (PIN Generated ✓)' : 'Priyanshu Sir (Set New PIN)';
+      optSatyam.textContent = sSet ? 'Satyam Sir (PIN Generated ✓)' : 'Satyam Sir (Set New PIN)';
+
+      // Disable already-generated teacher ONLY during first-time setup (when the other teacher hasn't set a PIN yet)
+      const bothReady = pSet && sSet;
+      optPriyanshu.disabled = !bothReady && pSet;
+      optSatyam.disabled = !bothReady && sSet;
+
+      if (!bothReady && teacherSelect.value) {
+        if ((teacherSelect.value === 'Priyanshu Sir' && pSet) || (teacherSelect.value === 'Satyam' && sSet)) {
+          teacherSelect.value = '';
+        }
+      }
+
+      if (cloudLoaded) {
+        if (bothReady) {
+          cloudLockStatus.textContent = 'Dono teachers ka PIN set hai. Apna naam chun kar PIN se login karein.';
+        } else if (pSet || sSet) {
+          const doneWho = pSet ? 'Priyanshu Sir' : 'Satyam Sir';
+          const leftWho = pSet ? 'Satyam Sir' : 'Priyanshu Sir';
+          cloudLockStatus.textContent = `${doneWho} ka PIN set ho chuka hai. Ab ${leftWho} apna PIN generate karein.`;
+        } else {
+          cloudLockStatus.textContent = 'First time setup: Pehle apna teacher naam chuniye aur PIN generate kariye.';
+        }
+      }
+
+      syncAuthFormMode();
+    }
+
+    function syncAuthFormMode() {
+      const selected = teacherSelect.value;
+      showLockError('');
+
+      if (!selected) {
+        authModeNote.style.display = 'none';
+        pinFieldsWrap.style.display = 'none';
+        confirmPinWrap.style.display = 'none';
+        authSubmitBtn.disabled = true;
+        authSubmitBtn.textContent = 'Continue';
+        return;
+      }
+
+      const hasPin = Boolean(teacherPins[selected]);
+      pinFieldsWrap.style.display = 'block';
+      authSubmitBtn.disabled = false;
+
+      if (!hasPin) {
+        authModeNote.className = 'auth-mode-note setup';
+        authModeNote.textContent = `${displayName(selected)} ke liye apna naya permanent PIN (4–6 digits) generate karein.`;
+        authModeNote.style.display = 'block';
+        pinInputLabel.textContent = 'Create New PIN';
+        confirmPinWrap.style.display = 'block';
+        authSubmitBtn.textContent = 'Generate PIN & Login';
+      } else {
+        authModeNote.className = 'auth-mode-note';
+        authModeNote.textContent = `Welcome back ${displayName(selected)}! Apna PIN daal kar login karein.`;
+        authModeNote.style.display = 'block';
+        pinInputLabel.textContent = 'Enter Your PIN';
+        confirmPinWrap.style.display = 'none';
+        authSubmitBtn.textContent = 'Login';
+      }
+    }
+
+    teacherSelect.addEventListener('change', () => {
+      pinInput.value = '';
+      confirmPinInput.value = '';
+      syncAuthFormMode();
+    });
+
+    async function pushState() {
+      try {
+        syncText.textContent = 'Syncing...';
+        await setDoc(STATE_DOC, {
+          teacherPins,
+          fees,
+          pendingFees,
+          pendingExpDeletes,
+          expenses,
+          notifications,
+          updatedAt: new Date().toISOString()
+        });
+        syncDot.classList.remove('offline');
+        syncText.textContent = 'Live Cloud Synced';
+      } catch (err) {
+        syncDot.classList.add('offline');
+        syncText.textContent = 'Offline / Sync Error';
+        console.error(err);
+      }
+    }
+
+    function openAppForUser(user) {
+      currentUser = user;
+      localStorage.setItem('mk_logged_user', user);
+      loggedInBadge.textContent = displayName(user);
+      userAvatar.textContent = user.charAt(0).toUpperCase();
+      lockScreen.classList.add('hidden');
+      appShell.classList.remove('locked');
+      render();
+      checkPopups();
+    }
+
+    function showLockScreen() {
+      approvalPopupModal.classList.remove('open');
+      notifPopupModal.classList.remove('open');
+      lockScreen.classList.remove('hidden');
+      appShell.classList.add('locked');
+      pinInput.value = '';
+      confirmPinInput.value = '';
+      teacherSelect.value = '';
+      updateTeacherDropdownUI();
+    }
+
+    // Start live Firestore sync immediately so lock screen knows which teacher has generated PIN
+    onSnapshot(STATE_DOC, (snap) => {
+      cloudLoaded = true;
+      if (snap.exists()) {
+        const data = snap.data();
+        teacherPins = (data.teacherPins && typeof data.teacherPins === 'object') ? data.teacherPins : {};
+        fees = Array.isArray(data.fees) ? data.fees : [];
+        pendingFees = Array.isArray(data.pendingFees) ? data.pendingFees : [];
+        pendingExpDeletes = Array.isArray(data.pendingExpDeletes) ? data.pendingExpDeletes : [];
+        expenses = Array.isArray(data.expenses) ? data.expenses : [];
+        notifications = Array.isArray(data.notifications) ? data.notifications : [];
+      }
+      syncDot.classList.remove('offline');
+      syncText.textContent = 'Live Cloud Synced';
+      updateTeacherDropdownUI();
+
+      const savedUser = localStorage.getItem('mk_logged_user');
+      if (savedUser && teacherPins[savedUser]) {
+        openAppForUser(savedUser);
+      } else {
+        showLockScreen();
+      }
+    }, (err) => {
+      cloudLoaded = true;
+      syncDot.classList.add('offline');
+      syncText.textContent = 'Sync Error (Check Rules)';
+      cloudLockStatus.textContent = 'Cloud connect nahi hua — Firebase Rules check karein.';
+      console.error(err);
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const selected = teacherSelect.value;
+      if (!selected) return;
+
+      const pin = pinInput.value.trim();
+      if (!/^\d{4,6}$/.test(pin)) {
+        showLockError('PIN sirf 4 se 6 digits (numbers) ka hona chahiye.');
+        pinInput.focus();
+        return;
+      }
+
+      if (!teacherPins[selected]) {
+        const confirmPin = confirmPinInput.value.trim();
+        if (pin !== confirmPin) {
+          showLockError('Dono PIN match nahi kar rahe! Dobara check karein.');
+          confirmPinInput.focus();
+          return;
+        }
+        teacherPins[selected] = pin;
+        await pushState();
+        openAppForUser(selected);
+      } else {
+        if (teacherPins[selected] !== pin) {
+          showLockError('Galat PIN! Sahi PIN daalein.');
+          pinInput.focus();
+          return;
+        }
+        openAppForUser(selected);
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      localStorage.removeItem('mk_logged_user');
+      currentUser = '';
+      showLockScreen();
+    });
+
+    // Change PIN Modal
+    changePinBtn.addEventListener('click', () => {
+      oldPinInput.value = '';
+      newPinInput.value = '';
+      confirmNewPinInput.value = '';
+      changePinError.style.display = 'none';
+      changePinModal.classList.add('open');
+      setTimeout(() => oldPinInput.focus(), 50);
+    });
+
+    changePinCancel.addEventListener('click', () => {
+      changePinModal.classList.remove('open');
+    });
+
+    changePinModal.addEventListener('click', (e) => {
+      if (e.target === changePinModal) changePinModal.classList.remove('open');
+    });
+
+    changePinSave.addEventListener('click', async () => {
+      const oldPin = oldPinInput.value.trim();
+      const newPin = newPinInput.value.trim();
+      const confirmPin = confirmNewPinInput.value.trim();
+
+      if (teacherPins[currentUser] !== oldPin) {
+        changePinError.textContent = 'Purana PIN galat hai!';
+        changePinError.style.display = 'block';
+        return;
+      }
+      if (!/^\d{4,6}$/.test(newPin)) {
+        changePinError.textContent = 'Naya PIN 4 se 6 digits (numbers) ka hona chahiye.';
+        changePinError.style.display = 'block';
+        return;
+      }
+      if (newPin !== confirmPin) {
+        changePinError.textContent = 'Naya PIN aur Confirm PIN match nahi kar rahe.';
+        changePinError.style.display = 'block';
+        return;
+      }
+
+      teacherPins[currentUser] = newPin;
+      changePinModal.classList.remove('open');
+      await pushState();
+    });
+
+    function checkPopups() {
+      if (appShell.classList.contains('locked')) return;
+      if (approvalPopupModal.classList.contains('open') || notifPopupModal.classList.contains('open')) return;
+
+      const myNotifIdx = notifications.findIndex(n => n.to === currentUser);
+      if (myNotifIdx !== -1) {
+        const n = notifications[myNotifIdx];
+        const isApproved = n.action === 'approved';
+        if (n.kind === 'exp_del') {
+          notifPopupTitle.textContent = isApproved ? 'Expense Delete Approve Hua!' : 'Expense Delete Reject Hua';
+          notifPopupBody.innerHTML = `
+            Expense: <strong>${n.title}</strong> — <strong>${fmt(n.amount)}</strong><br/>
+            <span><strong>${displayName(n.by)}</strong> ne delete request <strong>${isApproved ? 'Approve' : 'Reject'}</strong> kar di hai.</span>
+          `;
+        } else {
+          notifPopupTitle.textContent = isApproved ? 'Fees Approve Ho Gayi!' : 'Fees Request Reject Hui';
+          notifPopupBody.innerHTML = `
+            <strong>${n.studentName}</strong> (${n.cls}) — <strong>${fmt(n.amount)}</strong><br/>
+            <span><strong>${displayName(n.by)}</strong> ne aapki request <strong>${isApproved ? 'Approve' : 'Reject'}</strong> kar di hai.</span>
+          `;
+        }
+        notifPopupTitle.className = isApproved ? 'green' : 'red';
+        notifPopupBody.className = 'modal-highlight ' + (isApproved ? 'ok' : 'bad');
+        notifPopupModal.dataset.notifIdx = String(myNotifIdx);
+        notifPopupModal.classList.add('open');
+        return;
+      }
+
+      const myPendingFeeIdx = pendingFees.findIndex(p => {
+        const approver = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
+        return approver === currentUser;
+      });
+      if (myPendingFeeIdx !== -1) {
+        const p = pendingFees[myPendingFeeIdx];
+        activePopup = { kind: 'fee', idx: myPendingFeeIdx };
+        approvalPopupTitle.textContent = 'Custom Fee Approval';
+        approvalPopupDesc.textContent = 'Aapke partner ne tay fees (₹700) se alag custom amount bheja hai:';
+        approvalPopupBody.innerHTML = `
+          Student: <strong>${p.name}</strong> (${p.cls})<br/>
+          Custom Fee: <strong class="amber">${fmt(p.amount)}</strong> (Tay fee: ₹700)<br/>
+          Requested by: <strong>${displayName(p.requestedBy)}</strong>
+        `;
+        approvalPopupModal.classList.add('open');
+        return;
+      }
+
+      const myPendingExpIdx = pendingExpDeletes.findIndex(p => {
+        const approver = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
+        return approver === currentUser;
+      });
+      if (myPendingExpIdx !== -1) {
+        const p = pendingExpDeletes[myPendingExpIdx];
+        activePopup = { kind: 'exp_del', idx: myPendingExpIdx };
+        approvalPopupTitle.textContent = 'Expense Delete Approval';
+        approvalPopupDesc.textContent = 'Aapke partner ne ek expense delete karne ki permission maangi hai:';
+        approvalPopupBody.innerHTML = `
+          Expense: <strong>${p.title}</strong><br/>
+          Amount: <strong class="red">${fmt(p.amount)}</strong> (Paid by: ${displayName(p.paidBy)})<br/>
+          Requested by: <strong>${displayName(p.requestedBy)}</strong>
+        `;
+        approvalPopupModal.classList.add('open');
+      }
+    }
+
+    notifOkBtn.addEventListener('click', () => {
+      const idx = Number(notifPopupModal.dataset.notifIdx);
+      if (!Number.isNaN(idx) && idx >= 0) {
+        notifications.splice(idx, 1);
+        pushState();
+      }
+      notifPopupModal.classList.remove('open');
+      checkPopups();
+    });
+
+    popupApproveBtn.addEventListener('click', () => {
+      if (!activePopup) return;
+      const { kind, idx } = activePopup;
+      activePopup = null;
+      approvalPopupModal.classList.remove('open');
+      if (kind === 'fee') window.approveFee(idx);
+      else window.approveExpDelete(idx);
+    });
+
+    popupRejectBtn.addEventListener('click', () => {
+      if (!activePopup) return;
+      const { kind, idx } = activePopup;
+      activePopup = null;
+      approvalPopupModal.classList.remove('open');
+      if (kind === 'fee') window.rejectFee(idx, true);
+      else window.rejectExpDelete(idx, true);
+    });
+
+    const studentClassEl = document.getElementById('studentClass');
+    const studentDropdownEl = document.getElementById('studentDropdown');
+    const feeOptionEl = document.getElementById('feeOption');
+    const customOptionLabel = document.getElementById('customOptionLabel');
+    const customNote = document.getElementById('customNote');
+    const feeSubmitBtn = document.getElementById('feeSubmitBtn');
+
+    const expCategoryEl = document.getElementById('expCategory');
+    const expOtherOptionLabel = document.getElementById('expOtherOptionLabel');
+    const expOtherModal = document.getElementById('expOtherModal');
+    const expOtherInput = document.getElementById('expOtherInput');
+    const expOtherCancel = document.getElementById('expOtherCancel');
+    const expOtherConfirm = document.getElementById('expOtherConfirm');
+
+    function openExpOtherModal() {
+      expOtherInput.value = selectedOtherExpense || '';
+      expOtherModal.classList.add('open');
+      setTimeout(() => expOtherInput.focus(), 50);
+    }
+
+    function syncExpCategoryUI() {
+      if (expCategoryEl.value === 'Other' && selectedOtherExpense) {
+        expOtherOptionLabel.textContent = `Other: ${selectedOtherExpense}`;
+      } else {
+        expOtherOptionLabel.textContent = 'Other';
+      }
+    }
+
+    expCategoryEl.addEventListener('change', () => {
+      if (expCategoryEl.value === 'Other') openExpOtherModal();
+      else { selectedOtherExpense = null; syncExpCategoryUI(); }
+    });
+
+    expOtherCancel.addEventListener('click', () => {
+      if (!selectedOtherExpense) expCategoryEl.value = 'Print';
+      expOtherModal.classList.remove('open');
+      syncExpCategoryUI();
+    });
+
+    expOtherConfirm.addEventListener('click', () => {
+      const val = expOtherInput.value.trim();
+      if (!val) { expOtherInput.focus(); return; }
+      selectedOtherExpense = val;
+      expCategoryEl.value = 'Other';
+      expOtherModal.classList.remove('open');
+      syncExpCategoryUI();
+    });
+
+    expOtherInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); expOtherConfirm.click(); }
+      else if (e.key === 'Escape') expOtherCancel.click();
+    });
+    expOtherModal.addEventListener('click', e => {
+      if (e.target === expOtherModal) expOtherCancel.click();
+    });
+
+    const customModal = document.getElementById('customModal');
+    const modalFeeInput = document.getElementById('modalFeeInput');
+    const modalCancel = document.getElementById('modalCancel');
+    const modalConfirm = document.getElementById('modalConfirm');
+
+    const studentModal = document.getElementById('studentModal');
+    const studentModalTitle = document.getElementById('studentModalTitle');
+    const newStudentNameInput = document.getElementById('newStudentNameInput');
+    const studentModalCancel = document.getElementById('studentModalCancel');
+    const studentModalConfirm = document.getElementById('studentModalConfirm');
+
+    function populateStudentDropdown(selectValue = '') {
+      const selectedClass = studentClassEl.value;
+      const classStudents = fees
+        .map((f, idx) => ({ ...f, idx }))
+        .filter(f => f.cls === selectedClass);
+
+      let optionsHtml = `<option value="">-- Select (${selectedClass}) --</option>`;
+      classStudents.forEach(s => {
+        const statusLabel = s.status === 'Paid' ? 'Paid' : 'Unpaid';
+        optionsHtml += `<option value="${s.idx}">${s.name} (${statusLabel})</option>`;
+      });
+      optionsHtml += `<option value="__add_new__">+ Add New Student in ${selectedClass}...</option>`;
+      studentDropdownEl.innerHTML = optionsHtml;
+
+      if (selectValue !== '') studentDropdownEl.value = String(selectValue);
+    }
+
+    studentClassEl.addEventListener('change', () => populateStudentDropdown());
+
+    studentDropdownEl.addEventListener('change', () => {
+      if (studentDropdownEl.value === '__add_new__') {
+        studentModalTitle.textContent = `Add Student (${studentClassEl.value})`;
+        newStudentNameInput.value = '';
+        studentModal.classList.add('open');
+        setTimeout(() => newStudentNameInput.focus(), 50);
+      }
+    });
+
+    studentModalCancel.addEventListener('click', () => {
+      studentModal.classList.remove('open');
+      studentDropdownEl.value = '';
+    });
+
+    studentModalConfirm.addEventListener('click', () => {
+      const name = newStudentNameInput.value.trim();
+      if (!name) { newStudentNameInput.focus(); return; }
+      fees.unshift({
+        name,
+        cls: studentClassEl.value,
+        amount: STANDARD_FEE,
+        status: 'Unpaid',
+        addedBy: currentUser
+      });
+      studentModal.classList.remove('open');
+      render();
+      populateStudentDropdown('0');
+      pushState();
+    });
+
+    newStudentNameInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); studentModalConfirm.click(); }
+      else if (e.key === 'Escape') studentModalCancel.click();
+    });
+    studentModal.addEventListener('click', e => {
+      if (e.target === studentModal) studentModalCancel.click();
+    });
+
+    function openCustomModal() {
+      modalFeeInput.value = selectedCustomAmount !== null ? selectedCustomAmount : '';
+      customModal.classList.add('open');
+      setTimeout(() => modalFeeInput.focus(), 50);
+    }
+
+    function syncFeeOptionUI() {
+      const isCustom = feeOptionEl.value === 'custom' && selectedCustomAmount !== null;
+      if (isCustom) {
+        const needsApproval = selectedCustomAmount !== STANDARD_FEE;
+        customOptionLabel.textContent = `Custom: ₹${selectedCustomAmount.toLocaleString('en-IN')}`;
+        customNote.style.display = needsApproval ? 'block' : 'none';
+        feeSubmitBtn.textContent = needsApproval ? 'Send for Partner Approval' : 'Submit Fee (Mark Paid)';
+      } else {
+        customOptionLabel.textContent = 'Custom Amount...';
+        customNote.style.display = 'none';
+        feeSubmitBtn.textContent = 'Submit Fee (Mark Paid)';
+      }
+    }
+
+    feeOptionEl.addEventListener('change', () => {
+      if (feeOptionEl.value === 'custom') openCustomModal();
+      else { selectedCustomAmount = null; syncFeeOptionUI(); }
+    });
+
+    modalCancel.addEventListener('click', () => {
+      if (selectedCustomAmount === null) feeOptionEl.value = '700';
+      customModal.classList.remove('open');
+      syncFeeOptionUI();
+    });
+
+    modalConfirm.addEventListener('click', () => {
+      const val = Number(modalFeeInput.value);
+      if (modalFeeInput.value === '' || val < 0) { modalFeeInput.focus(); return; }
+      selectedCustomAmount = val;
+      feeOptionEl.value = 'custom';
+      customModal.classList.remove('open');
+      syncFeeOptionUI();
+    });
+
+    modalFeeInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); modalConfirm.click(); }
+      else if (e.key === 'Escape') modalCancel.click();
+    });
+    customModal.addEventListener('click', e => {
+      if (e.target === customModal) modalCancel.click();
+    });
+
+    window.markPaid = function(i) {
+      fees[i].status = 'Paid';
+      fees[i].paidByPartner = currentUser;
+      render();
+      pushState();
+    };
+
+    window.markUnpaid = function(i) {
+      fees[i].status = 'Unpaid';
+      delete fees[i].paidByPartner;
+      render();
+      pushState();
+    };
+
+    function render() {
+      const paidItems = fees.map((f, idx) => ({ ...f, idx })).filter(f => f.status === 'Paid');
+      const unpaidItems = fees.map((f, idx) => ({ ...f, idx })).filter(f => f.status !== 'Paid');
+
+      const feeSum = paidItems.reduce((a, b) => a + Number(b.amount), 0);
+      const expSum = expenses.reduce((a, b) => a + Number(b.amount), 0);
+      const profit = feeSum - expSum;
+
+      const pShare = profit * 0.6666;
+      const sShare = profit * 0.3333;
+
+      const pPaidExp = expenses.filter(e => e.paidBy === 'Priyanshu Sir').reduce((a, b) => a + Number(b.amount), 0);
+      const sPaidExp = expenses.filter(e => e.paidBy === 'Satyam').reduce((a, b) => a + Number(b.amount), 0);
+
+      document.getElementById('totalFees').textContent = fmt(feeSum);
+      document.getElementById('totalExp').textContent = fmt(expSum);
+      document.getElementById('netProfit').textContent = fmt(profit);
+
+      document.getElementById('priyanshuTotal').textContent = fmt(pShare + pPaidExp);
+      document.getElementById('priyanshuDetail').innerHTML =
+        `<span>Profit Share: <strong>${fmt(pShare)}</strong></span><span>Pocket Exp: <strong>${fmt(pPaidExp)}</strong></span>`;
+
+      document.getElementById('satyamTotal').textContent = fmt(sShare + sPaidExp);
+      document.getElementById('satyamDetail').innerHTML =
+        `<span>Profit Share: <strong>${fmt(sShare)}</strong></span><span>Pocket Exp: <strong>${fmt(sPaidExp)}</strong></span>`;
+
+      document.getElementById('unpaidCount').textContent = unpaidItems.length;
+      document.getElementById('paidCount').textContent = paidItems.length;
+      document.getElementById('expCount').textContent = expenses.length;
+
+      const totalApprovals = pendingFees.length + pendingExpDeletes.length;
+      const approvalPanel = document.getElementById('approvalPanel');
+      approvalPanel.style.display = totalApprovals ? 'block' : 'none';
+
+      const feeApprovalsHtml = pendingFees.map((p, i) => {
+        const approver = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
+        const canApprove = currentUser === approver;
+        return `
+          <li>
+            <div class="item-meta">
+              <div class="item-title">${p.name} (${p.cls}) — <span class="amber">${fmt(p.amount)}</span> <span class="pill pill-cat">Custom Fee</span></div>
+              <div class="item-sub">By: ${displayName(p.requestedBy)} • Waiting for <strong>${displayName(approver)}</strong></div>
+            </div>
+            <div class="item-right">
+              ${canApprove
+                ? `<button class="btn-sm btn-approve" onclick="approveFee(${i})">Approve</button>
+                   <button class="btn-sm btn-reject" onclick="rejectFee(${i}, true)">Reject</button>`
+                : `<span class="pill pill-cat">Waiting</span>
+                   <button class="btn-sm btn-reject" onclick="rejectFee(${i}, false)">Cancel</button>`
+              }
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      const expApprovalsHtml = pendingExpDeletes.map((p, i) => {
+        const approver = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
+        const canApprove = currentUser === approver;
+        return `
+          <li>
+            <div class="item-meta">
+              <div class="item-title">Delete: ${p.title} — <span class="red">${fmt(p.amount)}</span></div>
+              <div class="item-sub">By: ${displayName(p.requestedBy)} • Waiting for <strong>${displayName(approver)}</strong></div>
+            </div>
+            <div class="item-right">
+              ${canApprove
+                ? `<button class="btn-sm btn-approve" onclick="approveExpDelete(${i})">Approve</button>
+                   <button class="btn-sm btn-reject" onclick="rejectExpDelete(${i}, true)">Reject</button>`
+                : `<span class="pill pill-cat">Waiting</span>
+                   <button class="btn-sm btn-reject" onclick="rejectExpDelete(${i}, false)">Cancel</button>`
+              }
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      document.getElementById('approvalList').innerHTML = feeApprovalsHtml + expApprovalsHtml;
+
+      const catTotals = {};
+      expenses.forEach(e => {
+        const cat = e.category || 'Other';
+        catTotals[cat] = (catTotals[cat] || 0) + Number(e.amount);
+      });
+      document.getElementById('catBreakdown').innerHTML = Object.entries(catTotals)
+        .map(([cat, amt]) => `<div class="chip">${cat}: <strong>${fmt(amt)}</strong></div>`)
+        .join('');
+
+      document.getElementById('unpaidList').innerHTML = unpaidItems.length
+        ? unpaidItems.map(f => `
+          <li>
+            <div class="item-meta">
+              <div class="item-title">${f.name}
+                <span class="pill pill-pending">Unpaid</span>
+                ${f.approvedBy ? `<span class="pill pill-cat">Approved</span>` : ''}
+              </div>
+              <div class="item-sub">${f.cls} • ${fmt(f.amount)}</div>
+            </div>
+            <div class="item-right">
+              <button class="btn-sm btn-approve" onclick="markPaid(${f.idx})">Mark Paid</button>
+            </div>
+          </li>`).join('')
+        : '<li class="empty">Sab bacchon ki fees paid hai!</li>';
+
+      document.getElementById('paidList').innerHTML = paidItems.length
+        ? paidItems.map(f => `
+          <li>
+            <div class="item-meta">
+              <div class="item-title">${f.name}
+                <span class="pill pill-paid">Paid</span>
+                ${f.approvedBy ? `<span class="pill pill-cat">Approved</span>` : ''}
+              </div>
+              <div class="item-sub">${f.cls} • By: ${displayName(f.paidByPartner || f.addedBy || 'Partner')}</div>
+            </div>
+            <div class="item-right">
+              <span class="green">${fmt(f.amount)}</span>
+              <button class="btn-sm btn-undo" onclick="markUnpaid(${f.idx})" title="Move back to Unpaid">Undo</button>
+            </div>
+          </li>`).join('')
+        : '<li class="empty">Abhi koi paid fee nahi hai.</li>';
+
+      document.getElementById('expList').innerHTML = expenses.length
+        ? expenses.map((e, i) => {
+          const isPendingDel = pendingExpDeletes.some(p => p.expId === e.id);
+          return `
+          <li>
+            <div class="item-meta">
+              <div class="item-title">${e.title || e.category || 'Expense'}
+                ${isPendingDel ? `<span class="pill pill-cat">Delete Pending</span>` : ''}
+              </div>
+              <div class="item-sub">Paid by: ${displayName(e.paidBy || 'Common Cash')}</div>
+            </div>
+            <div class="item-right">
+              <span class="red">${fmt(e.amount)}</span>
+              ${isPendingDel
+                ? ''
+                : `<button class="btn-del" onclick="requestDeleteExp(${i})" title="Request Delete">✕</button>`
+              }
+            </div>
+          </li>`;
+        }).join('')
+        : '<li class="empty">No expenses added yet.</li>';
+
+      const prevSelection = studentDropdownEl.value;
+      populateStudentDropdown(prevSelection === '__add_new__' ? '' : prevSelection);
+    }
+
+    document.getElementById('feeForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const idxStr = studentDropdownEl.value;
+      if (!idxStr || idxStr === '__add_new__') { studentDropdownEl.focus(); return; }
+      if (feeOptionEl.value === 'custom' && selectedCustomAmount === null) { openCustomModal(); return; }
+
+      const idx = Number(idxStr);
+      const student = fees[idx];
+      if (!student) return;
+
+      const amount = feeOptionEl.value === 'custom' ? selectedCustomAmount : STANDARD_FEE;
+      if (amount !== STANDARD_FEE) {
+        pendingFees.unshift({
+          studentIdx: idx, name: student.name, cls: student.cls,
+          amount: amount, status: 'Paid', requestedBy: currentUser
+        });
+      } else {
+        fees[idx].amount = amount;
+        fees[idx].status = 'Paid';
+        fees[idx].paidByPartner = currentUser;
+      }
+
+      studentDropdownEl.value = '';
+      selectedCustomAmount = null;
+      feeOptionEl.value = '700';
+      syncFeeOptionUI();
+      render();
+      pushState();
+    });
+
+    window.approveFee = function(i) {
+      const item = pendingFees.splice(i, 1)[0];
+      if (!item) return;
+      const existingIdx = fees.findIndex(f => f.name === item.name && f.cls === item.cls);
+      if (existingIdx !== -1) {
+        fees[existingIdx].amount = item.amount;
+        fees[existingIdx].status = 'Paid';
+        fees[existingIdx].paidByPartner = item.requestedBy;
+        fees[existingIdx].approvedBy = currentUser;
+      } else {
+        fees.unshift({
+          name: item.name, cls: item.cls, amount: item.amount, status: 'Paid',
+          addedBy: item.requestedBy, paidByPartner: item.requestedBy, approvedBy: currentUser
+        });
+      }
+
+      notifications.push({
+        kind: 'fee',
+        to: item.requestedBy,
+        by: currentUser,
+        action: 'approved',
+        studentName: item.name,
+        cls: item.cls,
+        amount: item.amount
+      });
+      render();
+      pushState();
+    };
+
+    window.rejectFee = function(i, notifyRequester = true) {
+      const item = pendingFees.splice(i, 1)[0];
+      if (item && notifyRequester && item.requestedBy !== currentUser) {
+        notifications.push({
+          kind: 'fee',
+          to: item.requestedBy,
+          by: currentUser,
+          action: 'rejected',
+          studentName: item.name,
+          cls: item.cls,
+          amount: item.amount
+        });
+      }
+      render();
+      pushState();
+    };
+
+    window.requestDeleteExp = function(i) {
+      const exp = expenses[i];
+      if (!exp) return;
+      if (!exp.id) exp.id = Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+      if (pendingExpDeletes.some(p => p.expId === exp.id)) return;
+
+      pendingExpDeletes.unshift({
+        expId: exp.id,
+        title: exp.title || exp.category || 'Expense',
+        amount: exp.amount,
+        paidBy: exp.paidBy || 'Common Cash',
+        requestedBy: currentUser
+      });
+      render();
+      pushState();
+    };
+
+    window.approveExpDelete = function(i) {
+      const req = pendingExpDeletes.splice(i, 1)[0];
+      if (!req) return;
+      const expIdx = expenses.findIndex(e => e.id === req.expId);
+      if (expIdx !== -1) expenses.splice(expIdx, 1);
+
+      notifications.push({
+        kind: 'exp_del',
+        to: req.requestedBy,
+        by: currentUser,
+        action: 'approved',
+        title: req.title,
+        amount: req.amount
+      });
+      render();
+      pushState();
+    };
+
+    window.rejectExpDelete = function(i, notifyRequester = true) {
+      const req = pendingExpDeletes.splice(i, 1)[0];
+      if (req && notifyRequester && req.requestedBy !== currentUser) {
+        notifications.push({
+          kind: 'exp_del',
+          to: req.requestedBy,
+          by: currentUser,
+          action: 'rejected',
+          title: req.title,
+          amount: req.amount
+        });
+      }
+      render();
+      pushState();
+    };
+
+    document.getElementById('expForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if (expCategoryEl.value === 'Other' && !selectedOtherExpense) {
+        openExpOtherModal();
+        return;
+      }
+      const expName = expCategoryEl.value === 'Other' ? selectedOtherExpense : expCategoryEl.value;
+      expenses.unshift({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        title: expName,
+        category: expName,
+        paidBy: document.getElementById('expPaidBy').value,
+        amount: document.getElementById('expAmount').value
+      });
+      e.target.reset();
+      selectedOtherExpense = null;
+      expCategoryEl.value = 'Print';
+      syncExpCategoryUI();
+      render();
+      pushState();
+    });
+  </script>
+</body>
+</html>
