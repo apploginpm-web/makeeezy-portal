@@ -155,7 +155,7 @@
     .btn-undo { background: rgba(15, 61, 110, 0.1); color: var(--cerulean-deep); }
     .btn-undo:hover { background: rgba(15, 61, 110, 0.18); }
     .btn-del { background: transparent; color: var(--text-muted); padding: 5px 8px; font-size: 12px; border-radius: 7px; }
-    .btn-del:hover { background: var(--danger-soft); color: #B91C1C; }
+    .btn-del:hover:not(:disabled) { background: var(--danger-soft); color: #B91C1C; }
     .btn-pill { padding: 7px 13px; font-size: 12px; background: var(--bg-primary); color: var(--cerulean-deep); border: 1px solid var(--stroke-strong); border-radius: 999px; font-weight: 600; }
     .btn-pill.notice { background: var(--gradient-gold); color: var(--text-dark); border-color: transparent; }
     .btn-logout { padding: 7px 14px; font-size: 12px; background: var(--danger-soft); color: #B91C1C; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 999px; }
@@ -287,6 +287,9 @@
     .modal-highlight { background: var(--bg-primary); border: 1px solid var(--stroke-strong); border-radius: var(--radius-md); padding: 12px 14px; font-size: 13.5px; line-height: 1.55; color: var(--text-dark); }
     .modal-highlight.ok { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.4); }
     .modal-highlight.bad { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.4); }
+
+    .modal-divider { border: 0; border-top: 1px solid var(--stroke); margin: 18px 0 12px; }
+    .section-subtitle { font-size: 13px; font-weight: 700; color: var(--cerulean-deep); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
 
     @media (max-width: 720px) {
       .summary, .split-grid, .grid-2, .row-2 { grid-template-columns: 1fr; }
@@ -604,7 +607,7 @@
     </div>
   </div>
 
-  <!-- Teacher Notice Board Popup -->
+  <!-- Teacher Notice Board Popup (Send + Manage/Delete Sent Notices) -->
   <div class="modal-backdrop" id="noticeBoardModal">
     <div class="modal-box">
       <h3>📢 Send Notice to Parents</h3>
@@ -620,9 +623,16 @@
         </div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn-secondary" id="noticeBoardCancel">Cancel</button>
+        <button type="button" class="btn-secondary" id="noticeBoardCancel">Close</button>
         <button type="button" class="btn-gold" id="noticeBoardSend">Send Notice</button>
       </div>
+
+      <hr class="modal-divider" />
+      <div class="section-subtitle">
+        <span>Sent Notices</span>
+        <span class="pill pill-blue" id="teacherNoticeCount">0</span>
+      </div>
+      <ul id="teacherNoticeList"></ul>
     </div>
   </div>
 
@@ -692,7 +702,7 @@
   <div class="modal-backdrop" id="studentModal">
     <div class="modal-box">
       <h3 id="studentModalTitle">Add Student</h3>
-      <p>Student add hote hi uska unique <strong>Parent Code (MKXXXX)</strong> bina dash ke automatically ban jayega.</p>
+      <p>Student add hote hi woh automatically <strong>Unpaid</strong> list mein jayega aur uska <strong>Parent Code (MKXXXX)</strong> ban jayega.</p>
       <input type="text" id="newStudentNameInput" placeholder="Enter Student Name" />
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="studentModalCancel">Cancel</button>
@@ -748,6 +758,7 @@
     let pendingFees = [];
     let pendingExpDeletes = [];
     let pendingMarkDeletes = [];
+    let pendingStudentDeletes = [];
     let expenses = [];
     let notifications = [];
     let marks = [];
@@ -758,7 +769,6 @@
     let selectedOtherExpense = null;
     let activePopup = null;
     let parentPopupQueue = [];
-    // Track seen notice ID so each notice popup is shown ONLY ONCE per parent device
     let lastSeenNoticeId = localStorage.getItem('mk_last_seen_notice_id') || '';
 
     const lockScreen = document.getElementById('lockScreen');
@@ -773,7 +783,6 @@
 
     function fmt(n) { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
     function displayName(u) { return u === 'Satyam' ? 'Satyam Sir' : u; }
-    // Parent login code with letters & numbers only (no dash)
     function genCode() { return 'MK' + Math.floor(1000 + Math.random() * 9000); }
     function cleanCode(c) { return String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
 
@@ -806,7 +815,7 @@
         syncText.textContent = 'Syncing...';
         await setDoc(STATE_DOC, {
           teacherPins, fees, pendingFees, pendingExpDeletes, pendingMarkDeletes,
-          expenses, notifications, marks, notices,
+          pendingStudentDeletes, expenses, notifications, marks, notices,
           updatedAt: new Date().toISOString()
         });
         syncDot.classList.remove('offline');
@@ -821,9 +830,34 @@
     const noticeBoardModal = document.getElementById('noticeBoardModal');
     const noticeHistoryModal = document.getElementById('noticeHistoryModal');
 
+    function renderTeacherNotices() {
+      const countEl = document.getElementById('teacherNoticeCount');
+      const listEl = document.getElementById('teacherNoticeList');
+      if (!listEl) return;
+      countEl.textContent = notices.length;
+      listEl.innerHTML = notices.length
+        ? notices.map(n => `
+            <li>
+              <div class="item-meta">
+                <div class="item-title" style="color:var(--cerulean-deep);">${n.title}</div>
+                <div style="font-size:12.5px; margin:2px 0;">${n.message}</div>
+                <div class="item-sub">By ${n.by} • ${n.createdAt}</div>
+              </div>
+              <button type="button" class="btn-del" title="Delete Notice" onclick="deleteNotice('${n.id}')">✕</button>
+            </li>`).join('')
+        : '<li class="empty">Abhi koi notice bheja nahi gaya hai.</li>';
+    }
+
+    window.deleteNotice = async (id) => {
+      notices = notices.filter(n => n.id !== id);
+      renderTeacherNotices();
+      await pushState();
+    };
+
     openNoticeBoardBtn.addEventListener('click', () => {
       document.getElementById('noticeTitleInput').value = '';
       document.getElementById('noticeMessageInput').value = '';
+      renderTeacherNotices();
       noticeBoardModal.classList.add('open');
       setTimeout(() => document.getElementById('noticeTitleInput').focus(), 50);
     });
@@ -839,7 +873,9 @@
         by: displayName(session.user),
         createdAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
       });
-      noticeBoardModal.classList.remove('open');
+      document.getElementById('noticeTitleInput').value = '';
+      document.getElementById('noticeMessageInput').value = '';
+      renderTeacherNotices();
       await pushState();
     });
 
@@ -1085,11 +1121,11 @@
     function checkSaturdayWeeklyNotification() {
       if (!session || session.role !== 'parent') return;
       const now = new Date();
-      const isSaturday = now.getDay() === 6; // 6 = Saturday
-      const isAfter7PM = now.getHours() >= 19; // 19:00 = 7:00 PM
+      const isSaturday = now.getDay() === 6;
+      const isAfter7PM = now.getHours() >= 19;
       if (!isSaturday || !isAfter7PM) return;
 
-      const todayKey = now.toISOString().split('T')[0]; // YYYY-MM-DD
+      const todayKey = now.toISOString().split('T')[0];
       const lastKey = localStorage.getItem('mk_last_sat_weekly_notif');
       if (lastKey === todayKey) return;
 
@@ -1108,7 +1144,6 @@
       if (!parentPopupModal.classList.contains('open')) showNextParentPopup();
     }
 
-    // Show each new teacher notice as a popup & notification ONLY ONCE per parent device
     function checkUnseenNotice(latestNotice) {
       if (!latestNotice || latestNotice.id === lastSeenNoticeId) return;
       lastSeenNoticeId = latestNotice.id;
@@ -1133,7 +1168,6 @@
       const today = new Date();
       const dayOfMonth = today.getDate();
 
-      // Show latest notice popup ONLY if this parent hasn't seen it yet
       if (notices.length && notices[0].id !== lastSeenNoticeId) {
         const latest = notices[0];
         lastSeenNoticeId = latest.id;
@@ -1148,7 +1182,6 @@
         });
       }
 
-      // Weekly update popup ONLY on Saturday at/after 7:00 PM (once per Saturday)
       checkSaturdayWeeklyNotification();
 
       if (dayOfMonth === 4 || (dayOfMonth >= 4 && stu.status !== 'Paid')) {
@@ -1169,7 +1202,6 @@
       showNextParentPopup();
     }
 
-    // Periodically check while parent app stays open (fires at Saturday 7:00 PM)
     setInterval(checkSaturdayWeeklyNotification, 60000);
 
     function applySession(justLoggedIn = false) {
@@ -1190,6 +1222,7 @@
         document.getElementById('parentView').classList.add('hidden');
         renderTeacherFees();
         renderTeacherMarks();
+        renderTeacherNotices();
         checkTeacherPopups();
       } else {
         changePinBtn.classList.add('hidden');
@@ -1225,8 +1258,9 @@
         list.map(s => {
           const isPaid = s.status === 'Paid';
           const isPending = pendingFees.some(p => p.name === s.name && p.cls === s.cls);
-          const disabled = isPaid || isPending;
-          const tag = isPaid ? ' • Paid ✓' : (isPending ? ' • Approval Pending' : '');
+          const isDelPending = pendingStudentDeletes.some(p => p.code === s.code);
+          const disabled = isPaid || isPending || isDelPending;
+          const tag = isDelPending ? ' • Delete Pending' : (isPaid ? ' • Paid ✓' : (isPending ? ' • Approval Pending' : ''));
           return `<option value="${s.idx}" ${disabled ? 'disabled' : ''}>${s.name} (${s.code})${tag}</option>`;
         }).join('') +
         `<option value="__add_new__">+ Add New Student in ${cls}...</option>`;
@@ -1355,7 +1389,58 @@
       renderTeacherFees(); await pushState();
     };
 
-    // Marks Delete Confirmation (requires other teacher approval)
+    window.requestDeleteStudent = async (code) => {
+      const stu = fees.find(f => f.code === code);
+      if (!stu || pendingStudentDeletes.some(p => p.code === code)) return;
+      pendingStudentDeletes.unshift({
+        code: stu.code,
+        name: stu.name,
+        cls: stu.cls,
+        requestedBy: session.user
+      });
+      renderTeacherFees();
+      renderTeacherMarks();
+      await pushState();
+    };
+
+    window.approveStudentDelete = async (i) => {
+      const r = pendingStudentDeletes.splice(i, 1)[0];
+      if (!r) return;
+      const removedMarkIds = marks.filter(m => m.studentCode === r.code).map(m => m.id);
+      fees = fees.filter(f => f.code !== r.code);
+      marks = marks.filter(m => m.studentCode !== r.code);
+      pendingFees = pendingFees.filter(p => !(p.name === r.name && p.cls === r.cls));
+      pendingMarkDeletes = pendingMarkDeletes.filter(p => !removedMarkIds.includes(p.markId));
+      notifications.push({
+        kind: 'student_del',
+        to: r.requestedBy,
+        by: session.user,
+        action: 'approved',
+        studentName: r.name,
+        cls: r.cls
+      });
+      renderTeacherFees();
+      renderTeacherMarks();
+      await pushState();
+    };
+
+    window.rejectStudentDelete = async (i, notify = true) => {
+      const r = pendingStudentDeletes.splice(i, 1)[0];
+      if (r && notify && r.requestedBy !== session.user) {
+        notifications.push({
+          kind: 'student_del',
+          to: r.requestedBy,
+          by: session.user,
+          action: 'rejected',
+          studentName: r.name,
+          cls: r.cls
+        });
+      }
+      renderTeacherFees();
+      renderTeacherMarks();
+      await pushState();
+    };
+
     window.requestDeleteMark = async (id) => {
       const m = marks.find(x => x.id === id);
       if (!m || pendingMarkDeletes.some(p => p.markId === id)) return;
@@ -1430,10 +1515,15 @@
       document.getElementById('paidCount').textContent = paid.length;
       document.getElementById('expCount').textContent = expenses.length;
 
-      const totalApprovals = pendingFees.length + pendingExpDeletes.length + pendingMarkDeletes.length;
+      const totalApprovals = pendingFees.length + pendingExpDeletes.length + pendingMarkDeletes.length + pendingStudentDeletes.length;
       const ap = document.getElementById('approvalPanel');
       ap.style.display = totalApprovals ? 'block' : 'none';
       document.getElementById('approvalList').innerHTML =
+        pendingStudentDeletes.map((p, i) => {
+          const appr = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
+          return `<li><div class="item-meta"><div class="item-title">Delete Student: ${p.name} (${p.cls} • ${p.code})</div><div class="item-sub">By ${displayName(p.requestedBy)}</div></div>
+            <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveStudentDelete(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectStudentDelete(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectStudentDelete(${i},false)">Cancel</button>`}</div></li>`;
+        }).join('') +
         pendingFees.map((p, i) => {
           const appr = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
           return `<li><div class="item-meta"><div class="item-title">Fee: ${p.name} (${p.cls}) — ${fmt(p.amount)}</div><div class="item-sub">By ${displayName(p.requestedBy)}</div></div>
@@ -1457,14 +1547,25 @@
       document.getElementById('unpaidList').innerHTML = unpaid.length
         ? unpaid.map(f => {
             const isPend = pendingFees.some(p => p.name === f.name && p.cls === f.cls);
-            return `<li><div class="item-meta"><div class="item-title">${f.name} <span class="pill pill-red">Unpaid</span></div><div class="item-sub">${f.cls} • Code: <strong>${f.code}</strong> • ${fmt(f.amount)}</div></div>
-              <button class="btn-sm btn-approve" ${isPend ? 'disabled' : ''} onclick="markPaid(${f.idx})">${isPend ? 'Pending' : 'Mark Paid'}</button></li>`;
+            const isDelPend = pendingStudentDeletes.some(p => p.code === f.code);
+            return `<li><div class="item-meta"><div class="item-title">${f.name} <span class="pill pill-red">Unpaid</span>${isDelPend ? ' <span class="pill pill-warn">Delete Pending</span>' : ''}</div><div class="item-sub">${f.cls} • Code: <strong>${f.code}</strong> • ${fmt(f.amount)}</div></div>
+              <div class="item-right">
+                <button class="btn-sm btn-approve" ${isPend || isDelPend ? 'disabled' : ''} onclick="markPaid(${f.idx})">${isPend ? 'Pending' : 'Mark Paid'}</button>
+                <button class="btn-del" title="Request Delete Student" ${isDelPend ? 'disabled' : ''} onclick="requestDeleteStudent('${f.code}')">✕</button>
+              </div></li>`;
           }).join('')
         : '<li class="empty">All students paid!</li>';
 
       document.getElementById('paidList').innerHTML = paid.length
-        ? paid.map(f => `<li><div class="item-meta"><div class="item-title">${f.name} <span class="pill pill-green">Paid</span></div><div class="item-sub">${f.cls} • Code: <strong>${f.code}</strong></div></div>
-            <div class="item-right"><span class="green">${fmt(f.amount)}</span><button class="btn-sm btn-undo" onclick="markUnpaid(${f.idx})">Undo</button></div></li>`).join('')
+        ? paid.map(f => {
+            const isDelPend = pendingStudentDeletes.some(p => p.code === f.code);
+            return `<li><div class="item-meta"><div class="item-title">${f.name} <span class="pill pill-green">Paid</span>${isDelPend ? ' <span class="pill pill-warn">Delete Pending</span>' : ''}</div><div class="item-sub">${f.cls} • Code: <strong>${f.code}</strong></div></div>
+              <div class="item-right">
+                <span class="green">${fmt(f.amount)}</span>
+                <button class="btn-sm btn-undo" ${isDelPend ? 'disabled' : ''} onclick="markUnpaid(${f.idx})">Undo</button>
+                <button class="btn-del" title="Request Delete Student" ${isDelPend ? 'disabled' : ''} onclick="requestDeleteStudent('${f.code}')">✕</button>
+              </div></li>`;
+          }).join('')
         : '<li class="empty">No paid fees yet.</li>';
 
       document.getElementById('expList').innerHTML = expenses.length
@@ -1478,7 +1579,7 @@
       populateStudentDropdown(studentDropdownEl.value === '__add_new__' ? '' : studentDropdownEl.value);
     }
 
-    // Marks & Personality Dev Logic (Fixed 30 / 20 totals, auto date stamp)
+    // Marks & Personality Dev Logic
     const markSubjectEl = document.getElementById('markSubject');
     const markStudentSelectEl = document.getElementById('markStudentSelect');
 
@@ -1622,11 +1723,22 @@
           document.getElementById('notifPopupBody').textContent = `Expense "${n.title}" (${fmt(n.amount)}) ${n.action} by ${displayName(n.by)}.`;
         } else if (n.kind === 'mark_del') {
           document.getElementById('notifPopupBody').textContent = `Marks delete for ${n.studentName} (${n.subject}) ${n.action} by ${displayName(n.by)}.`;
+        } else if (n.kind === 'student_del') {
+          document.getElementById('notifPopupBody').textContent = `Student delete for ${n.studentName} (${n.cls}) ${n.action} by ${displayName(n.by)}.`;
         } else {
           document.getElementById('notifPopupBody').textContent = `${n.studentName} (${fmt(n.amount)}) ${n.action} by ${displayName(n.by)}.`;
         }
         notifPopupModal.dataset.idx = nIdx;
         notifPopupModal.classList.add('open');
+        return;
+      }
+      const sIdx = pendingStudentDeletes.findIndex(p => (p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir') === session.user);
+      if (sIdx !== -1) {
+        const p = pendingStudentDeletes[sIdx];
+        activePopup = { kind: 'student_del', idx: sIdx };
+        document.getElementById('approvalPopupTitle').textContent = 'Student Delete Approval';
+        document.getElementById('approvalPopupBody').textContent = `Delete student "${p.name}" (${p.cls} • ${p.code}) requested by ${displayName(p.requestedBy)}?`;
+        approvalPopupModal.classList.add('open');
         return;
       }
       const fIdx = pendingFees.findIndex(p => (p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir') === session.user);
@@ -1667,12 +1779,14 @@
       const a = activePopup; activePopup = null; approvalPopupModal.classList.remove('open');
       if (a.kind === 'fee') window.approveFee(a.idx);
       else if (a.kind === 'exp_del') window.approveExpDelete(a.idx);
+      else if (a.kind === 'student_del') window.approveStudentDelete(a.idx);
       else window.approveMarkDelete(a.idx);
     });
     document.getElementById('popupRejectBtn').addEventListener('click', () => {
       const a = activePopup; activePopup = null; approvalPopupModal.classList.remove('open');
       if (a.kind === 'fee') window.rejectFee(a.idx, true);
       else if (a.kind === 'exp_del') window.rejectExpDelete(a.idx, true);
+      else if (a.kind === 'student_del') window.rejectStudentDelete(a.idx, true);
       else window.rejectMarkDelete(a.idx, true);
     });
 
@@ -1685,6 +1799,7 @@
         pendingFees = Array.isArray(d.pendingFees) ? d.pendingFees : [];
         pendingExpDeletes = Array.isArray(d.pendingExpDeletes) ? d.pendingExpDeletes : [];
         pendingMarkDeletes = Array.isArray(d.pendingMarkDeletes) ? d.pendingMarkDeletes : [];
+        pendingStudentDeletes = Array.isArray(d.pendingStudentDeletes) ? d.pendingStudentDeletes : [];
         expenses = Array.isArray(d.expenses) ? d.expenses : [];
         notifications = Array.isArray(d.notifications) ? d.notifications : [];
         marks = Array.isArray(d.marks) ? d.marks : [];
