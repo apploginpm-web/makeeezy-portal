@@ -1133,7 +1133,7 @@
       try {
         syncText.textContent = 'Syncing...';
         await setDoc(STATE_DOC, clean({
-          teacherPinsV2: teacherPins, fees, pendingFees, pendingExpDeletes, pendingMarkDeletes,
+          teacherPinsV3: teacherPins, fees, pendingFees, pendingExpDeletes, pendingMarkDeletes,
           pendingStudentDeletes, expenses, notifications, marks, notices,
           monthlyRecords, monthlyTestEnabled, customSections,
           updatedAt: new Date().toISOString()
@@ -1387,15 +1387,8 @@
     }
 
     function updateTeacherDropdown() {
-      const pSet = Boolean(teacherPins['Priyanshu Sir']);
-      const sSet = Boolean(teacherPins['Satyam']);
-      const optP = document.getElementById('optPriyanshu');
-      const optS = document.getElementById('optSatyam');
-      optP.textContent = pSet ? 'Priyanshu Sir (PIN Generated ✓)' : 'Priyanshu Sir (Set New PIN)';
-      optS.textContent = sSet ? 'Satyam Sir (PIN Generated ✓)' : 'Satyam Sir (Set New PIN)';
-      const both = pSet && sSet;
-      optP.disabled = !both && pSet;
-      optS.disabled = !both && sSet;
+      document.getElementById('optPriyanshu').textContent = 'Priyanshu Sir';
+      document.getElementById('optSatyam').textContent = 'Satyam Sir';
       syncTeacherFormMode();
     }
 
@@ -1411,7 +1404,7 @@
       }
       teacherPinWrap.classList.remove('hidden');
       teacherSubmitBtn.disabled = false;
-      if (!teacherPins[sel]) {
+      if (false) {
         teacherNote.textContent = `Create a permanent 4–6 digit PIN for ${displayName(sel)}.`;
         teacherNote.style.display = 'block';
         document.getElementById('teacherPinLabel').textContent = 'Create New PIN';
@@ -1445,6 +1438,7 @@
         teacherErr.textContent = 'PIN must be 4–6 digits.'; teacherErr.style.display = 'block'; return;
       }
       const pinHash = await hashPin(pin);
+      if (!teacherPins[sel]) teacherPins[sel] = await hashPin('0000'); // shuruaati PIN
       if (!teacherPins[sel]) {
         if (pin !== teacherConfirmInput.value.trim()) {
           teacherErr.textContent = 'PINs do not match.'; teacherErr.style.display = 'block'; return;
@@ -1459,6 +1453,8 @@
       session = { role: 'teacher', user: sel, expiry: Date.now() + 2 * 60 * 60 * 1000 };
       teacherSection = null;
       applySession(); // teacher session storage me save nahi hota
+      await pushState();
+      if (pin === '0000') { alert('0000 aasaan PIN hai. Abhi naya PIN banayein.'); changePinBtn.click(); }
       teacherPinInput.value = ''; teacherConfirmInput.value = '';
     });
 
@@ -2452,7 +2448,7 @@
     onSnapshot(STATE_DOC, (snap) => {
       if (snap.exists()) {
         const d = clean(snap.data());
-        teacherPins = d.teacherPinsV2 || {};
+        teacherPins = d.teacherPinsV3 || {};
         fees = Array.isArray(d.fees) ? d.fees : [];
         pendingFees = Array.isArray(d.pendingFees) ? d.pendingFees : [];
         pendingExpDeletes = Array.isArray(d.pendingExpDeletes) ? d.pendingExpDeletes : [];

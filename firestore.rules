@@ -1,0 +1,12 @@
+// Firebase Console > Firestore Database > Rules me paste karke Publish karein.
+// Dhyan dein: ye sirf baaki database band karta hai. Login (Authentication) ke bina
+// neeche wale documents koi bhi padh ya badal sakta hai.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /makeeezy/{id} {
+      allow get: if id in ['sharedState','paymentConfig','addon_site','addon_bank','addon_quiz'];
+      allow create, update: if id in ['sharedState','addon_site','addon_bank','addon_quiz'];
+    }
+  }
+}
