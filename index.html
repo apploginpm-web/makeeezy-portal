@@ -1133,7 +1133,7 @@
       try {
         syncText.textContent = 'Syncing...';
         await setDoc(STATE_DOC, clean({
-          teacherPins, fees, pendingFees, pendingExpDeletes, pendingMarkDeletes,
+          teacherPinsV2: teacherPins, fees, pendingFees, pendingExpDeletes, pendingMarkDeletes,
           pendingStudentDeletes, expenses, notifications, marks, notices,
           monthlyRecords, monthlyTestEnabled, customSections,
           updatedAt: new Date().toISOString()
@@ -2452,7 +2452,7 @@
     onSnapshot(STATE_DOC, (snap) => {
       if (snap.exists()) {
         const d = clean(snap.data());
-        teacherPins = d.teacherPins || {};
+        teacherPins = d.teacherPinsV2 || {};
         fees = Array.isArray(d.fees) ? d.fees : [];
         pendingFees = Array.isArray(d.pendingFees) ? d.pendingFees : [];
         pendingExpDeletes = Array.isArray(d.pendingExpDeletes) ? d.pendingExpDeletes : [];
