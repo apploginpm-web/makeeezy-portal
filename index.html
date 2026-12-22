@@ -415,10 +415,9 @@
             <div class="chooser-desc">Weekly test, Friday PD, leaderboard</div>
           </button>
           <button type="button" class="chooser-card" id="chooseFeeBtn">
-            <div class="chooser-icon">💰</div>
-            <div class="chooser-title">Fees &amp; Expenses</div>
-            <div class="chooser-desc">Student fees, expenses, profit split</div>
+            <div class="chooser-icon">💰</div><div class="chooser-title">Fees &amp; Expenses</div><div class="chooser-desc">Student fees, expenses, profit split</div>
           </button>
+          <button type="button" class="chooser-card" id="chooseQuizBtn"><div class="chooser-icon">🧠</div><div class="chooser-title">Daily Quiz Manager</div><div class="chooser-desc">Publish NCERT quizzes and track phone numbers</div></button>
           <button type="button" class="chooser-card" id="chooseIdeasBtn">
             <div class="chooser-icon">💡</div>
             <div class="chooser-title">Daily Teaching Ideas</div>
@@ -428,6 +427,9 @@
       </div>
 
       <div id="teacherQuizSection" class="hidden"><div class="panel"><div class="panel-header"><h2>🧠 Daily Quiz Manager</h2></div><div class="toggle-row"><div><div class="toggle-label">Daily Quiz Login Tab</div><div class="toggle-desc">Show Daily Quiz on the login screen.</div></div><label class="switch"><input type="checkbox" id="dailyQuizToggle"><span class="slider"></span></label></div><hr class="modal-divider"><form id="quizBankForm" class="form-stack"><div class="row-2"><div><label class="field-label">Class</label><select id="quizBankClass"></select></div><div><label class="field-label">Subject</label><input id="quizBankSubject" required placeholder="Science"></div></div><div><label class="field-label">Lesson</label><input id="quizBankLesson" required placeholder="Electricity"></div><div><label class="field-label">Question Bank JSON (minimum 25 MCQs)</label><textarea id="quizBankJson" rows="12" required placeholder='[{"q":"Question?","options":["A","B","C","D"],"answer":0}]'></textarea></div><p style="font-size:12px;color:var(--text-muted);">Every question needs q, four options and answer index 0–3. Teacher publishes updated question banks weekly.</p><button class="btn-primary" type="submit">Validate &amp; Publish Question Bank</button><div class="err-box" id="quizBankErr"></div></form></div><div class="panel"><div class="panel-header"><h2>Quiz Participants / Phone Numbers</h2><span class="pill pill-blue" id="quizPhoneCount">0</span></div><ul id="quizPhoneList"></ul></div><div class="panel"><div class="panel-header"><h2>Published Question Banks</h2></div><ul id="quizBankList"></ul></div></div>
+
+        <div class="panel"><div class="panel-header"><h2>📚 Student Resources</h2></div><form id="resourceForm" class="form-stack"><input id="resourceTitle" placeholder="Resource title" required><input id="resourceDescription" placeholder="Short description"><input id="resourceUrl" type="url" placeholder="https://..." required><button class="btn-primary" type="submit">Add Resource Button</button></form><ul id="teacherResourceList" style="margin-top:12px;"></ul></div>
+        <div class="panel"><div class="panel-header"><h2>💻 Computer Learning Controls</h2></div><div class="toggle-row"><div><div class="toggle-label">Enable Computer Learning</div><div class="toggle-desc">Show an access-code protected learning section to students.</div></div><label class="switch"><input id="computerLearningToggle" type="checkbox"><span class="slider"></span></label></div><div class="form-stack" style="margin-top:12px;"><input id="computerTeacherCode" type="text" placeholder="Student access code"><textarea id="computerLessonsJson" rows="7" placeholder='[{"title":"Computer Basics","url":"https://www.youtube.com/embed/VIDEO_ID"}]'></textarea><button type="button" class="btn-primary" id="saveComputerSettings">Save Computer Learning Settings</button><p style="font-size:12px;color:var(--text-muted);margin:0;">Add YouTube embed URLs in basic-to-advanced order. Student completion is self-confirmed; embedded YouTube watch time is not verified.</p></div></div>
 
       <!-- DAILY TEACHING IDEAS -->
       <div id="teacherIdeasSection" class="hidden">
@@ -1123,6 +1125,12 @@
     function renderComputerLessons(){const done=JSON.parse(localStorage.getItem('mk_computer_done_'+session.phone)||'[]');document.getElementById('computerLessonList').innerHTML=computerLessons.map((x,i)=>'<button type="button" class="btn-secondary" data-computer-index="'+i+'" style="width:100%;margin:4px 0;text-align:left;" '+(i>0&&!done.includes(i-1)?'disabled':'')+'>'+(done.includes(i)?'✓ ':'▶ ')+(i+1)+'. '+escQ(x.title)+'</button>').join('');document.querySelectorAll('[data-computer-index]').forEach(btn=>btn.addEventListener('click',()=>{const x=computerLessons[Number(btn.dataset.computerIndex)];document.getElementById('computerVideoTitle').textContent=x.title;document.getElementById('computerVideoFrame').src=x.url;document.getElementById('computerVideoWrap').classList.remove('hidden');document.getElementById('computerCompleteCheck').checked=done.includes(Number(btn.dataset.computerIndex));document.getElementById('computerCompleteCheck').dataset.index=btn.dataset.computerIndex;}));}
     document.getElementById('computerUnlockBtn').addEventListener('click',()=>{const e=document.getElementById('computerAccessErr');if(!computerAccessCode||document.getElementById('computerAccessInput').value!==computerAccessCode){e.textContent='Incorrect access code.';e.style.display='block';return;}localStorage.setItem('mk_computer_unlocked_'+session.phone,'yes');renderComputerPanel();});
     document.getElementById('computerMarkCompleteBtn').addEventListener('click',()=>{const i=Number(document.getElementById('computerCompleteCheck').dataset.index);if(!document.getElementById('computerCompleteCheck').checked){alert('Confirm lesson completion first.');return;}const k='mk_computer_done_'+session.phone,d=JSON.parse(localStorage.getItem(k)||'[]');if(!d.includes(i))d.push(i);localStorage.setItem(k,JSON.stringify(d));document.getElementById('computerVideoWrap').classList.add('hidden');renderComputerLessons();});
+
+
+    function renderTeacherResources(){const ul=document.getElementById('teacherResourceList');if(!ul)return;ul.innerHTML=customResources.length?customResources.map((x,i)=>'<li>'+escQ(x.title)+' <button type="button" class="btn-del" data-resource-del="'+i+'">Delete</button></li>').join(''):'<li class="empty">No resources added.</li>';ul.querySelectorAll('[data-resource-del]').forEach(b=>b.addEventListener('click',async()=>{customResources.splice(Number(b.dataset.resourceDel),1);await pushState();renderTeacherResources();renderStudentResources();}));}
+    document.getElementById('resourceForm').addEventListener('submit',async e=>{e.preventDefault();const title=document.getElementById('resourceTitle').value.trim(),description=document.getElementById('resourceDescription').value.trim(),url=document.getElementById('resourceUrl').value.trim();try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol))throw 0;}catch(_){alert('Enter a valid http/https URL.');return;}customResources.unshift({title,description,url});await pushState();e.target.reset();renderTeacherResources();renderStudentResources();});
+    document.getElementById('computerLearningToggle').addEventListener('change',async e=>{computerLearningEnabled=e.target.checked;await pushState();});
+    document.getElementById('saveComputerSettings').addEventListener('click',async()=>{let lessons;try{lessons=JSON.parse(document.getElementById('computerLessonsJson').value||'[]');}catch(_){alert('Lessons JSON is invalid.');return;}if(!Array.isArray(lessons)||lessons.some(x=>!x.title||!/^https:\/\/(www\.)?(youtube\.com\/embed\/|youtube-nocookie\.com\/embed\/)/.test(x.url||''))){alert('Use YouTube embed URLs only, with a title for each lesson.');return;}computerAccessCode=document.getElementById('computerTeacherCode').value.trim();computerLessons=lessons;await pushState();alert('Computer learning settings saved.');});
 
     // Daily classroom ideas: date-based suggestions with a manual next-idea control.
     const teachingIdeas = [
@@ -2360,7 +2368,7 @@
       cloudStatus.textContent = 'Connected to Makeeezy Cloud.';
       updateTeacherDropdown();
       updateMonthlyTabVisibility();
-      monthlyToggle.checked = monthlyTestEnabled;document.getElementById('dailyQuizToggle').checked=dailyQuizEnabled;renderQuizAdmin();
+      monthlyToggle.checked = monthlyTestEnabled;document.getElementById('dailyQuizToggle').checked=dailyQuizEnabled;renderQuizAdmin();renderTeacherResources();document.getElementById('computerLearningToggle').checked=computerLearningEnabled;document.getElementById('computerTeacherCode').value=computerAccessCode;document.getElementById('computerLessonsJson').value=JSON.stringify(computerLessons,null,2);
       applySession(false);
     }, () => {
       syncDot.classList.add('offline');
