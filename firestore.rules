@@ -5,8 +5,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /makeeezy/{id} {
-      allow get: if id in ['sharedState','paymentConfig','addon_site','addon_bank','addon_quiz'];
-      allow create, update: if id in ['sharedState','addon_site','addon_bank','addon_quiz'];
+      allow get: if id in ['sharedState','paymentConfig'];
+      allow create, update: if id in ['sharedState'];
     }
   }
 }

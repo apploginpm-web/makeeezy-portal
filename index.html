@@ -8,7 +8,8 @@
   <title>Makeeezy Academy — All-in-One Portal</title>
   <meta name="theme-color" content="#0F3D6E" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="assets/makeeezy-icon.svg" />
+  <link rel="icon" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <style>
     :root {
       --cerulean-dark: #0A2540;
@@ -1137,7 +1138,7 @@
           pendingStudentDeletes, expenses, notifications, marks, notices,
           monthlyRecords, monthlyTestEnabled, customSections,
           updatedAt: new Date().toISOString()
-        }));
+        }), { merge: true });
         syncDot.classList.remove('offline');
         syncText.textContent = 'Live Cloud Synced';
       } catch (e) {
@@ -2497,13 +2498,13 @@ import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js
 import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const db=getFirestore(getApp());
-const ref=n=>doc(db,"makeeezy","addon_"+n);
+const STORE=doc(db,"makeeezy","sharedState");
 const data={site:{},bank:{},quiz:{}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const week=()=>Math.floor((Date.now()/864e5+3)/7);
-const save=(n,v)=>setDoc(ref(n),v,{merge:true}).catch(e=>alert("Save nahi hua: "+e.message));
-const remove=(n,path)=>updateDoc(ref(n),{[path]:deleteField()}).catch(e=>alert("Delete nahi hua: "+e.message));
+const save=(n,v)=>setDoc(STORE,{["addon_"+n]:v},{merge:true}).catch(e=>alert("Save nahi hua: "+e.message));
+const remove=(n,path)=>updateDoc(STORE,{["addon_"+n+"."+path]:deleteField()}).catch(e=>alert("Delete nahi hua: "+e.message));
 
 function modal(html){
   const m=document.createElement("div");m.className="mx";
@@ -2718,7 +2719,7 @@ function drawStudent(){
 let legacy=[];
 onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];drawStudent()},()=>{});
 drawStudent();
-for(const n of Object.keys(data))onSnapshot(ref(n),s=>{data[n]=s.data()||{};if(n==="site")drawStudent()},e=>console.error("addon",n,e));
+onSnapshot(STORE,s=>{for(const n of Object.keys(data))data[n]=s.data()?.["addon_"+n]||{};drawStudent()},e=>console.error("addon",e));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
 </script>
 </body>
