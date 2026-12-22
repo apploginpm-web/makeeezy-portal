@@ -1727,7 +1727,7 @@
         studentView.classList.remove('hidden');
         monthlyView.classList.add('hidden');
         parentView.classList.remove('hidden');
-        renderStudentQuizOptions();renderStudentResources();renderComputerPanel();
+        renderStudentQuizOptions();renderStudentResources();renderComputerPanel();renderStudentView();
         const stu = renderParent();
         if (justLoggedIn && stu) triggerParentPopups(stu);
         else {
