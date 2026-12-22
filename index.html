@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Makeeezy Academy — All-in-One Portal</title>
   <meta name="theme-color" content="#0F3D6E" />
+  <meta name="description" content="MAKEEEZY Academy student and teacher learning portal." />
+  <meta name="application-name" content="MAKEEEZY Academy" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/makeeezy-icon.svg" type="image/svg+xml" />
   <style>
     :root {
       --cerulean-dark: #0A2540;
@@ -413,6 +417,39 @@
             <div class="chooser-title">Fees &amp; Expenses</div>
             <div class="chooser-desc">Student fees, expenses, profit split</div>
           </button>
+          <button type="button" class="chooser-card" id="chooseIdeasBtn">
+            <div class="chooser-icon">💡</div>
+            <div class="chooser-title">Daily Teaching Ideas</div>
+            <div class="chooser-desc">Practical classroom activities and teaching methods</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- DAILY TEACHING IDEAS -->
+      <div id="teacherIdeasSection" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>💡 Daily Teaching Ideas</h2>
+            <button type="button" class="btn-secondary btn-sm" id="refreshIdeaBtn">↻ New Idea</button>
+          </div>
+          <div class="modal-highlight" style="margin-bottom:12px;">Aaj ki classroom activity ko apni class ke level ke hisaab se adapt karein. Har idea mein objective aur simple implementation steps diye gaye hain.</div>
+          <div class="panel" style="margin:0; background:var(--bg-primary);">
+            <div class="pill pill-blue" id="ideaCategory">Teaching Strategy</div>
+            <h2 id="ideaTitle" style="margin:10px 0 8px;">Think–Pair–Share</h2>
+            <p id="ideaDescription" style="font-size:13px; line-height:1.6; color:var(--text-muted);"></p>
+            <ol id="ideaSteps" style="padding-left:20px; color:var(--text-dark); font-size:13px; line-height:1.8;"></ol>
+            <p id="ideaOutcome" style="font-size:12px; color:var(--success); font-weight:700; margin:12px 0 0;"></p>
+          </div>
+          <div class="panel" style="margin:14px 0 0;">
+            <div class="panel-header"><h2>🌐 Official Academic Updates</h2><button type="button" class="btn-secondary btn-sm" id="refreshUpdatesBtn">↻ Refresh Portal</button></div>
+            <div class="breakdown">
+              <a class="chip" href="https://www.cbse.gov.in/" target="_blank" rel="noopener">CBSE Notices ↗</a>
+              <a class="chip" href="https://ncert.nic.in/" target="_blank" rel="noopener">NCERT ↗</a>
+              <a class="chip" href="https://epathshala.nic.in/" target="_blank" rel="noopener">ePathshala ↗</a>
+              <a class="chip" href="https://diksha.gov.in/" target="_blank" rel="noopener">DIKSHA ↗</a>
+            </div>
+            <p style="font-size:12px;color:var(--text-muted);margin:0;">Official websites open in a new tab. Refresh Portal reloads the latest academy cloud data.</p>
+          </div>
         </div>
       </div>
 
@@ -1055,6 +1092,33 @@
       }
     }
 
+    // Daily classroom ideas: date-based suggestions with a manual next-idea control.
+    const teachingIdeas = [
+      {category:'Active Learning',title:'Think–Pair–Share',description:'Ek concept ya question dein. Students pehle khud sochein, phir pair mein discuss karein, aur ant mein class ke saamne answer share karein.',steps:['1 minute silent thinking dein.','2–3 minute pair discussion karayein.','2–3 pairs se reasoning explain karwayein.'],outcome:'Outcome: participation, reasoning aur confidence badhta hai.'},
+      {category:'Science Activity',title:'Predict–Observe–Explain',description:'Science concept padhane se pehle students se prediction karwayein, chhota demonstration dikhayein aur observation ka reason samjhwaiye.',steps:['Ek simple question ya experiment introduce karein.','Students se prediction likhwaiye.','Demonstration ke baad observation aur scientific reason discuss karein.'],outcome:'Outcome: curiosity aur concept clarity improve hoti hai.'},
+      {category:'Mathematics',title:'Error Detective',description:'Board par jaan-boojhkar ek solved numerical mein galti rakhein. Students ko galti identify karke correction explain karna hoga.',steps:['Ek common mistake wala solution likhein.','Students ko individual checking ka time dein.','Correct step aur uska reason discuss karein.'],outcome:'Outcome: calculation accuracy aur analytical thinking develop hoti hai.'},
+      {category:'Language Skills',title:'One-Minute Explanation',description:'Har student ko lesson ke ek key word ya idea ko apne shabdon mein ek minute mein explain karne ka mauka dein.',steps:['Lesson se 5–8 key terms select karein.','Students ko ek term allot karein.','Simple definition aur ek example bulwayein.'],outcome:'Outcome: vocabulary, speaking aur recall strong hote hain.'},
+      {category:'Revision',title:'Exit Ticket',description:'Class ke aakhri 3 minute mein students se ek concept, ek doubt aur ek real-life example likhwaiye.',steps:['Chhoti slip ya notebook ka last page use karein.','Teen prompts board par likhein.','Next class ki shuruaat common doubts se karein.'],outcome:'Outcome: teacher ko learning gaps turant pata chalte hain.'},
+      {category:'Memory Technique',title:'3-2-1 Recall',description:'Students bina book dekhe lesson ke 3 facts, 2 important terms aur 1 question likhein.',steps:['Books band karwayein.','3 facts, 2 terms aur 1 question likhwaiye.','Pairs mein compare karwa kar correct answers batayein.'],outcome:'Outcome: active recall aur long-term retention mein madad milti hai.'},
+      {category:'Peer Learning',title:'Student as Teacher',description:'Chhote groups banakar har group ko ek sub-topic samjhaane ki zimmedari dein.',steps:['Topic ko 3–4 parts mein baantein.','Groups ko preparation time dein.','Har group se 2-minute mini-teaching karwayein.'],outcome:'Outcome: ownership aur communication skills badhti hain.'},
+      {category:'Assessment',title:'Traffic-Light Check',description:'Students green, yellow ya red signal se batayein ki concept kitna samajh aaya.',steps:['Green = samajh aa gaya, yellow = thoda doubt, red = dobara samjhana hai.','Topic ke baad quick check karein.','Red/yellow students ko targeted support dein.'],outcome:'Outcome: har student ki understanding ka quick snapshot milta hai.'},
+      {category:'Real-Life Connection',title:'Concept Hunt',description:'Students ko ghar, school ya aas-paas se lesson se juda real-life example dhoondhne ko kahein.',steps:['Concept ka naam aur ek example dein.','Students se 2–3 examples collect karein.','Har example ko textbook concept se connect karein.'],outcome:'Outcome: textbook learning real life se judti hai.'},
+      {category:'Collaborative Learning',title:'Question Relay',description:'Groups ek doosre ke liye lesson-based questions banayein aur solve karein.',steps:['Class ko small groups mein baantein.','Har group 3 questions banaye.','Question sheet next group ko pass karein aur answers check karein.'],outcome:'Outcome: question framing aur collaborative practice hoti hai.'},
+      {category:'Visual Learning',title:'Concept Map',description:'Board par central topic likhkar students se related ideas, examples aur keywords ko branches mein jodwaayein.',steps:['Central concept likhein.','Students se keywords collect karein.','Arrows aur links ke through relationships explain karein.'],outcome:'Outcome: complex topics ka structure visually clear hota hai.'},
+      {category:'Doubt Solving',title:'Anonymous Doubt Box',description:'Students bina naam likhe apne doubts submit karein; teacher common doubts ko class mein address kare.',steps:['Chhoti slips ya digital form use karein.','Doubts ko topic-wise group karein.','Common misconception par short recap dein.'],outcome:'Outcome: hesitant students bhi sawal pooch paate hain.'}
+    ];
+    let ideaOffset = 0;
+    function renderTeachingIdea(next) {
+      const day = Math.floor(Date.now() / 86400000);
+      if (next) ideaOffset++;
+      const idea = teachingIdeas[((day + ideaOffset) % teachingIdeas.length + teachingIdeas.length) % teachingIdeas.length];
+      document.getElementById('ideaCategory').textContent = idea.category;
+      document.getElementById('ideaTitle').textContent = idea.title;
+      document.getElementById('ideaDescription').textContent = idea.description;
+      document.getElementById('ideaSteps').innerHTML = idea.steps.map(step => `<li style="display:list-item; margin:4px 0; padding:0; border:0; background:transparent;">${step}</li>`).join('');
+      document.getElementById('ideaOutcome').textContent = idea.outcome;
+    }
+
     // Section Chooser
     function showTeacherSection(sec) {
       teacherSection = sec;
@@ -1063,6 +1127,7 @@
       document.getElementById('teacherFeeSection').classList.toggle('hidden', sec !== 'fee');
       document.getElementById('teacherMarksSection').classList.toggle('hidden', sec !== 'marks');
       document.getElementById('teacherMonthlyDbSection').classList.toggle('hidden', sec !== 'monthly');
+      document.getElementById('teacherIdeasSection').classList.toggle('hidden', sec !== 'ideas');
       changeSectionBtn.classList.toggle('hidden', !sec);
       if (sec === 'marks') renderTeacherMarks();
       if (sec === 'monthly') renderMonthlyList();
@@ -1072,6 +1137,9 @@
     document.getElementById('chooseFeeBtn').addEventListener('click', () => showTeacherSection('fee'));
     document.getElementById('chooseMarksBtn').addEventListener('click', () => showTeacherSection('marks'));
     document.getElementById('chooseRegisterBtn').addEventListener('click', () => showTeacherSection('register'));
+    document.getElementById('chooseIdeasBtn').addEventListener('click', () => { renderTeachingIdea(false); showTeacherSection('ideas'); });
+    document.getElementById('refreshIdeaBtn').addEventListener('click', () => renderTeachingIdea(true));
+    document.getElementById('refreshUpdatesBtn').addEventListener('click', () => window.location.reload());
     changeSectionBtn.addEventListener('click', () => showTeacherSection(null));
     document.getElementById('openMonthlyDbBtn').addEventListener('click', () => showTeacherSection('monthly'));
     document.getElementById('monthlyDbBackBtn').addEventListener('click', () => showTeacherSection('marks'));
@@ -2264,5 +2332,10 @@
       cloudStatus.textContent = 'Cloud connection failed — check Firestore Rules.';
     });
   </script>
+<script>
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+  }
+</script>
 </body>
 </html>
