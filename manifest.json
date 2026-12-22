@@ -1,16 +1,22 @@
 {
-  "name": "Makeeezy Fee",
-  "short_name": "Makeeezy Fee",
+  "name": "MAKEEEZY Academy",
+  "short_name": "MAKEEEZY",
+  "description": "MAKEEEZY Academy student and teacher learning portal",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f0f4f9",
-  "theme_color": "#0067c0",
-  "orientation": "portrait",
+  "orientation": "any",
+  "background_color": "#E6F0FA",
+  "theme_color": "#0F3D6E",
+  "categories": [
+    "education"
+  ],
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/2991/2991148.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "./assets/makeeezy-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
