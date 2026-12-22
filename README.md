@@ -10,11 +10,11 @@ A responsive student and teacher portal for MAKEEEZY Academy.
 - Optional access-code-gated computer learning with sequential lesson completion.
 - Progressive Web App manifest, app icon, service worker and GitHub Pages deployment workflow.
 
-## Publishing quizzes
-Teacher opens **Daily Quiz Manager**, enables the login tab, and publishes a JSON question bank. Each item must contain `q`, exactly four `options`, and `answer` as an index from 0 to 3. Optional Hindi fields: `hi` and `optionsHi`. At least 25 valid items are required. Publish a revised bank when you want to rotate weekly questions; automatic AI/NCERT question generation is not configured.
+## Daily Quiz
+Students use the **Daily Quiz** login tab. Maths practice is built in and changes weekly. Teachers add other questions in **Daily Quiz Manager**, one per line: Hindi question | 4 options | correct (1-4) | optional English question | 4 options.
 
-## Computer lessons
-Teacher opens the quiz manager's Computer Learning Controls, sets an access code, and may edit the ordered lesson list using YouTube embed URLs. Students confirm completion to unlock the next lesson. The app does not verify actual YouTube watch time.
+## Computer Course
+Teacher opens **Computer Course**, pastes a YouTube playlist link and turns it ON. Students enter their student code; each video unlocks the next.
 
 ## Deployment
 The workflow in `.github/workflows/deploy-pages.yml` deploys the repository root to GitHub Pages on pushes to `main`. Ensure the repository's **Settings → Pages → Build and deployment → Source** is set to **GitHub Actions**. The expected site URL is `https://apploginpm-web.github.io/makeeezy-portal/`.

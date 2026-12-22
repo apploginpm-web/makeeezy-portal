@@ -7,6 +7,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src https://www.youtube.com; script-src 'self' https://www.youtube.com https://www.gstatic.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://firestore.googleapis.com; font-src 'self';">
   <title>Makeeezy Academy — All-in-One Portal</title>
   <meta name="theme-color" content="#0F3D6E" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="assets/makeeezy-icon.svg" />
   <style>
     :root {
       --cerulean-dark: #0A2540;
@@ -2675,11 +2677,10 @@ const ytReady=()=>new Promise((ok,no)=>{
   window.onYouTubeIframeAPIReady=ok;
   const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=no;document.head.append(s);
 });
-function hasCode(o,code){ return typeof o==="string"?o.toUpperCase()===code:!!o&&typeof o==="object"&&Object.values(o).some(v=>hasCode(v,code)) }
 async function openCourse(){
   const code=prompt("Apna student code daalein")?.trim().toUpperCase();if(!code)return;
   const snap=await getDoc(doc(db,"makeeezy","sharedState"));
-  if(!/^MK\w{3,}$/.test(code)||!hasCode(snap.data(),code))return alert("Code sahi nahi hai");
+  if(!(snap.data()?.fees||[]).some(f=>String(f.code).toUpperCase()===code))return alert("Code sahi nahi hai");
   const list=data.site.list,store=`mk_course_${code}_${list}`;
   let max=+localStorage.getItem(store)||0,cur=max,ids=[],player;
   const m=modal(`<h3>💻 Computer Course</h3><div style="aspect-ratio:16/9"><div id="yt"></div></div><div id="vids" class="mxrow">Load ho raha hai...</div>`);
@@ -2698,11 +2699,12 @@ async function openCourse(){
 /* ---------- SCREEN SETUP ---------- */
 const grid=document.querySelector("#teacherChooser .chooser-grid");
 const oldAdd=$("addSectionBtn");
-oldAdd.replaceWith(card("➕","Naya Button Jodein","Students ke liye button aur fields",manageButtons));
+const newAdd=card("➕","Naya Button Jodein","Students ke liye button aur fields",manageButtons);
+newAdd.id="addSectionBtn";oldAdd.replaceWith(newAdd);
 grid.append(card("📱","Daily Quiz Manager","Phone list aur questions",quizTools),
   card("💻","Computer Course","ON / OFF aur playlist",courseSetup),
   card("💡","Aaj ka Idea","Har din naya idea",()=>modal(`<h3>💡 Aaj ka Idea</h3><p>${IDEAS[Math.floor((Date.now()+198e5)/864e5)%IDEAS.length]}</p>`)));
-document.querySelector(".header-actions").prepend(btn("⟳ Refresh","btn-pill",()=>location.reload()));
+document.querySelector(".header-actions").prepend(btn("⟳ Refresh","btn-pill",()=>{if($("teacherView").classList.contains("hidden")||confirm("Refresh ke baad PIN dobara daalna hoga. Karein?"))location.reload()}));
 
 const boxes=["parentView","studentView"].map(id=>{const d=document.createElement("div");d.className="panel";$(id).prepend(d);return d});
 function drawStudent(){
@@ -2712,11 +2714,16 @@ function drawStudent(){
     if(data.site.courseOn)row.append(btn("💻 Computer Course","",openCourse));
     for(const s of Object.values(data.site.buttons||{}))row.append(btn(s.name,"",()=>modal(`<h3>${esc(s.name)}</h3>`+
       s.fields.map(f=>`<p><b>${esc(f.l)}</b><br>${/^https:\/\//.test(f.v)?`<a href="${esc(f.v)}" target="_blank" rel="noopener">Kholein ↗</a>`:esc(f.v)}</p>`).join(""))));
+    for(const s of legacy)row.append(btn(s.title||"Button","",()=>modal(`<h3>${esc(s.title)}</h3>`+((s.items||[]).map(it=>
+      /^https:\/\//.test(it.url||"")?`<p><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.text)} ↗</a></p>`:`<p>${esc(it.text)}</p>`).join("")||"<p>Jaankari jaldi aayegi.</p>"))));
     box.append(row);
   });
 }
+let legacy=[];
+onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];drawStudent()},()=>{});
 drawStudent();
 for(const n of Object.keys(data))onSnapshot(ref(n),s=>{data[n]=s.data()||{};if(n==="site")drawStudent()},e=>console.error("addon",n,e));
+if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
 </script>
 </body>
 </html>
