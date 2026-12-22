@@ -327,6 +327,7 @@
         <button type="button" class="role-tab active" id="tabParent">Student Login</button>
         <button type="button" class="role-tab" id="tabTeacher">Teacher Login</button>
         <button type="button" class="role-tab hidden" id="tabMonthly">Monthly Test</button>
+        <button type="button" class="role-tab hidden" id="tabQuiz">Daily Quiz</button>
       </div>
 
       <form id="parentLoginForm" class="form-stack">
@@ -360,6 +361,7 @@
         <button type="submit" class="btn-primary" id="teacherSubmitBtn" disabled>Continue</button>
       </form>
 
+      <form id="quizLoginForm" class="form-stack hidden"><div><label class="field-label" for="quizLoginPhone">Mobile Number (10 digits)</label><input type="tel" id="quizLoginPhone" inputmode="numeric" maxlength="10" placeholder="Enter your mobile number" required /></div><div class="err-box" id="quizLoginErr"></div><button type="submit" class="btn-primary">Continue to Daily Quiz</button></form>
       <form id="monthlyLoginForm" class="form-stack hidden">
         <div>
           <label class="field-label" for="monthlyPhoneInput">Mobile Number / Student Code</label>
@@ -424,6 +426,8 @@
           </button>
         </div>
       </div>
+
+      <div id="teacherQuizSection" class="hidden"><div class="panel"><div class="panel-header"><h2>🧠 Daily Quiz Manager</h2></div><div class="toggle-row"><div><div class="toggle-label">Daily Quiz Login Tab</div><div class="toggle-desc">Show Daily Quiz on the login screen.</div></div><label class="switch"><input type="checkbox" id="dailyQuizToggle"><span class="slider"></span></label></div><hr class="modal-divider"><form id="quizBankForm" class="form-stack"><div class="row-2"><div><label class="field-label">Class</label><select id="quizBankClass"></select></div><div><label class="field-label">Subject</label><input id="quizBankSubject" required placeholder="Science"></div></div><div><label class="field-label">Lesson</label><input id="quizBankLesson" required placeholder="Electricity"></div><div><label class="field-label">Question Bank JSON (minimum 25 MCQs)</label><textarea id="quizBankJson" rows="12" required placeholder='[{"q":"Question?","options":["A","B","C","D"],"answer":0}]'></textarea></div><p style="font-size:12px;color:var(--text-muted);">Every question needs q, four options and answer index 0–3. Teacher publishes updated question banks weekly.</p><button class="btn-primary" type="submit">Validate &amp; Publish Question Bank</button><div class="err-box" id="quizBankErr"></div></form></div><div class="panel"><div class="panel-header"><h2>Quiz Participants / Phone Numbers</h2><span class="pill pill-blue" id="quizPhoneCount">0</span></div><ul id="quizPhoneList"></ul></div><div class="panel"><div class="panel-header"><h2>Published Question Banks</h2></div><ul id="quizBankList"></ul></div></div>
 
       <!-- DAILY TEACHING IDEAS -->
       <div id="teacherIdeasSection" class="hidden">
@@ -784,6 +788,10 @@
         <span><strong>Welcome Student!</strong> Makeeezy Academy Student Portal — aap apna code se successfully login kar chuke hain.</span>
       </div>
 
+      <div class="panel" id="studentQuizPanel"><div class="panel-header"><h2>🧠 Daily Quiz</h2><span class="pill pill-blue">NCERT Practice</span></div><div id="quizSelectForm" class="form-stack"><div class="row-2"><div><label class="field-label">Class</label><select id="quizStudentClass"></select></div><div><label class="field-label">Subject</label><select id="quizStudentSubject"><option value="">Select subject</option></select></div></div><div><label class="field-label">Lesson</label><select id="quizStudentLesson"><option value="">Select lesson</option></select></div><div><label class="field-label">Mobile Number</label><input id="quizStudentPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"></div><div class="row-2"><div><label class="field-label">Medium</label><select id="quizMedium"><option value="en">English</option><option value="hi">हिन्दी</option></select></div><div><label class="field-label">Questions</label><input value="25 questions" readonly disabled></div></div><button type="button" class="btn-primary" id="startQuizBtn">Start Quiz</button><div class="err-box" id="quizStudentErr"></div></div><div id="quizRunArea" class="hidden"><div class="toggle-row"><strong id="quizRunTitle"></strong><select id="quizRunMedium" style="max-width:145px;"><option value="en">English</option><option value="hi">हिन्दी</option></select></div><div class="progress-track"><div class="progress-fill" id="quizProgress"></div></div><div id="quizQuestionArea"></div><div class="modal-actions"><button id="quizPrevBtn" type="button" class="btn-secondary">Previous</button><button id="quizNextBtn" type="button" class="btn-primary">Next</button></div><button id="finishQuizBtn" type="button" class="btn-gold" style="width:100%;margin-top:12px;">Finish Quiz</button></div><div id="quizResultArea" class="hidden"><section class="summary"><div class="kpi-card"><div class="kpi-label">Score</div><div class="kpi-value green" id="quizScore"></div></div><div class="kpi-card"><div class="kpi-label">Rank</div><div class="kpi-value amber" id="quizRank"></div></div><div class="kpi-card"><div class="kpi-label">Participants</div><div class="kpi-value blue" id="quizParticipants"></div></div></section><div class="remark-box" id="quizRemark"></div><div class="table-wrap" id="quizLeaderboard"></div><button id="quizBackBtn" type="button" class="btn-primary">Back to Quiz</button></div></div>
+      <div class="panel" id="studentResourcesPanel"><div class="panel-header"><h2>📚 Learning Resources</h2></div><ul id="studentResourceList"></ul></div>
+      <div class="panel hidden" id="studentComputerPanel"><div class="panel-header"><h2>💻 Computer Learning</h2></div><div id="computerGate" class="form-stack"><input id="computerAccessInput" type="password" placeholder="Teacher access code"><button id="computerUnlockBtn" type="button" class="btn-primary">Unlock</button><div id="computerAccessErr" class="err-box"></div></div><div id="computerLessonArea" class="hidden"><div id="computerLessonList"></div><div id="computerVideoWrap" class="hidden"><h2 id="computerVideoTitle"></h2><div style="position:relative;padding-top:56.25%;"><iframe id="computerVideoFrame" title="Computer lesson" src="" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe></div><label><input id="computerCompleteCheck" type="checkbox" style="width:auto;"> Lesson completed</label><button id="computerMarkCompleteBtn" type="button" class="btn-primary">Save completion</button></div></div></div>
+
       <div class="panel">
         <div class="panel-header">
           <h2>Student Portal</h2>
@@ -1026,6 +1034,7 @@
     let notices = [];
     let monthlyRecords = [];
     let monthlyTestEnabled = false;
+    let dailyQuizEnabled=false,quizBanks=[],quizAttempts=[],quizPhoneLogs=[],customResources=[],computerLearningEnabled=false,computerAccessCode='',computerLessons=[],activeQuiz=null,activeQuizIndex=0,activeQuizAnswers=[];
 
     let session = JSON.parse(localStorage.getItem('mk_all_session') || 'null');
     let selectedCustomAmount = null;
@@ -1081,7 +1090,7 @@
         await setDoc(STATE_DOC, {
           teacherPins, fees, pendingFees, pendingExpDeletes, pendingMarkDeletes,
           pendingStudentDeletes, expenses, notifications, marks, notices,
-          monthlyRecords, monthlyTestEnabled,
+          monthlyRecords, monthlyTestEnabled, dailyQuizEnabled,quizBanks,quizAttempts,quizPhoneLogs,customResources,computerLearningEnabled,computerAccessCode,computerLessons,
           updatedAt: new Date().toISOString()
         });
         syncDot.classList.remove('offline');
@@ -1091,6 +1100,29 @@
         syncText.textContent = 'Offline / Sync Error';
       }
     }
+
+
+    // Daily quiz bank publishing, student attempts and gated lessons.
+    const escQ=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const clsOpts=Array.from({length:12},(_,i)=>'Class '+(i+1));function fillCls(el){el.innerHTML=clsOpts.map(x=>'<option>'+x+'</option>').join('');}fillCls(document.getElementById('quizBankClass'));fillCls(document.getElementById('quizStudentClass'));
+    document.getElementById('dailyQuizToggle').addEventListener('change',async e=>{dailyQuizEnabled=e.target.checked;updateMonthlyTabVisibility();await pushState();});
+    function renderQuizAdmin(){const p=document.getElementById('quizPhoneList'),b=document.getElementById('quizBankList');if(!p||!b)return;document.getElementById('quizPhoneCount').textContent=quizPhoneLogs.length;p.innerHTML=quizPhoneLogs.length?quizPhoneLogs.slice().reverse().map(x=>'<li>'+escQ(x.phone)+' • '+escQ(x.className)+' • '+escQ(x.subject)+' • '+escQ(x.lesson)+' • '+escQ(x.date)+'</li>').join(''):'<li class="empty">No quiz participants yet.</li>';b.innerHTML=quizBanks.length?quizBanks.map(x=>'<li>'+escQ(x.className+' • '+x.subject+' • '+x.lesson)+' — '+x.questions.length+' questions, version '+x.version+'</li>').join(''):'<li class="empty">No published question banks.</li>';}
+    document.getElementById('quizBankForm').addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('quizBankErr');err.style.display='none';let qs;try{qs=JSON.parse(document.getElementById('quizBankJson').value);}catch(_){err.textContent='Invalid JSON.';err.style.display='block';return;}if(!Array.isArray(qs)||qs.length<25||qs.some(q=>!q.q||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)){err.textContent='At least 25 MCQs required. Every question needs q, four options and answer index 0–3.';err.style.display='block';return;}const className=document.getElementById('quizBankClass').value,subject=document.getElementById('quizBankSubject').value.trim(),lesson=document.getElementById('quizBankLesson').value.trim(),id=[className,subject,lesson].join('|').toLowerCase(),i=quizBanks.findIndex(x=>x.id===id),bank={id,className,subject,lesson,questions:qs,version:i<0?1:quizBanks[i].version+1,updatedAt:new Date().toLocaleDateString('en-IN')};if(i<0)quizBanks.unshift(bank);else quizBanks[i]=bank;await pushState();renderQuizAdmin();alert('Question bank published. Publish an updated version each week to refresh questions.');});
+    function renderStudentQuizOptions(){const cls=document.getElementById('quizStudentClass').value,sub=document.getElementById('quizStudentSubject'),values=[...new Set(quizBanks.filter(x=>x.className===cls).map(x=>x.subject))];sub.innerHTML='<option value="">Select subject</option>'+values.map(x=>'<option>'+escQ(x)+'</option>').join('');renderStudentQuizLessons();}
+    function renderStudentQuizLessons(){const cls=document.getElementById('quizStudentClass').value,sub=document.getElementById('quizStudentSubject').value,items=quizBanks.filter(x=>x.className===cls&&x.subject===sub);document.getElementById('quizStudentLesson').innerHTML='<option value="">Select lesson</option>'+items.map(x=>'<option value="'+escQ(x.id)+'">'+escQ(x.lesson)+'</option>').join('');}
+    document.getElementById('quizStudentClass').addEventListener('change',renderStudentQuizOptions);document.getElementById('quizStudentSubject').addEventListener('change',renderStudentQuizLessons);
+    document.getElementById('quizLoginForm').addEventListener('submit',e=>{e.preventDefault();const phone=document.getElementById('quizLoginPhone').value.replace(/\D/g,'');const err=document.getElementById('quizLoginErr');if(!/^\d{10}$/.test(phone)){err.textContent='Enter a valid 10-digit mobile number.';err.style.display='block';return;}session={role:'quiz',phone};localStorage.setItem('mk_all_session',JSON.stringify(session));applySession(true);});
+    document.getElementById('startQuizBtn').addEventListener('click',async()=>{const phone=document.getElementById('quizStudentPhone').value.replace(/\D/g,''),bank=quizBanks.find(x=>x.id===document.getElementById('quizStudentLesson').value),err=document.getElementById('quizStudentErr');if(!/^\d{10}$/.test(phone)||!bank){err.textContent='Enter a valid phone number and select class, subject and lesson.';err.style.display='block';return;}if(bank.questions.length<25){err.textContent='This lesson quiz is not published yet.';err.style.display='block';return;}session={role:'quiz',phone};localStorage.setItem('mk_all_session',JSON.stringify(session));if(!quizPhoneLogs.some(x=>x.phone===phone&&x.id===bank.id))quizPhoneLogs.push({phone,id:bank.id,className:bank.className,subject:bank.subject,lesson:bank.lesson,date:new Date().toLocaleString('en-IN')});await pushState();activeQuiz=bank;activeQuizIndex=0;activeQuizAnswers=Array(bank.questions.length).fill(null);document.getElementById('quizSelectForm').classList.add('hidden');document.getElementById('quizResultArea').classList.add('hidden');document.getElementById('quizRunArea').classList.remove('hidden');document.getElementById('quizRunTitle').textContent=bank.className+' • '+bank.subject+' • '+bank.lesson;document.getElementById('quizRunMedium').value=document.getElementById('quizMedium').value;renderQuizQuestion();});
+    function renderQuizQuestion(){const q=activeQuiz.questions[activeQuizIndex],hi=document.getElementById('quizRunMedium').value==='hi';document.getElementById('quizProgress').style.width=((activeQuizIndex+1)/activeQuiz.questions.length*100)+'%';document.getElementById('quizQuestionArea').innerHTML='<div class="panel"><div class="pill pill-blue">Question '+(activeQuizIndex+1)+' / '+activeQuiz.questions.length+'</div><h2 style="margin:12px 0;">'+escQ(hi?(q.hi||q.q):q.q)+'</h2>'+q.options.map((o,i)=>'<label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--stroke);border-radius:10px;margin:8px 0;"><input type="radio" name="quizAnswer" value="'+i+'" style="width:auto;" '+(activeQuizAnswers[activeQuizIndex]===i?'checked':'')+'><span>'+escQ(hi&&q.optionsHi?q.optionsHi[i]:o)+'</span></label>').join('')+'</div>';document.querySelectorAll('input[name="quizAnswer"]').forEach(el=>el.addEventListener('change',()=>activeQuizAnswers[activeQuizIndex]=Number(el.value)));document.getElementById('quizPrevBtn').disabled=activeQuizIndex===0;document.getElementById('quizNextBtn').textContent=activeQuizIndex===activeQuiz.questions.length-1?'Last Question':'Next';}
+    document.getElementById('quizRunMedium').addEventListener('change',()=>{if(activeQuiz)renderQuizQuestion();});document.getElementById('quizPrevBtn').addEventListener('click',()=>{if(activeQuizIndex>0){activeQuizIndex--;renderQuizQuestion();}});document.getElementById('quizNextBtn').addEventListener('click',()=>{if(activeQuizIndex<activeQuiz.questions.length-1){activeQuizIndex++;renderQuizQuestion();}});
+    document.getElementById('finishQuizBtn').addEventListener('click',async()=>{if(!activeQuiz)return;const score=activeQuiz.questions.reduce((n,q,i)=>n+(activeQuizAnswers[i]===q.answer?1:0),0),a={id:'QA'+Date.now(),phone:session.phone,bankId:activeQuiz.id,className:activeQuiz.className,subject:activeQuiz.subject,lesson:activeQuiz.lesson,score,total:activeQuiz.questions.length,createdAt:new Date().toISOString()};quizAttempts.push(a);await pushState();renderQuizResult(a);document.getElementById('quizRunArea').classList.add('hidden');document.getElementById('quizResultArea').classList.remove('hidden');});
+    function renderQuizResult(a){const group=quizAttempts.filter(x=>x.bankId===a.bankId).sort((x,y)=>y.score/y.total-x.score/x.total||x.createdAt.localeCompare(y.createdAt)),rank=group.findIndex(x=>x.id===a.id)+1,pct=Math.round(a.score/a.total*100);document.getElementById('quizScore').textContent=a.score+'/'+a.total;document.getElementById('quizRank').textContent='#'+rank;document.getElementById('quizParticipants').textContent=group.length;document.getElementById('quizRemark').textContent=pct>=90?'🏆 Excellent! Keep up the great work!':pct>=70?'🌟 Very good! A little more practice will make you even stronger.':pct>=40?'💪 Good attempt. Revise the incorrect concepts and try again.':'📚 Every attempt is progress. Revise and try again — you can improve!';document.getElementById('quizLeaderboard').innerHTML='<table><thead><tr><th>Rank</th><th>Student</th><th>Score</th><th>%</th></tr></thead><tbody>'+group.map((x,i)=>'<tr class="'+(x.id===a.id?'row-me':'')+'"><td>#'+(i+1)+'</td><td>Student ••••'+x.phone.slice(-4)+'</td><td>'+x.score+'/'+x.total+'</td><td>'+Math.round(x.score/x.total*100)+'%</td></tr>').join('')+'</tbody></table>';}
+    document.getElementById('quizBackBtn').addEventListener('click',()=>{document.getElementById('quizResultArea').classList.add('hidden');document.getElementById('quizSelectForm').classList.remove('hidden');activeQuiz=null;});
+    function renderStudentResources(){document.getElementById('studentResourceList').innerHTML=customResources.length?customResources.map(x=>'<li>'+escQ(x.title)+' <a class="btn-pill" href="'+escQ(x.url)+'" target="_blank" rel="noopener">Open ↗</a></li>').join(''):'<li class="empty">Teacher has not added resources yet.</li>';}
+    function renderComputerPanel(){document.getElementById('studentComputerPanel').classList.toggle('hidden',!computerLearningEnabled);const ok=session&&localStorage.getItem('mk_computer_unlocked_'+session.phone)==='yes';document.getElementById('computerGate').classList.toggle('hidden',!!ok);document.getElementById('computerLessonArea').classList.toggle('hidden',!ok);if(ok)renderComputerLessons();}
+    function renderComputerLessons(){const done=JSON.parse(localStorage.getItem('mk_computer_done_'+session.phone)||'[]');document.getElementById('computerLessonList').innerHTML=computerLessons.map((x,i)=>'<button type="button" class="btn-secondary" data-computer-index="'+i+'" style="width:100%;margin:4px 0;text-align:left;" '+(i>0&&!done.includes(i-1)?'disabled':'')+'>'+(done.includes(i)?'✓ ':'▶ ')+(i+1)+'. '+escQ(x.title)+'</button>').join('');document.querySelectorAll('[data-computer-index]').forEach(btn=>btn.addEventListener('click',()=>{const x=computerLessons[Number(btn.dataset.computerIndex)];document.getElementById('computerVideoTitle').textContent=x.title;document.getElementById('computerVideoFrame').src=x.url;document.getElementById('computerVideoWrap').classList.remove('hidden');document.getElementById('computerCompleteCheck').checked=done.includes(Number(btn.dataset.computerIndex));document.getElementById('computerCompleteCheck').dataset.index=btn.dataset.computerIndex;}));}
+    document.getElementById('computerUnlockBtn').addEventListener('click',()=>{const e=document.getElementById('computerAccessErr');if(!computerAccessCode||document.getElementById('computerAccessInput').value!==computerAccessCode){e.textContent='Incorrect access code.';e.style.display='block';return;}localStorage.setItem('mk_computer_unlocked_'+session.phone,'yes');renderComputerPanel();});
+    document.getElementById('computerMarkCompleteBtn').addEventListener('click',()=>{const i=Number(document.getElementById('computerCompleteCheck').dataset.index);if(!document.getElementById('computerCompleteCheck').checked){alert('Confirm lesson completion first.');return;}const k='mk_computer_done_'+session.phone,d=JSON.parse(localStorage.getItem(k)||'[]');if(!d.includes(i))d.push(i);localStorage.setItem(k,JSON.stringify(d));document.getElementById('computerVideoWrap').classList.add('hidden');renderComputerLessons();});
 
     // Daily classroom ideas: date-based suggestions with a manual next-idea control.
     const teachingIdeas = [
@@ -1128,6 +1160,7 @@
       document.getElementById('teacherMarksSection').classList.toggle('hidden', sec !== 'marks');
       document.getElementById('teacherMonthlyDbSection').classList.toggle('hidden', sec !== 'monthly');
       document.getElementById('teacherIdeasSection').classList.toggle('hidden', sec !== 'ideas');
+      document.getElementById('teacherQuizSection').classList.toggle('hidden',sec!=='quiz');if(sec==='quiz')renderQuizAdmin();
       changeSectionBtn.classList.toggle('hidden', !sec);
       if (sec === 'marks') renderTeacherMarks();
       if (sec === 'monthly') renderMonthlyList();
@@ -1138,6 +1171,7 @@
     document.getElementById('chooseMarksBtn').addEventListener('click', () => showTeacherSection('marks'));
     document.getElementById('chooseRegisterBtn').addEventListener('click', () => showTeacherSection('register'));
     document.getElementById('chooseIdeasBtn').addEventListener('click', () => { renderTeachingIdea(false); showTeacherSection('ideas'); });
+    document.getElementById('chooseQuizBtn').addEventListener('click',()=>showTeacherSection('quiz'));
     document.getElementById('refreshIdeaBtn').addEventListener('click', () => renderTeachingIdea(true));
     document.getElementById('refreshUpdatesBtn').addEventListener('click', () => window.location.reload());
     changeSectionBtn.addEventListener('click', () => showTeacherSection(null));
@@ -1289,6 +1323,7 @@
     const tabParent = document.getElementById('tabParent');
     const tabTeacher = document.getElementById('tabTeacher');
     const tabMonthly = document.getElementById('tabMonthly');
+    const tabQuiz=document.getElementById('tabQuiz'),quizLoginForm=document.getElementById('quizLoginForm');
     const roleTabs = document.getElementById('roleTabs');
     const parentLoginForm = document.getElementById('parentLoginForm');
     const teacherLoginForm = document.getElementById('teacherLoginForm');
@@ -1303,23 +1338,23 @@
     const teacherErr = document.getElementById('teacherErr');
 
     function setActiveLoginTab(tab) {
-      [tabParent, tabTeacher, tabMonthly].forEach(t => t.classList.remove('active'));
+      [tabParent, tabTeacher, tabMonthly,tabQuiz].forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       parentLoginForm.classList.add('hidden');
       teacherLoginForm.classList.add('hidden');
-      monthlyLoginForm.classList.add('hidden');
+      monthlyLoginForm.classList.add('hidden');quizLoginForm.classList.add('hidden');
       if (tab === tabParent) parentLoginForm.classList.remove('hidden');
       else if (tab === tabTeacher) { teacherLoginForm.classList.remove('hidden'); updateTeacherDropdown(); }
-      else monthlyLoginForm.classList.remove('hidden');
+      else if(tab===tabQuiz)quizLoginForm.classList.remove('hidden');else monthlyLoginForm.classList.remove('hidden');
     }
 
     tabParent.addEventListener('click', () => setActiveLoginTab(tabParent));
     tabTeacher.addEventListener('click', () => setActiveLoginTab(tabTeacher));
-    tabMonthly.addEventListener('click', () => setActiveLoginTab(tabMonthly));
+    tabMonthly.addEventListener('click', () => setActiveLoginTab(tabMonthly));tabQuiz.addEventListener('click',()=>setActiveLoginTab(tabQuiz));
 
     function updateMonthlyTabVisibility() {
       tabMonthly.classList.toggle('hidden', !monthlyTestEnabled);
-      roleTabs.classList.toggle('two', !monthlyTestEnabled);
+      tabQuiz.classList.toggle('hidden',!dailyQuizEnabled);roleTabs.style.gridTemplateColumns=`repeat(${2+(monthlyTestEnabled?1:0)+(dailyQuizEnabled?1:0)},minmax(0,1fr))`;if(!dailyQuizEnabled&&tabQuiz.classList.contains('active'))setActiveLoginTab(tabParent);
       if (!monthlyTestEnabled && tabMonthly.classList.contains('active')) setActiveLoginTab(tabParent);
     }
 
@@ -1659,7 +1694,8 @@
         parentView.classList.add('hidden');
         monthlyView.classList.add('hidden');
         studentView.classList.remove('hidden');
-        renderStudentView();
+        renderStudentView();renderStudentQuizOptions();renderStudentResources();renderComputerPanel();
+      } else if(session.role==='quiz'){userBadge.textContent='Quiz Student: '+session.phone;document.getElementById('sPhoneBadge').textContent=session.phone;changePinBtn.classList.add('hidden');changeSectionBtn.classList.add('hidden');openNoticeBoardBtn.classList.add('hidden');openNoticeHistoryBtn.classList.add('hidden');teacherView.classList.add('hidden');parentView.classList.add('hidden');monthlyView.classList.add('hidden');studentView.classList.remove('hidden');document.getElementById('quizStudentPhone').value=session.phone;renderStudentQuizOptions();renderStudentResources();renderComputerPanel();renderStudentView();
       } else if (session.role === 'monthly') {
         changePinBtn.classList.add('hidden');
         changeSectionBtn.classList.add('hidden');
@@ -2316,7 +2352,7 @@
         marks = Array.isArray(d.marks) ? d.marks : [];
         notices = Array.isArray(d.notices) ? d.notices : [];
         monthlyRecords = Array.isArray(d.monthlyRecords) ? d.monthlyRecords : [];
-        monthlyTestEnabled = Boolean(d.monthlyTestEnabled);
+        monthlyTestEnabled = Boolean(d.monthlyTestEnabled);dailyQuizEnabled=Boolean(d.dailyQuizEnabled);quizBanks=Array.isArray(d.quizBanks)?d.quizBanks:[];quizAttempts=Array.isArray(d.quizAttempts)?d.quizAttempts:[];quizPhoneLogs=Array.isArray(d.quizPhoneLogs)?d.quizPhoneLogs:[];customResources=Array.isArray(d.customResources)?d.customResources:[];computerLearningEnabled=Boolean(d.computerLearningEnabled);computerAccessCode=d.computerAccessCode||'';computerLessons=Array.isArray(d.computerLessons)?d.computerLessons:[];
         if (ensureCodes()) pushState();
       }
       syncDot.classList.remove('offline');
@@ -2324,7 +2360,7 @@
       cloudStatus.textContent = 'Connected to Makeeezy Cloud.';
       updateTeacherDropdown();
       updateMonthlyTabVisibility();
-      monthlyToggle.checked = monthlyTestEnabled;
+      monthlyToggle.checked = monthlyTestEnabled;document.getElementById('dailyQuizToggle').checked=dailyQuizEnabled;renderQuizAdmin();
       applySession(false);
     }, () => {
       syncDot.classList.add('offline');
