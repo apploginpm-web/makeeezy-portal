@@ -330,6 +330,7 @@
     .chips button[aria-pressed="true"] { background:#0f3d6e; color:#fff; }
     .lock-card .brand-icon { width:92px; height:92px; }
   </style>
+  <style>#changePinBtn{display:none!important}</style>
 </head>
 <body>
   <div class="blob blob-1"></div>
@@ -357,25 +358,14 @@
       </form>
 
       <form id="teacherLoginForm" class="form-stack hidden">
-        <div>
-          <label class="field-label" for="teacherSelect">Select Teacher</label>
-          <select id="teacherSelect" required>
-            <option value="">-- Select Teacher --</option>
-            <option value="Priyanshu Sir" id="optPriyanshu">Priyanshu Sir</option>
-            <option value="Satyam" id="optSatyam">Satyam Sir</option>
-          </select>
-        </div>
-        <div id="teacherNote" style="font-size:12px; color:var(--cerulean-deep); background:var(--bg-primary); padding:8px 10px; border-radius:8px; display:none;"></div>
-        <div id="teacherPinWrap" class="hidden">
-          <label class="field-label" id="teacherPinLabel">PIN</label>
-          <input type="password" inputmode="numeric" maxlength="6" id="teacherPinInput" placeholder="4–6 digit PIN" />
-        </div>
-        <div id="teacherConfirmWrap" class="hidden">
-          <label class="field-label">Confirm PIN</label>
-          <input type="password" inputmode="numeric" maxlength="6" id="teacherConfirmInput" placeholder="Re-enter PIN" />
-        </div>
+        <div style="display:none"><select id="teacherSelect"><option value=""></option><option id="optPriyanshu"></option><option id="optSatyam"></option></select>
+          <div id="teacherNote"></div><div id="teacherPinWrap"><label id="teacherPinLabel"></label><input id="teacherPinInput"></div>
+          <div id="teacherConfirmWrap"><input id="teacherConfirmInput"></div></div>
+        <div><label class="field-label" for="teacherEmail">Teacher Email</label><input type="email" id="teacherEmail" autocomplete="username" required /></div>
+        <div><label class="field-label" for="teacherPass">Password</label><input type="password" id="teacherPass" autocomplete="current-password" required /></div>
         <div class="err-box" id="teacherErr"></div>
-        <button type="submit" class="btn-primary" id="teacherSubmitBtn" disabled>Continue</button>
+        <button type="submit" class="btn-primary" id="teacherSubmitBtn">Login</button>
+        <button type="button" class="btn-secondary btn-sm" id="teacherForgot">Password bhool gaye?</button>
       </form>
 
       <form id="monthlyLoginForm" class="form-stack hidden">
@@ -995,6 +985,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -1008,6 +999,9 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    const auth = getAuth(app);
+    setPersistence(auth, inMemoryPersistence).catch(() => {});
+    const TEACHERS = { hsogxOrsvUhdJuz886rBUcGL11n1: 'Priyanshu Sir', y5Vmf0MusvWea18YNolUFJIRGgC3: 'Satyam' };
     const STATE_DOC = doc(db, "makeeezy", "sharedState");
     const STANDARD_FEE = 700;
     const FIXED_WEEKLY_TOTAL = 30;
@@ -1387,11 +1381,7 @@
       if (!monthlyTestEnabled && tabMonthly.classList.contains('active')) setActiveLoginTab(tabParent);
     }
 
-    function updateTeacherDropdown() {
-      document.getElementById('optPriyanshu').textContent = 'Priyanshu Sir';
-      document.getElementById('optSatyam').textContent = 'Satyam Sir';
-      syncTeacherFormMode();
-    }
+    function updateTeacherDropdown() {}
 
     function syncTeacherFormMode() {
       const sel = teacherSelect.value;
@@ -1427,36 +1417,23 @@
 
     teacherLoginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const sel = teacherSelect.value;
-      const pin = teacherPinInput.value.trim();
-      if (!cloudReady) { teacherErr.textContent = 'Cloud se connect ho raha hai, thoda rukiye.'; teacherErr.style.display = 'block'; return; }
-      const lockKey = 'teacher_' + sel;
-      if (isLocked(lockKey)) {
-        teacherErr.textContent = `Too many wrong attempts. Try again in ${lockRemaining(lockKey)}s.`;
-        teacherErr.style.display = 'block'; return;
-      }
-      if (!/^\d{4,6}$/.test(pin)) {
-        teacherErr.textContent = 'PIN must be 4–6 digits.'; teacherErr.style.display = 'block'; return;
-      }
-      const pinHash = await hashPin(pin);
-      if (!teacherPins[sel]) teacherPins[sel] = await hashPin('0000'); // shuruaati PIN
-      if (!teacherPins[sel]) {
-        if (pin !== teacherConfirmInput.value.trim()) {
-          teacherErr.textContent = 'PINs do not match.'; teacherErr.style.display = 'block'; return;
-        }
-        teacherPins[sel] = pinHash;
-        await pushState();
-      } else if (teacherPins[sel] !== pinHash) {
-        recordFail(lockKey);
-        teacherErr.textContent = 'Wrong PIN.'; teacherErr.style.display = 'block'; return;
-      }
-      clearAttempts(lockKey);
-      session = { role: 'teacher', user: sel, expiry: Date.now() + 2 * 60 * 60 * 1000 };
-      teacherSection = null;
-      applySession(); // teacher session storage me save nahi hota
-      await pushState();
-      if (pin === '0000') { alert('0000 aasaan PIN hai. Abhi naya PIN banayein.'); changePinBtn.click(); }
-      teacherPinInput.value = ''; teacherConfirmInput.value = '';
+      const show = t => { teacherErr.textContent = t; teacherErr.style.display = 'block'; };
+      teacherErr.style.display = 'none';
+      if (!cloudReady) return show('Cloud se connect ho raha hai, thoda rukiye.');
+      try {
+        const { user } = await signInWithEmailAndPassword(auth, byId('teacherEmail').value.trim(), byId('teacherPass').value);
+        if (!TEACHERS[user.uid]) { await signOut(auth); return show('Ye account teacher ka nahi hai.'); }
+        session = { role: 'teacher', user: TEACHERS[user.uid], expiry: Date.now() + 2 * 60 * 60 * 1000 };
+        teacherSection = null;
+        byId('teacherPass').value = '';
+        applySession();
+      } catch (err) { show('Login nahi hua. Email aur password check karein. (' + (err.code || 'error') + ')'); }
+    });
+    byId('teacherForgot').addEventListener('click', async () => {
+      const email = byId('teacherEmail').value.trim();
+      if (!email) return alert('Pehle apna email likhein.');
+      try { await sendPasswordResetEmail(auth, email); alert('Agar account hai to reset link email par bhej diya gaya hai.'); }
+      catch (err) { alert('Link nahi bheja ja saka.'); }
     });
 
     parentLoginForm.addEventListener('submit', (e) => {
@@ -1512,6 +1489,7 @@
     });
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
+      signOut(auth).catch(() => {});
       session = null;
       teacherSection = null;
       localStorage.removeItem('mk_all_session');
@@ -2495,7 +2473,7 @@
 </style>
 <script type="module">
 import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,onSnapshot,collection,addDoc,getDocs,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const db=getFirestore(getApp());
 const STORE=doc(db,"makeeezy","sharedState");
@@ -2571,21 +2549,28 @@ function openQuiz(){
     const t=sub==="Maths"&&TOPICS.find(t=>t[0]===ch);
     const set=t?mathsSet(t,cls,seed):shuffle([...(data.bank[[cls,sub,ch].join("~")]||[])],rng(seed)).slice(0,25);
     const ans=[];let i=0;
-    const finish=()=>{
+    const finish=async()=>{
       const done=ans.filter(x=>x!==undefined).length;
       if(!done)return alert("Kam se kam ek jawab dein");
       const score=set.filter((q,k)=>ans[k]===q.a).length;
-      const group=[cls,sub,ch.replace(/[.\/~*\[\]]/g,"-"),week()].join("_").replace(/[.\/]/g,"-");
-      const key=group+"__"+phone,old=(data.quiz.a||{})[key];
-      const rec={g:group,name,phone,cls,sub,ch,score,total:set.length,at:Date.now()};
-      const all={...(data.quiz.a||{})};
-      if(!old||score>old.score){all[key]=rec;save("quiz",{a:{[key]:rec}})}
-      const board=Object.values(all).filter(x=>x.g===group).sort((a,b)=>b.score-a.score||a.at-b.at);
-      const rank=board.findIndex(x=>x.phone===phone)+1,p=score/set.length;
+      const group=[cls,sub,ch,week()].join("_");
+      let me=localStorage.getItem("mk_q_"+phone);if(!me){me=crypto.randomUUID();localStorage.setItem("mk_q_"+phone,me)}
+      const pub={g:group,id:me,name,tail:phone.slice(-3),score,at:Date.now()};
+      area.innerHTML="<p>Result ban raha hai...</p>";repaint=()=>{};
+      let rows=[pub];
+      try{
+        await addDoc(collection(db,"quizBoard"),pub);
+        await addDoc(collection(db,"quizPhones"),{name,phone,cls,sub,ch,score,total:set.length,at:pub.at});
+        rows=(await getDocs(query(collection(db,"quizBoard"),where("g","==",group)))).docs.map(d=>d.data());
+      }catch(e){alert("Result save nahi hua. Firebase Rules check karein.")}
+      const best={};
+      for(const x of rows)if(!best[x.id]||x.score>best[x.id].score)best[x.id]=x;
+      const board=Object.values(best).sort((a,b)=>b.score-a.score||a.at-b.at);
+      const rank=board.findIndex(x=>x.id===me)+1,p=score/set.length;
       const note=p>=.8?"🌟 Shaandaar! Aap kamaal kar rahe hain.":p>=.5?"👏 Bahut achha! Thodi aur practice se aap top par honge.":"💪 Achhi shuruaat! Har koshish aapko behtar banati hai. Agli baar aur aage jayenge.";
       repaint=()=>{};
       area.innerHTML=`<h3>🎯 ${score} / ${set.length}</h3><p>${note}</p><p>Rank <b>${rank}</b> of ${board.length} students</p>
-       <table style="min-width:0"><tr><th>Rank</th><th>Student</th><th>Best</th></tr>${board.slice(0,10).map((x,k)=>`<tr class="${x.phone===phone?"row-me":""}"><td>${["🥇","🥈","🥉"][k]||k+1}</td><td>${esc(x.name)} (••${x.phone.slice(-3)})</td><td>${x.score}</td></tr>`).join("")}</table>`;
+       <table style="min-width:0"><tr><th>Rank</th><th>Student</th><th>Best</th></tr>${board.slice(0,10).map((x,k)=>`<tr class="${x.id===me?"row-me":""}"><td>${["🥇","🥈","🥉"][k]||k+1}</td><td>${esc(x.name)} (••${esc(x.tail)})</td><td>${esc(x.score)}</td></tr>`).join("")}</table>`;
     };
     repaint=()=>{
       const q=set[i],v=q[med.value]||q.h;
@@ -2642,9 +2627,11 @@ function manageButtons(){
   };
   draw();
 }
-function quizTools(){
-  const list=Object.values(data.quiz.a||{}).sort((a,b)=>b.at-a.at);
-  const m=modal(`<h3>📱 Phone number list (Quiz portal)</h3><ul>${list.map(x=>`<li><span>${esc(x.name)} · ${esc(x.phone)}<br><small>Class ${x.cls} ${esc(x.sub)} - ${esc(x.ch)}</small></span><b>${x.score}/${x.total}</b></li>`).join("")||"<li>Abhi koi record nahi</li>"}</ul>
+async function quizTools(){
+  let list=Object.values(data.quiz.a||{});
+  try{list=list.concat((await getDocs(collection(db,"quizPhones"))).docs.map(d=>d.data()))}catch(e){alert("Phone list nahi khuli. Firebase Rules check karein.")}
+  list.sort((a,b)=>b.at-a.at);
+  const m=modal(`<h3>📱 Phone number list (Quiz portal)</h3><ul>${list.map(x=>`<li><span>${esc(x.name)} · ${esc(x.phone)}<br><small>Class ${esc(x.cls)} ${esc(x.sub)} - ${esc(x.ch)}</small></span><b>${esc(x.score)}/${esc(x.total)}</b></li>`).join("")||"<li>Abhi koi record nahi</li>"}</ul>
    <h3>Questions add karein</h3><p>Har line: Hindi sawal | 4 options | sahi option (1-4) | English sawal | 4 options (English optional)</p>
    <select id="c">${Array.from({length:12},(_,i)=>`<option>${i+1}</option>`).join("")}</select><select id="s">${opts(SUBJECTS)}</select>
    <input id="ch" placeholder="NCERT chapter ka naam"><textarea id="t" rows="6"></textarea>`);
@@ -2701,7 +2688,7 @@ newAdd.id="addSectionBtn";oldAdd.replaceWith(newAdd);
 grid.append(card("📱","Daily Quiz Manager","Phone list aur questions",quizTools),
   card("💻","Computer Course","ON / OFF aur playlist",courseSetup),
   card("💡","Aaj ka Idea","Har din naya idea",()=>modal(`<h3>💡 Aaj ka Idea</h3><p>${IDEAS[Math.floor((Date.now()+198e5)/864e5)%IDEAS.length]}</p>`)));
-document.querySelector(".header-actions").prepend(btn("⟳ Refresh","btn-pill",()=>{if($("teacherView").classList.contains("hidden")||confirm("Refresh ke baad PIN dobara daalna hoga. Karein?"))location.reload()}));
+document.querySelector(".header-actions").prepend(btn("⟳ Refresh","btn-pill",()=>{if($("teacherView").classList.contains("hidden")||confirm("Refresh ke baad dobara login karna hoga. Karein?"))location.reload()}));
 
 const boxes=["parentView","studentView"].map(id=>{const d=document.createElement("div");d.className="panel";$(id).prepend(d);return d});
 function drawStudent(){
