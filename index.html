@@ -378,8 +378,10 @@
       </form>
 
       <div style="margin-top:14px; font-size:11.5px; color:var(--text-muted);" id="cloudStatus">
-        Connecting to Makeeezy Cloud...
+        Connecting to Makeeezy Cloud Server...
       </div>
+      <div class="credit"><div class="credit-top">🇮🇳 Truly Indian App ❤️</div><small>Designed by</small>
+        <div class="credit-row"><div><b>Satyam Kushwaha Sir</b><span>🚀 Founder</span></div><div><b>Priyanshu Maurya Sir</b><span>🎓 Director</span></div></div></div>
     </div>
   </div>
 
@@ -389,7 +391,7 @@
         <div class="brand-icon">M</div>
         <div>
           <h1>Makeeezy Academy</h1>
-          <p><span class="live-dot" id="syncDot"></span> <span id="syncText">Live Cloud Synced</span></p>
+          <p><span class="live-dot" id="syncDot"></span> <span id="syncText">Online</span></p>
         </div>
       </div>
       <div class="header-actions">
@@ -466,6 +468,7 @@
               <div class="chooser-desc">Request deletion (needs partner approval)</div>
             </button>
           </div>
+          <details class="allstu" id="allStu"><summary>👥 All Students (<span id="allStuN">0</span>)</summary><ol id="allStuList"></ol></details>
         </div>
       </div>
 
@@ -1133,7 +1136,7 @@
     async function pushState() {
       if (!cloudReady) return;
       try {
-        syncText.textContent = 'Syncing...';
+        syncText.textContent = 'Online';
         await setDoc(STATE_DOC, clean({
           teacherPinsV3: teacherPins, fees, pendingFees, pendingExpDeletes, pendingExpAdds, pendingMarkDeletes,
           pendingStudentDeletes, expenses, notifications, marks, notices,
@@ -1141,10 +1144,10 @@
           updatedAt: new Date().toISOString()
         }), { merge: true });
         syncDot.classList.remove('offline');
-        syncText.textContent = 'Live Cloud Synced';
+        syncText.textContent = navigator.onLine ? 'Online' : 'Offline';
       } catch (e) {
         syncDot.classList.add('offline');
-        syncText.textContent = 'Offline / Sync Error';
+        syncText.textContent = 'Offline';
         alert('Save nahi hua: ' + (e.code || e.message));
       }
     }
@@ -2488,15 +2491,15 @@
         if (ensureCodes()) pushState();
       } else if (!snap.metadata.fromCache) cloudReady = true;
       syncDot.classList.remove('offline');
-      syncText.textContent = 'Live Cloud Synced';
-      cloudStatus.textContent = 'Connected to Makeeezy Cloud.';
+      syncText.textContent = navigator.onLine ? 'Online' : 'Offline';
+      cloudStatus.textContent = 'Connected to Makeeezy Cloud Server.';
       updateTeacherDropdown();
       updateMonthlyTabVisibility();
       monthlyToggle.checked = monthlyTestEnabled;
       applySession(false);
     }, () => {
       syncDot.classList.add('offline');
-      syncText.textContent = 'Sync Error';
+      syncText.textContent = 'Offline';
       cloudStatus.textContent = 'Cloud connection failed — check Firestore Rules.';
     });
   </script>
@@ -2582,6 +2585,18 @@
 .inq{background:#fff;border:1px solid rgba(15,61,110,.14);border-left:4px solid #c9992e;border-radius:12px;padding:12px 14px;margin-top:10px}
 .inqh{display:flex;justify-content:space-between;gap:8px;font-size:16px;color:#0F3D6E}.inqh span{font-size:12px;background:#e6f0fa;border-radius:99px;padding:3px 10px;white-space:nowrap}
 .inqa{display:flex;gap:8px;flex-wrap:wrap}.inq small{color:#64748b}.inqpop #ok{display:block;width:100%}
+.credit{margin-top:14px;padding:14px 12px;border-radius:16px;background:linear-gradient(135deg,#0A2540,#165B96);color:#fff;text-align:center;border:1px solid #c9992e}
+.credit-top{font-weight:800;color:#f3d27a;font-size:15px}.credit small{display:block;opacity:.75;font-size:11px;margin:4px 0 8px}
+.credit-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.credit-row>div{background:rgba(255,255,255,.1);border-radius:10px;padding:8px 4px}
+.credit b{display:block;font-size:12.5px}.credit span{font-size:11px;color:#f3d27a}
+.allstu{margin-top:12px;border:1px solid #9fb6d0;border-radius:12px;background:#fff}
+.allstu summary{padding:10px 14px;font-weight:700;color:#0F3D6E;cursor:pointer}
+.allstu ol{margin:0;padding:0 14px 10px 38px;max-height:50vh;overflow:auto}.allstu li{padding:7px 0;border-top:1px solid #eef2f7}
+.allstu li span{display:block;font-size:12px;color:#64748b}
+.netpop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(10,37,64,.85);padding:20px}
+.netpop>div{background:#fff;border-radius:18px;padding:26px 20px;text-align:center;max-width:320px}.netpop span{font-size:44px}
+.mx textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid #9fb6d0;margin-bottom:8px}
+.mx:not(.ds) #mic,.mx:not(.ds) #go{margin-right:8px}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -2825,7 +2840,7 @@ async function doubtHistory(){
     hs.innerHTML=`<option value="">${list.length?"Bachcha chunein":"Is class me koi bachcha nahi"} ▾</option>`+list.map(s=>`<option value="${esc(s.code)}">${esc(s.name)} (${esc(s.code)}) – ${all.filter(d=>d.code===String(s.code)).length} doubt</option>`).join("")};
   hs.onchange=()=>{out.innerHTML="";if(!hs.value)return;const list=all.filter(d=>d.code===hs.value).sort((a,b)=>a.at-b.at);
     if(!list.length){out.innerHTML="<p>Is bachche ne abhi koi doubt nahi poochha.</p>";return}
-    for(const d of list){const t=document.createElement("small");t.textContent=new Date(+d.at).toLocaleString("en-IN")+" · Class "+d.cls;out.append(t);bubble(out,"me",String(d.q),d.img);bubble(out,"ai",String(d.a))}};
+    for(const d of list){const t=document.createElement("small");t.textContent=new Date(+d.at).toLocaleString("en-IN")+" · Class "+d.cls;out.append(t);bubble(out,"me",String(d.q),Date.now()-d.at<7*864e5?d.img:"");bubble(out,"ai",String(d.a))}};
 }
 
 const tab=btn("Daily Quiz","role-tab",()=>openQuiz());$("roleTabs").append(tab);
@@ -2943,7 +2958,7 @@ async function quizTools(){
   const m=modal(`<h3>📊 Daily Quiz Manager</h3><select id="mc"><option value="">Kis class ki progress? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select><select id="ms" hidden></select><div id="mr"></div>`);
   const mc=m.q("#mc"),ms=m.q("#ms"),out=m.q("#mr");let tries=[],board=[];
   out.innerHTML="<p>Load ho raha hai...</p>";
-  try{[tries,board]=await Promise.all(["quizPhones","quizBoard"].map(async n=>(await getDocs(collection(db,n))).docs.map(d=>d.data())));out.innerHTML="";tries=tries.filter(t=>t.group!=="admission")}
+  try{[tries,board]=await Promise.all(["quizPhones","quizBoard"].map(async n=>(await getDocs(collection(db,n))).docs.map(d=>d.data())));out.innerHTML="";tries=tries.filter(t=>t.group!=="admission"&&t.group!=="advice")}
   catch(e){out.innerHTML="<p>Data nahi khula. Firebase me naye Rules Publish karein.</p>"}
   let people=[];
   mc.onchange=()=>{
@@ -3000,10 +3015,9 @@ const ytReady=()=>new Promise((ok,no)=>{
   window.onYouTubeIframeAPIReady=ok;
   const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=no;document.head.append(s);
 });
-async function openCourse(){
-  const code=prompt("Apna student code daalein")?.trim().toUpperCase();if(!code)return;
-  const snap=await getDoc(doc(db,"makeeezy","sharedState"));
-  if(!(snap.data()?.fees||[]).some(f=>String(f.code).toUpperCase()===code))return alert("Code sahi nahi hai");
+async function openCourse(st){
+  if(!st)return alert("Parent/Student code se dobara login karein.");
+  const code=String(st.code).toUpperCase();
   const list=data.site.list,store=`mk_course_${code}_${list}`;
   const report=()=>ids.length&&setDoc(doc(db,"courseProgress",code),{code,list,done:Math.min(max,ids.length),total:ids.length,at:Date.now()}).catch(e=>console.warn("progress",e));
   let max=+localStorage.getItem(store)||0,cur=max,ids=[],player;
@@ -3034,26 +3048,120 @@ grid.append(card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizToo
     m.body.append(btn("🔄 Refresh – naya task","btn-gold",()=>{n=(n+1)%IDEAS.length;show()}));
   }));
 const hist=btn("🧠 View AI Doubt History","btn-pill hidden",doubtHistory);
-document.querySelector(".header-actions").prepend(hist,inqBtn);
-new MutationObserver(()=>hist.classList.toggle("hidden",$("teacherView").classList.contains("hidden"))).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
+const exBtn=btn("✨ Academic Extras","btn-pill hidden",teacherExtras);
+document.querySelector(".header-actions").prepend(hist,inqBtn,exBtn);
+new MutationObserver(()=>{const off=$("teacherView").classList.contains("hidden");hist.classList.toggle("hidden",off);exBtn.classList.toggle("hidden",off);if(!off)cleanPhotos()}).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 document.querySelector(".header-actions").prepend(btn("⟳ Refresh","btn-pill",()=>{if($("teacherView").classList.contains("hidden")||confirm("Refresh ke baad dobara login karna hoga. Karein?"))location.reload()}));
 
 const boxes=["parentView","studentView"].map(id=>{const d=document.createElement("div");d.className="panel";$(id).prepend(d);return d});
+/* Har extra ek jagah: key, naam, kholne ka tareeka */
+function extras(){
+  const link=(u,t)=>/^https:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`:esc(t);
+  return[{key:"quiz",name:"📝 Daily Quiz",open:st=>openQuiz(st)},
+    {key:"doubt",name:"🤖 24/7 Doubt Solver",open:st=>openDoubt(st)},
+    ...(data.site.courseOn?[{key:"course",name:"💻 Computer Course",open:openCourse}]:[]),
+    {key:"advice",name:"💌 Request / Advice",open:openAdvice},
+    ...Object.entries(data.site.buttons||{}).map(([id,s])=>({key:"btn_"+id,name:s.name,open:()=>modal(`<h3>${esc(s.name)}</h3>`+s.fields.map(f=>`<p><b>${esc(f.l)}</b><br>${link(f.v,/^https:/.test(f.v)?"Kholein":f.v)}</p>`).join(""))})),
+    ...legacy.map(s=>({key:"leg_"+(s.id||s.title),name:s.title||"Button",open:()=>modal(`<h3>${esc(s.title)}</h3>`+((s.items||[]).map(it=>`<p>${link(it.url,it.text)}</p>`).join("")||"<p>Jaankari jaldi aayegi.</p>"))}))];
+}
+const codes=k=>String(data.site.access?.[k]||"").toUpperCase().split(/[\s,;]+/).filter(Boolean);
+/* Code list khali = sab ke liye; code likhe hon to sirf unke liye */
+const allowed=(k,st)=>{const c=codes(k);return !c.length||(!!st&&c.includes(String(st.code).toUpperCase()))};
+const currentStudent=()=>students.find(x=>$("userBadge").textContent==="Parent: "+x.name&&$("pStuClass").textContent.includes(x.code));
 function drawStudent(){
   boxes.forEach(box=>{
     box.innerHTML='<h2>✨ Academy Extras</h2>';const row=document.createElement("div");row.className="chips";
-    row.append(btn("📝 Daily Quiz","",()=>openQuiz(students.find(x=>$("userBadge").textContent==="Parent: "+x.name&&$("pStuClass").textContent.includes(x.code)))));
-    row.append(btn("🤖 24/7 Doubt Solver","",()=>openDoubt(students.find(x=>$("userBadge").textContent==="Parent: "+x.name&&$("pStuClass").textContent.includes(x.code)))));
-    if(data.site.courseOn)row.append(btn("💻 Computer Course","",openCourse));
-    for(const s of Object.values(data.site.buttons||{}))row.append(btn(s.name,"",()=>modal(`<h3>${esc(s.name)}</h3>`+
-      s.fields.map(f=>`<p><b>${esc(f.l)}</b><br>${/^https:\/\//.test(f.v)?`<a href="${esc(f.v)}" target="_blank" rel="noopener">Kholein ↗</a>`:esc(f.v)}</p>`).join(""))));
-    for(const s of legacy)row.append(btn(s.title||"Button","",()=>modal(`<h3>${esc(s.title)}</h3>`+((s.items||[]).map(it=>
-      /^https:\/\//.test(it.url||"")?`<p><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.text)} ↗</a></p>`:`<p>${esc(it.text)}</p>`).join("")||"<p>Jaankari jaldi aayegi.</p>"))));
+    for(const x of extras()){if(!allowed(x.key,currentStudent()))continue;
+      row.append(btn(x.name,"",()=>{const st=currentStudent();allowed(x.key,st)?x.open(st):alert("Ye suvidha aapke code ke liye band hai.")}))}
     box.append(row);
   });
 }
+function teacherExtras(){
+  const m=modal(`<h3>✨ Academic Extras</h3><div id="top"></div><p>Jis extra me student code likhenge, wo <b>sirf unhi bachchon</b> ko dikhega. Khali chhodne par sabko dikhega. Ek se zyada code comma se likhein.</p><div id="xl"></div>`);
+  m.q("#top").append(btn("📨 Parent Requests / Advice","btn-gold",adviceList));
+  for(const x of extras()){
+    const d=document.createElement("div");d.className="mxcard";
+    d.innerHTML=`<b>${esc(x.name)}</b><input placeholder="Jaise: MM1, MM2" value="${esc(codes(x.key).join(", "))}"><small></small>`;
+    const i=d.querySelector("input"),note=d.querySelector("small");
+    d.append(btn("Save","btn-primary btn-sm",async()=>{
+      const list=i.value.toUpperCase().split(/[\s,;]+/).filter(Boolean),bad=list.filter(c=>!students.some(s=>String(s.code).toUpperCase()===c));
+      if(bad.length)return alert("Ye code kisi student ka nahi hai: "+bad.join(", "));
+      note.textContent=" Save ho raha hai...";
+      try{await setDoc(STORE,{addon_site:{access:{[x.key]:list.join(", ")}}},{merge:true});note.textContent=list.length?` ✅ Sirf ${list.length} bachchon ke liye`:" ✅ Sabke liye"}
+      catch(e){note.textContent="";alert("Save nahi hua: "+e.message)}}));
+    m.q("#xl").append(d);
+  }
+}
+/* ---------- REQUEST / ADVICE ---------- */
+async function transcribe(audio){
+  await initAI();
+  const r=await aiLib.g.getGenerativeModel(aiLib.ai,{model:"gemini-3.5-flash-lite"}).generateContent([{inlineData:audio},{text:"Write exactly what is spoken, in the same language (Hindi in Devanagari). Output only the words. If there is no speech, output nothing."}]);
+  return r.response.text().trim();
+}
+function openAdvice(st){
+  if(!st)return alert("Parent/Student code se dobara login karein.");
+  const m=modal(`<h3>💌 Request / Advice</h3><p>${esc(st.name)} ji, aapki baat hamare liye zaroori hai. Likhiye ya bolkar likhwaiye.</p>
+    <textarea id="tx" rows="5" maxlength="1500" placeholder="Apni request ya advice yahan likhein..."></textarea>
+    <button type="button" class="btn-secondary" id="mic">🎤 Bolkar likhein</button><button type="button" class="btn-gold" id="go">📨 Send</button>`);
+  const q=s=>m.q(s);let rec=null,closed=false,wait=false;
+  const idle=t=>{q("#mic").textContent=t||"🎤 Bolkar likhein"};
+  q("#mic").onclick=async()=>{
+    if(rec)return rec.stop(); if(wait)return;
+    let stream;wait=true;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){wait=false;return alert("Mic chalu nahi hua. Settings me Microphone Allow karein.")}
+    const off=()=>stream.getTracks().forEach(t=>t.stop());if(closed)return off();
+    const chunks=[];rec=new MediaRecorder(stream);let timer;
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    rec.onstop=()=>{clearTimeout(timer);off();const type=(rec.mimeType||"audio/webm").split(";")[0];rec=null;
+      if(closed||!chunks.length){wait=false;return idle()}
+      idle("⏳ Likh raha hoon...");const r=new FileReader();
+      r.onload=async()=>{try{const t=await transcribe({mimeType:type,data:r.result.split(",").pop()});q("#tx").value=(q("#tx").value+" "+t).trim().slice(0,1500)}
+        catch(e){alert("Awaaz samajh nahi aayi. "+why(e))}wait=false;idle()};
+      r.readAsDataURL(new Blob(chunks,{type}))};
+    rec.start();idle("⏹ Rokne ke liye dabayein");timer=setTimeout(()=>rec?.stop(),60000);
+  };
+  q("#go").onclick=async()=>{
+    if(rec||wait)return alert("Pehle recording poori hone dein.");
+    const text=q("#tx").value.trim();if(!text)return alert("Pehle apni baat likhein.");
+    q("#go").disabled=true;
+    try{await addDoc(collection(db,"quizPhones"),{name:String(st.name),code:String(st.code),cls:String(st.cls),topics:text,at:Date.now(),group:"advice"});
+      closed=true;m.remove();const ok=modal(`<div class="admty"><div>✅</div><h4>आपकी Request हमें मिल गई है</h4><p>धन्यवाद! हम इस पर ज़रूर ध्यान देंगे।</p></div>`)}
+    catch(e){q("#go").disabled=false;alert("Nahi bheji ja saki. Internet check karke dobara bhejein.")}
+  };
+  m.onclose=()=>{closed=true;rec?.stop()};
+}
+async function adviceList(){
+  const m=modal(`<h3>📨 Parent Requests / Advice</h3><div id="al"><p>Load ho raha hai...</p></div>`),out=m.q("#al");
+  try{const l=(await getDocs(query(collection(db,"quizPhones"),where("group","==","advice")))).docs.map(d=>d.data()).sort((a,b)=>b.at-a.at);
+    out.innerHTML=l.length?l.map(d=>`<div class="inq"><div class="inqh"><b>${esc(d.name)} (${esc(d.code)})</b><span>${esc(d.cls)}</span></div><small>${esc(new Date(+d.at).toLocaleString("en-IN"))}</small><p style="white-space:pre-wrap">${esc(d.topics)}</p></div>`).join(""):"<p>Abhi koi request nahi aayi.</p>"}
+  catch(e){out.innerHTML="<p>Request nahi khuli. Dobara login karke dekhein.</p>"}
+}
+/* ---------- ALL STUDENTS ---------- */
+function drawAll(){
+  const l=[...students].sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{sensitivity:"base"}));
+  $("allStuN").textContent=l.length;
+  $("allStuList").innerHTML=l.map(s=>`<li><b>${esc(s.name)}</b><span>${esc(s.cls)} · ${esc(s.code)}</span></li>`).join("");
+}
+/* ---------- 7 din purani doubt photo hatao (text rehta hai) ---------- */
+const WEEK=7*864e5;
+async function cleanPhotos(){
+  try{const s=await getDocs(query(collection(db,"doubts"),where("img","!=","")));
+    for(const d of s.docs)if(Date.now()-d.data().at>WEEK)await updateDoc(doc(db,"doubts",d.id),{img:""});
+  }catch(e){console.warn("photo cleanup",e)}
+}
+/* ---------- INTERNET BAND ---------- */
+function net(){
+  const on=navigator.onLine,dot=$("syncDot");
+  dot.classList.toggle("offline",!on);$("syncText").textContent=on?"Online":"Offline";
+  if(on)document.querySelector(".netpop")?.remove();
+  else if(!document.querySelector(".netpop")){const d=document.createElement("div");d.className="netpop";d.setAttribute("role","alertdialog");
+    d.innerHTML="<div><span>📡</span><h3>Internet band hai</h3><p>Kripya internet se connect karein. Connect hote hi ye apne aap hat jayega.</p></div>";document.body.append(d)}
+}
+addEventListener("online",net);addEventListener("offline",net);net();
 let legacy=[],students=[];
-onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];drawStudent()},()=>{});
+// login badalte hi extras dobara banayein (code ke hisaab se)
+for(const id of["userBadge","pStuClass"])new MutationObserver(()=>drawStudent()).observe($(id),{childList:true,characterData:true,subtree:true});
+onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];drawStudent();drawAll()},()=>{});
 drawStudent();
 onSnapshot(STORE,s=>{for(const n of Object.keys(data))data[n]=s.data()?.["addon_"+n]||{};drawStudent();inqSeenReady=true;inqAlert()},e=>console.error("addon",e));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
