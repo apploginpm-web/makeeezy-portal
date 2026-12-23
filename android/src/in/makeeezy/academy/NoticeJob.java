@@ -1,0 +1,90 @@
+package in.makeeezy.academy;
+
+import android.app.*;
+import android.app.job.*;
+import android.content.*;
+import org.json.*;
+import java.io.*;
+import java.net.*;
+
+/** Har 15 minute me naye notice dekhta hai aur phone par notification dikhata hai. */
+public class NoticeJob extends JobService {
+  static final String URL_ = "https://firestore.googleapis.com/v1/projects/makeeezy-fee/databases/(default)/documents/makeeezy/sharedState?mask.fieldPaths=notices&key=AIzaSyAEeN4-zaRX96TduVGYz2-R9Zq5Z2fEVV8";
+  static final String CHANNEL = "notices";
+
+  // NotificationChannel (Android 8+) reflection se, taaki purane SDK jar se bhi build ho.
+  static void channel(Context c) throws Exception {
+    Class<?> k = Class.forName("android.app.NotificationChannel");
+    Object ch = k.getConstructor(String.class, CharSequence.class, int.class).newInstance(CHANNEL, "Academy Notices", 4);
+    k.getMethod("enableVibration", boolean.class).invoke(ch, true);
+    k.getMethod("setLockscreenVisibility", int.class).invoke(ch, Notification.VISIBILITY_PUBLIC);
+    NotificationManager.class.getMethod("createNotificationChannel", k).invoke(c.getSystemService(Context.NOTIFICATION_SERVICE), ch);
+  }
+
+  static void schedule(Context c) {
+    JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+    if (already(js)) return;
+    js.schedule(new JobInfo.Builder(1, new ComponentName(c, NoticeJob.class))
+        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(15 * 60 * 1000L).setPersisted(true).build());
+  }
+
+  static boolean already(JobScheduler js) {
+    for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == 1) return true;
+    return false;
+  }
+
+  static synchronized void check(Context c) throws Exception {
+    HttpURLConnection h = (HttpURLConnection) new URL(URL_).openConnection();
+    h.setConnectTimeout(15000);
+    h.setReadTimeout(15000);
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try (InputStream in = h.getInputStream()) {
+      byte[] b = new byte[4096];
+      for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+    } finally { h.disconnect(); }
+    JSONObject fields = new JSONObject(out.toString("UTF-8")).optJSONObject("fields");
+    JSONObject notices = fields == null ? null : fields.optJSONObject("notices");
+    JSONObject array = notices == null ? null : notices.optJSONObject("arrayValue");
+    JSONArray list = array == null ? null : array.optJSONArray("values");
+
+    SharedPreferences p = c.getSharedPreferences("n", MODE_PRIVATE);
+    long last = p.getLong("last", -1), newest = Math.max(last, 0);
+    NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+    for (int i = list == null ? -1 : list.length() - 1; i >= 0; i--) {
+      JSONObject f = list.getJSONObject(i).getJSONObject("mapValue").getJSONObject("fields");
+      long at;
+      try { at = Long.parseLong(text(f, "id").substring(1)); } catch (RuntimeException e) { continue; }
+      newest = Math.max(newest, at);
+      // Pehli baar purane notice nahi bajane hain.
+      if (last < 0 || at <= last) continue;
+      PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0x04000000);
+      String body = text(f, "message");
+      nm.notify((int) (at / 1000), builder(c)
+          .setSmallIcon(R.drawable.ic_stat)
+          .setLargeIcon(android.graphics.BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_fg))
+          .setContentTitle(text(f, "title")).setContentText(body)
+          .setStyle(new Notification.BigTextStyle().bigText(body))
+          .setVisibility(Notification.VISIBILITY_PUBLIC)
+          .setContentIntent(open).setAutoCancel(true).build());
+    }
+    p.edit().putLong("last", newest).apply();
+  }
+
+  static Notification.Builder builder(Context c) throws Exception {
+    return Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, CHANNEL);
+  }
+
+  static String text(JSONObject f, String k) {
+    JSONObject v = f.optJSONObject(k);
+    return v == null ? "" : v.optString("stringValue");
+  }
+
+  @Override public boolean onStartJob(final JobParameters params) {
+    new Thread(new Runnable() { public void run() {
+      try { channel(NoticeJob.this); check(NoticeJob.this); } catch (Exception e) { android.util.Log.w("notice", e); }
+      jobFinished(params, false);
+    }}).start();
+    return true;
+  }
+  @Override public boolean onStopJob(JobParameters params) { return false; }
+}

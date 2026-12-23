@@ -2578,6 +2578,10 @@
 .admlast{margin:14px 0 6px;padding:16px;border-radius:14px;background:#0A2540;color:#fff;text-align:center;line-height:1.7;border:2px solid #c9992e}
 .admlast b{color:#f3d27a}
 .admty{text-align:center;padding-top:44px}.admty>div{font-size:48px}
+.inqpop{z-index:4000}
+.inq{background:#fff;border:1px solid rgba(15,61,110,.14);border-left:4px solid #c9992e;border-radius:12px;padding:12px 14px;margin-top:10px}
+.inqh{display:flex;justify-content:space-between;gap:8px;font-size:16px;color:#0F3D6E}.inqh span{font-size:12px;background:#e6f0fa;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.inqa{display:flex;gap:8px;flex-wrap:wrap}.inq small{color:#64748b}.inqpop #ok{display:block;width:100%}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -2587,7 +2591,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,onSnapshot,collecti
 
 const db=getFirestore(getApp());
 const STORE=doc(db,"makeeezy","sharedState");
-const data={site:{},bank:{},quiz:{}};
+const data={site:{},bank:{},quiz:{},inqSeen:{}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const save=(n,v)=>setDoc(STORE,{["addon_"+n]:v},{merge:true}).catch(e=>alert("Save nahi hua: "+e.message));
@@ -2867,12 +2871,33 @@ function openAdmission(){
   s1();
 }
 $("roleTabs").append(btn("Admission","role-tab",openAdmission));
-async function inquiries(){
-  const m=modal(`<h3>📥 Admission Inquiries</h3><div id="il"><p>Load ho raha hai...</p></div>`),out=m.q("#il");
-  try{const list=(await getDocs(query(collection(db,"quizPhones"),where("group","==","admission")))).docs.map(d=>d.data()).sort((a,b)=>b.at-a.at);
-    out.innerHTML=list.length?list.map(d=>{const p=String(d.phone).replace(/\D/g,"");return `<p><b>${esc(d.name)}</b> · Class ${esc(d.cls)}<br><small>${esc(new Date(+d.at).toLocaleString("en-IN"))}</small><br><a href="tel:${p}">📞 ${p}</a></p>`}).join(""):"<p>Abhi koi inquiry nahi aayi.</p>"}
-  catch(e){out.innerHTML="<p>Inquiry nahi khuli. Teacher login aur Firebase Rules check karein.</p>"}
+const inqQuery=()=>query(collection(db,"quizPhones"),where("group","==","admission"));
+const inqRows=list=>[...list].sort((a,b)=>b.at-a.at).map(d=>{const p=String(d.phone).replace(/\D/g,"");
+  return `<div class="inq"><div class="inqh"><b>${esc(d.name)}</b><span>Class ${esc(d.cls)}</span></div><small>🗓 ${esc(new Date(+d.at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))}</small><div class="inqa"><a href="tel:${p}">📞 ${p}</a><a href="https://wa.me/91${p}" target="_blank" rel="noopener">WhatsApp</a></div></div>`}).join("");
+let inqList=[],inqStop=null,inqView=null;
+const paintInq=()=>{if(inqView?.isConnected)inqView.innerHTML=inqList.length?`<small>Kul ${inqList.length} inquiry</small>`+inqRows(inqList):"<p>Abhi koi inquiry nahi aayi.</p>"};
+function inquiries(){
+  const m=modal(`<h3>📥 Admission Inquiries</h3><div id="il"></div>`);inqView=m.q("#il");paintInq();
 }
+let inqSeenReady=false;
+const me=()=>$("userBadge").textContent.replace(/[^A-Za-z]/g,"");
+function inqAlert(){
+  if(!inqStop||!inqSeenReady||document.querySelector(".inqpop"))return;
+  const who=me(),last=+data.inqSeen[who]||0,fresh=inqList.filter(d=>+d.at>last);
+  if(!fresh.length)return;
+  const top=Math.max(...fresh.map(d=>+d.at));
+  const m=modal(`<h3>🔔 Nayi Admission Inquiry (${fresh.length})</h3>${inqRows(fresh)}<button type="button" class="btn-gold" id="ok">Haan, dekh liya — OK</button>`);
+  m.classList.add("inqpop");m.q(".x").remove();
+  m.q("#ok").onclick=()=>{data.inqSeen={...data.inqSeen,[who]:top};save("inqSeen",{[who]:top});m.remove();inqAlert()};
+}
+const inqBtn=btn("📥 Admission Inquiry","btn-pill hidden",inquiries);
+function inqWatch(){
+  const on=!$("teacherView").classList.contains("hidden");
+  inqBtn.classList.toggle("hidden",!on);
+  if(on&&!inqStop)inqStop=onSnapshot(inqQuery(),s=>{inqList=s.docs.map(d=>d.data());paintInq();inqAlert()},e=>console.warn("inquiry",e));
+  else if(!on&&inqStop){inqStop();inqStop=null;inqList=[];document.querySelector(".inqpop")?.remove()}
+}
+new MutationObserver(inqWatch).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 
 /* ---------- TEACHER: buttons, fields, ideas, quiz list ---------- */
 const IDEAS=["Aaj ke chapter par 5 rapid-fire sawal poochhein.","Is hafte ke quiz topper ki taareef notice board par karein.","Ek 10-minute doubt session rakhein.","Bacchon se ek concept unke shabdon mein samjhane ko kahein.","Kal ke lesson ka ek chhota revision note button banayein.","Science ka ek ghar par ho sakne wala experiment dein.","Pichhle test ke 3 sabse zyada galat sawal dobara samjhayein.","Ek English word of the day dein.","Board exam time-table banana sikhayein.","Ek mental maths challenge dein.","Important formulas ka button banayein.","Friday PD mein 1-minute speech karayein.","Parents ke liye ek study tip bhejein.","Bacchon se poochhein ki kaunsa topic mushkil lag raha hai."];
@@ -3000,7 +3025,7 @@ const grid=document.querySelector("#teacherChooser .chooser-grid");
 const oldAdd=$("addSectionBtn");
 const newAdd=card("➕","Naya Button Jodein","Students ke liye button aur fields",manageButtons);
 newAdd.id="addSectionBtn";oldAdd.replaceWith(newAdd);
-grid.append(card("📥","Admission Inquiries","Naye admission ke sawal",inquiries),card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizTools),
+grid.append(card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizTools),
   card("💻","Computer Course","ON / OFF aur playlist",courseSetup),
   card("💡","Aaj ka Task","Har din naya task",()=>{
     let n=Math.floor((Date.now()+198e5)/864e5)%IDEAS.length;
@@ -3009,7 +3034,7 @@ grid.append(card("📥","Admission Inquiries","Naye admission ke sawal",inquirie
     m.body.append(btn("🔄 Refresh – naya task","btn-gold",()=>{n=(n+1)%IDEAS.length;show()}));
   }));
 const hist=btn("🧠 View AI Doubt History","btn-pill hidden",doubtHistory);
-document.querySelector(".header-actions").prepend(hist);
+document.querySelector(".header-actions").prepend(hist,inqBtn);
 new MutationObserver(()=>hist.classList.toggle("hidden",$("teacherView").classList.contains("hidden"))).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 document.querySelector(".header-actions").prepend(btn("⟳ Refresh","btn-pill",()=>{if($("teacherView").classList.contains("hidden")||confirm("Refresh ke baad dobara login karna hoga. Karein?"))location.reload()}));
 
@@ -3030,7 +3055,7 @@ function drawStudent(){
 let legacy=[],students=[];
 onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];drawStudent()},()=>{});
 drawStudent();
-onSnapshot(STORE,s=>{for(const n of Object.keys(data))data[n]=s.data()?.["addon_"+n]||{};drawStudent()},e=>console.error("addon",e));
+onSnapshot(STORE,s=>{for(const n of Object.keys(data))data[n]=s.data()?.["addon_"+n]||{};drawStudent();inqSeenReady=true;inqAlert()},e=>console.error("addon",e));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
 </script>
 </body>
