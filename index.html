@@ -351,7 +351,7 @@
       <form id="parentLoginForm" class="form-stack">
         <div>
           <label class="field-label" for="parentCodeInput">Student Access Code</label>
-          <input type="text" id="parentCodeInput" placeholder="e.g. MK5012" required />
+          <input type="text" id="parentCodeInput" placeholder="e.g. MM5012" required />
         </div>
         <div class="err-box" id="parentErr"></div>
         <button type="submit" class="btn-primary">View Progress &amp; Fee Status</button>
@@ -1061,7 +1061,7 @@
 
     function fmt(n) { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
     function displayName(u) { return u === 'Satyam' ? 'Satyam Sir' : u; }
-    function genCode() { return 'MK' + (100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000); }
+    function genCode() { return 'MM' + (1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000); }
     function cleanCode(c) { return String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
 
     // ===== SECURITY: XSS Escape =====
@@ -2314,6 +2314,15 @@
     function checkTeacherPopups() {
       if (!session || session.role !== 'teacher') return;
       if (approvalPopupModal.classList.contains('open') || notifPopupModal.classList.contains('open')) return;
+      const fIdx = pendingFees.findIndex(p => (p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir') === session.user);
+      if (fIdx !== -1) {
+        const p = pendingFees[fIdx];
+        activePopup = { kind: 'fee', idx: fIdx };
+        document.getElementById('approvalPopupTitle').textContent = 'Custom Fee Approval';
+        document.getElementById('approvalPopupBody').textContent = `${p.name} (${p.cls}) — ${fmt(p.amount)} requested by ${displayName(p.requestedBy)}.`;
+        approvalPopupModal.classList.add('open');
+        return;
+      }
       const nIdx = notifications.findIndex(n => n.to === session.user);
       if (nIdx !== -1) {
         const n = notifications[nIdx];
@@ -2337,15 +2346,6 @@
         activePopup = { kind: 'student_del', idx: sIdx };
         document.getElementById('approvalPopupTitle').textContent = 'Student Delete Approval';
         document.getElementById('approvalPopupBody').textContent = `Delete student "${p.name}" (${p.cls} • ${p.code}) requested by ${displayName(p.requestedBy)}?`;
-        approvalPopupModal.classList.add('open');
-        return;
-      }
-      const fIdx = pendingFees.findIndex(p => (p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir') === session.user);
-      if (fIdx !== -1) {
-        const p = pendingFees[fIdx];
-        activePopup = { kind: 'fee', idx: fIdx };
-        document.getElementById('approvalPopupTitle').textContent = 'Custom Fee Approval';
-        document.getElementById('approvalPopupBody').textContent = `${p.name} (${p.cls}) — ${fmt(p.amount)} requested by ${displayName(p.requestedBy)}.`;
         approvalPopupModal.classList.add('open');
         return;
       }
@@ -2486,6 +2486,11 @@
 .mxbar{height:10px;border-radius:99px;background:#d5e3f1;overflow:hidden;margin:8px 0}
 .mxbar i{display:block;height:100%;background:linear-gradient(90deg,#165B96,#F59E0B)}
 .mxvid{display:flex;justify-content:space-between;background:#fff;border-radius:10px;padding:9px 12px;margin-top:6px;border:1px solid rgba(15,61,110,.14)}
+.mxmsg{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border-radius:14px;margin-top:8px;max-width:88%;line-height:1.55;box-shadow:0 3px 10px rgba(10,37,64,.1)}
+.mxmsg.me{margin-left:auto;background:linear-gradient(135deg,#165B96,#0A2540);color:#fff}
+.mxmsg.ai{background:#fff;border-left:4px solid #c9992e}
+.mxmsg img{display:block;max-width:100%;max-height:180px;border-radius:8px;margin-bottom:6px}
+.mx .mxsend{position:sticky;bottom:0;flex-wrap:nowrap;background:#d9e8f7;padding-bottom:6px}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -2517,10 +2522,13 @@ const SUB=cls=>cls<=2?["Hindi","English","Mathematics"]:cls<=5?["Hindi","English
  cls<=10?["Hindi","English","Mathematics","Science","Social Science","Sanskrit"]:
  ["Hindi","English","Mathematics","Physics","Chemistry","Biology","Accountancy","Business Studies","Economics","History","Geography","Political Science","Psychology","Sociology","Computer Science"];
 let aiLib;
-async function askAI(prompt,ok){
+async function initAI(){
   if(!aiLib){const V="https://www.gstatic.com/firebasejs/12.4.0/";
     const [a,g]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-ai.js")]);
     aiLib={g,ai:g.getAI(a.initializeApp(getApp().options,"ai"),{backend:new g.GoogleAIBackend()})}}
+}
+async function askAI(prompt,ok){
+  await initAI();
   let err;
   for(const model of ["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.5-flash-lite"]){
     try{const r=await aiLib.g.getGenerativeModel(aiLib.ai,{model,generationConfig:{responseMimeType:"application/json"}}).generateContent(prompt);
@@ -2623,6 +2631,72 @@ function openQuiz(who){
 }
 function rank(rows){const best={};for(const x of rows)if(!best[x.id]||x.score>best[x.id].score)best[x.id]=x;
   return Object.values(best).sort((a,b)=>b.score-a.score||a.at-b.at)}
+/* ---------- 24/7 DOUBT SOLVER ---------- */
+const shrink=(file,max,q)=>new Promise((ok,no)=>{const img=new Image(),r=new FileReader();
+  r.onload=()=>img.src=r.result;r.onerror=img.onerror=no;
+  img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",q))};
+  r.readAsDataURL(file)});
+const bubble=(box,who,text,img)=>{const d=document.createElement("div");d.className="mxmsg "+who;
+  if(img&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(img)){const i=new Image();i.src=img;i.alt="Sawal ki photo";d.append(i)}
+  d.append(document.createTextNode(text));box.append(d);d.scrollIntoView({block:"nearest"});return d};
+async function chatAI(cls,history){
+  await initAI();let err;
+  const systemInstruction=`You are a kind teacher at Makeeezy Academy helping a Class ${cls} student in India. Explain at exactly a Class ${cls} level following the NCERT approach: ${cls<=3?"very simple words, tiny steps, everyday examples":cls<=8?"simple language, step by step, with an example":"clear concepts, formulas and full steps"}. Reply in the language the student uses (Hindi, Hinglish or English; default Hindi). Detect the subject from the question or photo. Plain text only, no markdown. Only help with studies; politely decline anything else or unsafe.`;
+  for(const model of ["gemini-3.8-flash","gemini-3.5-flash-lite"]){
+    try{const r=await aiLib.g.getGenerativeModel(aiLib.ai,{model,systemInstruction}).generateContent({contents:history});
+      const t=r.response.text().trim();if(t)return t;throw new Error("khaali jawab")}catch(e){err=e;console.warn(model,e)}
+  }
+  throw err;
+}
+function openDoubt(st){
+  if(!st)return alert("Dobara login karein.");
+  const own=parseInt(String(st.cls).replace(/\D/g,""),10);
+  const m=modal(`<h3>🤖 24/7 Doubt Solver</h3><select id="dc"><option value="">आप किस क्लास में हैं? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${own===i+1?"selected":""}>Class ${i+1}</option>`).join("")}</select>
+   <div class="mxrow"><button type="button" class="btn-primary" id="cam">📷 Photo khinchein</button><button type="button" class="btn-secondary" id="up">🖼 Upload karein</button></div>
+   <input type="file" id="f1" accept="image/*" capture="environment" hidden><input type="file" id="f2" accept="image/*" hidden>
+   <div id="chat"></div><div id="pre"></div>
+   <div class="mxrow mxsend"><input id="tx" maxlength="800" placeholder="Apna sawal likhein..."><button type="button" class="btn-gold" id="go">➤</button><button type="button" class="btn-primary" id="mic" aria-label="Bolkar poochhein">🎤</button></div>`);
+  const q=s=>m.q(s),chat=q("#chat"),history=[];let photo=null,busy=false,rec=null;
+  const clear=()=>{photo=null;q("#pre").innerHTML=""};
+  q("#cam").onclick=()=>q("#f1").click();q("#up").onclick=()=>q("#f2").click();
+  for(const id of["#f1","#f2"])q(id).onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+    try{photo={full:await shrink(f,1280,.8),thumb:await shrink(f,320,.6)};q("#pre").innerHTML='<p>📎 Photo jud gayi. Sawal likhein ya ➤ dabayein.</p>'}catch{alert("Photo nahi khuli.")}};
+  const send=async()=>{
+    const text=q("#tx").value.trim(),cls=+q("#dc").value,p=photo;
+    if(busy||(!text&&!p))return;if(!cls)return alert("Pehle class chunein");
+    busy=true;const ask=text||"Is photo wala sawal samjhaiye.";
+    const parts=[{text:ask}];if(p)parts.unshift({inlineData:{mimeType:"image/jpeg",data:p.full.split(",")[1]}});
+    bubble(chat,"me",ask,p?.thumb);const wait=bubble(chat,"ai","⏳ Teacher soch rahe hain...");q("#tx").value="";clear();
+    history.push({role:"user",parts});
+    try{const a=await chatAI(cls,history);history.push({role:"model",parts:[{text:a}]});wait.textContent=a;
+      addDoc(collection(db,"doubts"),{code:String(st.code),name:String(st.name).slice(0,60),cls,q:ask.slice(0,1000),a:a.slice(0,8000),img:p&&p.thumb.length<90000?p.thumb:"",at:Date.now()}).catch(e=>console.warn("doubt save",e))}
+    catch(e){history.pop();wait.textContent="Jawab nahi aa paya. "+why(e)}
+    busy=false;
+  };
+  q("#go").onclick=send;q("#tx").onkeydown=e=>{if(e.key==="Enter")send()};
+  q("#mic").onclick=()=>{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR)return alert("Is phone/browser me mic se likhna support nahi hai. Chrome me kholein.");
+    if(rec)return rec.stop();
+    rec=new SR();rec.lang="hi-IN";q("#mic").textContent="⏺";
+    rec.onresult=e=>{q("#tx").value=e.results[0][0].transcript;send()};
+    rec.onerror=()=>alert("Mic nahi chala. Mic ki permission dein.");
+    rec.onend=()=>{rec=null;q("#mic").textContent="🎤"};
+    rec.start();
+  };
+  m.onclose=()=>rec?.abort();
+}
+async function doubtHistory(){
+  const m=modal(`<h3>🧠 AI Doubt History</h3><select id="hc"><option value="">Kaunsi class? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select><select id="hs" hidden></select><div id="hr"></div>`);
+  const hc=m.q("#hc"),hs=m.q("#hs"),out=m.q("#hr");let all=[];
+  try{all=(await getDocs(collection(db,"doubts"))).docs.map(d=>d.data())}catch(e){out.innerHTML="<p>History nahi khuli. Firebase me naye Rules Publish karein.</p>"}
+  hc.onchange=()=>{out.innerHTML="";hs.hidden=!hc.value;const list=students.filter(s=>String(s.cls)==="Class "+hc.value);
+    hs.innerHTML=`<option value="">${list.length?"Bachcha chunein":"Is class me koi bachcha nahi"} ▾</option>`+list.map(s=>`<option value="${esc(s.code)}">${esc(s.name)} (${esc(s.code)}) – ${all.filter(d=>d.code===String(s.code)).length} doubt</option>`).join("")};
+  hs.onchange=()=>{out.innerHTML="";if(!hs.value)return;const list=all.filter(d=>d.code===hs.value).sort((a,b)=>a.at-b.at);
+    if(!list.length){out.innerHTML="<p>Is bachche ne abhi koi doubt nahi poochha.</p>";return}
+    for(const d of list){const t=document.createElement("small");t.textContent=new Date(+d.at).toLocaleString("en-IN")+" · Class "+d.cls;out.append(t);bubble(out,"me",String(d.q),d.img);bubble(out,"ai",String(d.a))}};
+}
+
 const tab=btn("Daily Quiz","role-tab",()=>openQuiz());$("roleTabs").append(tab);
 
 /* ---------- TEACHER: buttons, fields, ideas, quiz list ---------- */
@@ -2759,6 +2833,9 @@ grid.append(card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizToo
     const show=()=>m.q("#task").textContent=IDEAS[n];show();
     m.body.append(btn("🔄 Refresh – naya task","btn-gold",()=>{n=(n+1)%IDEAS.length;show()}));
   }));
+const hist=btn("🧠 View AI Doubt History","btn-pill hidden",doubtHistory);
+document.querySelector(".header-actions").prepend(hist);
+new MutationObserver(()=>hist.classList.toggle("hidden",$("teacherView").classList.contains("hidden"))).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 document.querySelector(".header-actions").prepend(btn("⟳ Refresh","btn-pill",()=>{if($("teacherView").classList.contains("hidden")||confirm("Refresh ke baad dobara login karna hoga. Karein?"))location.reload()}));
 
 const boxes=["parentView","studentView"].map(id=>{const d=document.createElement("div");d.className="panel";$(id).prepend(d);return d});
@@ -2766,6 +2843,7 @@ function drawStudent(){
   boxes.forEach(box=>{
     box.innerHTML='<h2>✨ Academy Extras</h2>';const row=document.createElement("div");row.className="chips";
     row.append(btn("📝 Daily Quiz","",()=>openQuiz(students.find(x=>$("userBadge").textContent==="Parent: "+x.name&&$("pStuClass").textContent.includes(x.code)))));
+    row.append(btn("🤖 24/7 Doubt Solver","",()=>openDoubt(students.find(x=>$("userBadge").textContent==="Parent: "+x.name&&$("pStuClass").textContent.includes(x.code)))));
     if(data.site.courseOn)row.append(btn("💻 Computer Course","",openCourse));
     for(const s of Object.values(data.site.buttons||{}))row.append(btn(s.name,"",()=>modal(`<h3>${esc(s.name)}</h3>`+
       s.fields.map(f=>`<p><b>${esc(f.l)}</b><br>${/^https:\/\//.test(f.v)?`<a href="${esc(f.v)}" target="_blank" rel="noopener">Kholein ↗</a>`:esc(f.v)}</p>`).join(""))));
