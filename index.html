@@ -1015,6 +1015,7 @@
     let fees = [];
     let pendingFees = [];
     let pendingExpDeletes = [];
+    let pendingExpAdds = [];
     let pendingMarkDeletes = [];
     let pendingStudentDeletes = [];
     let expenses = [];
@@ -1134,7 +1135,7 @@
       try {
         syncText.textContent = 'Syncing...';
         await setDoc(STATE_DOC, clean({
-          teacherPinsV3: teacherPins, fees, pendingFees, pendingExpDeletes, pendingMarkDeletes,
+          teacherPinsV3: teacherPins, fees, pendingFees, pendingExpDeletes, pendingExpAdds, pendingMarkDeletes,
           pendingStudentDeletes, expenses, notifications, marks, notices,
           monthlyRecords, monthlyTestEnabled, customSections,
           updatedAt: new Date().toISOString()
@@ -1870,10 +1871,11 @@
     document.getElementById('expForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const cat = expCategoryEl.value === 'Other' ? (selectedOtherExpense || 'Other') : expCategoryEl.value;
-      expenses.unshift({ id: Date.now() + '', title: cat, category: cat, paidBy: document.getElementById('expPaidBy').value, amount: document.getElementById('expAmount').value });
+      pendingExpAdds.unshift({ requestedBy: session.user, id: Date.now() + '', title: cat, category: cat, paidBy: document.getElementById('expPaidBy').value, amount: document.getElementById('expAmount').value });
       e.target.reset(); selectedOtherExpense = null; expCategoryEl.value = 'Print';
       document.getElementById('expOtherOptionLabel').textContent = 'Other';
       renderTeacherFees(); await pushState();
+      if (!syncDot.classList.contains('offline')) alert(`Kharcha approval ke liye bheja gaya. ${session.user === 'Priyanshu Sir' ? 'Satyam Sir' : 'Priyanshu Sir'} ke Approve karne par hi judega.`);
     });
 
     window.approveFee = async (i) => {
@@ -1894,8 +1896,24 @@
         notifications.push({ kind: 'fee', to: it.requestedBy, by: session.user, action: 'rejected', studentName: it.name, cls: it.cls, amount: it.amount });
       renderTeacherFees(); await pushState();
     };
+    window.approveExpAdd = async (id) => {
+      const r = pendingExpAdds.find(p => p.id === id); if (!r || r.requestedBy === session.user) return;
+      pendingExpAdds = pendingExpAdds.filter(p => p.id !== id);
+      const { requestedBy, ...ex } = r;
+      expenses.unshift({ ...ex, approvedBy: session.user });
+      notifications.push({ kind: 'exp_add', to: requestedBy, by: session.user, action: 'approved', title: r.title, amount: r.amount });
+      renderTeacherFees(); await pushState();
+    };
+    window.rejectExpAdd = async (id) => {
+      const r = pendingExpAdds.find(p => p.id === id); if (!r) return;
+      pendingExpAdds = pendingExpAdds.filter(p => p.id !== id);
+      if (r.requestedBy !== session.user)
+        notifications.push({ kind: 'exp_add', to: r.requestedBy, by: session.user, action: 'rejected', title: r.title, amount: r.amount });
+      renderTeacherFees(); await pushState();
+    };
     window.requestDeleteExp = async (i) => {
       const ex = expenses[i]; if (!ex) return;
+      if (!ex.id) ex.id = Date.now() + '';
       if (pendingExpDeletes.some(p => p.expId === ex.id)) return;
       pendingExpDeletes.unshift({ expId: ex.id, title: ex.title, amount: ex.amount, paidBy: ex.paidBy, requestedBy: session.user });
       renderTeacherFees(); await pushState();
@@ -1983,7 +2001,7 @@
       document.getElementById('satyamTotal').textContent = fmt(sShare + sExp);
       document.getElementById('satyamDetail').innerHTML = `<span>Share: <strong>${fmt(sShare)}</strong></span><span>Exp: <strong>${fmt(sExp)}</strong></span>`;
 
-      const totalApprovals = pendingFees.length + pendingExpDeletes.length + pendingMarkDeletes.length + pendingStudentDeletes.length;
+      const totalApprovals = pendingFees.length + pendingExpDeletes.length + pendingExpAdds.length + pendingMarkDeletes.length + pendingStudentDeletes.length;
       const ap = document.getElementById('approvalPanel');
       ap.style.display = totalApprovals ? 'block' : 'none';
       document.getElementById('approvalList').innerHTML =
@@ -1996,6 +2014,11 @@
           const appr = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
           return `<li><div class="item-meta"><div class="item-title">Fee: ${esc(p.name)} (${esc(p.cls)}) — ${fmt(p.amount)}</div><div class="item-sub">By ${esc(displayName(p.requestedBy))}</div></div>
             <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveFee(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectFee(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectFee(${i},false)">Cancel</button>`}</div></li>`;
+        }).join('') +
+        pendingExpAdds.map(p => {
+          const id = esc(p.id);
+          return `<li><div class="item-meta"><div class="item-title">Add Expense: ${esc(p.title)} — ${fmt(p.amount)}</div><div class="item-sub">By ${esc(displayName(p.requestedBy))} • Paid by ${esc(displayName(p.paidBy))}</div></div>
+            <div class="item-right">${session.user !== p.requestedBy ? `<button class="btn-sm btn-approve" onclick="approveExpAdd('${id}')">Approve</button><button class="btn-sm btn-reject" onclick="rejectExpAdd('${id}')">Reject</button>` : `<span class="pill pill-warn">Waiting</span><button class="btn-sm btn-reject" onclick="rejectExpAdd('${id}')">Cancel</button>`}</div></li>`;
         }).join('') +
         pendingExpDeletes.map((p, i) => {
           const appr = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
@@ -2327,7 +2350,9 @@
       if (nIdx !== -1) {
         const n = notifications[nIdx];
         document.getElementById('notifPopupTitle').textContent = n.action === 'approved' ? 'Request Approved!' : 'Request Rejected';
-        if (n.kind === 'exp_del') {
+        if (n.kind === 'exp_add') {
+          document.getElementById('notifPopupBody').textContent = `New expense "${n.title}" (${fmt(n.amount)}) ${n.action} by ${displayName(n.by)}.`;
+        } else if (n.kind === 'exp_del') {
           document.getElementById('notifPopupBody').textContent = `Expense "${n.title}" (${fmt(n.amount)}) ${n.action} by ${displayName(n.by)}.`;
         } else if (n.kind === 'mark_del') {
           document.getElementById('notifPopupBody').textContent = `Marks delete for ${n.studentName} (${n.subject}) ${n.action} by ${displayName(n.by)}.`;
@@ -2338,6 +2363,14 @@
         }
         notifPopupModal.dataset.idx = nIdx;
         notifPopupModal.classList.add('open');
+        return;
+      }
+      const add = pendingExpAdds.find(p => p.requestedBy !== session.user);
+      if (add) {
+        activePopup = { kind: 'exp_add', idx: add.id };
+        document.getElementById('approvalPopupTitle').textContent = 'New Expense Approval';
+        document.getElementById('approvalPopupBody').textContent = `Add "${add.title}" (${fmt(add.amount)}), paid by ${displayName(add.paidBy)}, requested by ${displayName(add.requestedBy)}.`;
+        approvalPopupModal.classList.add('open');
         return;
       }
       const sIdx = pendingStudentDeletes.findIndex(p => (p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir') === session.user);
@@ -2376,21 +2409,23 @@
     });
     document.getElementById('popupApproveBtn').addEventListener('click', () => {
       const a = activePopup; activePopup = null; approvalPopupModal.classList.remove('open');
-      if (a.kind === 'fee') window.approveFee(a.idx);
+      if (a.kind === 'exp_add') window.approveExpAdd(a.idx);
+      else if (a.kind === 'fee') window.approveFee(a.idx);
       else if (a.kind === 'exp_del') window.approveExpDelete(a.idx);
       else if (a.kind === 'student_del') window.approveStudentDelete(a.idx);
       else window.approveMarkDelete(a.idx);
     });
     document.getElementById('popupRejectBtn').addEventListener('click', () => {
       const a = activePopup; activePopup = null; approvalPopupModal.classList.remove('open');
-      if (a.kind === 'fee') window.rejectFee(a.idx, true);
+      if (a.kind === 'exp_add') window.rejectExpAdd(a.idx);
+      else if (a.kind === 'fee') window.rejectFee(a.idx, true);
       else if (a.kind === 'exp_del') window.rejectExpDelete(a.idx, true);
       else if (a.kind === 'student_del') window.rejectStudentDelete(a.idx, true);
       else window.rejectMarkDelete(a.idx, true);
     });
 
     // Teacher actions sirf teacher session me chalein
-    ['deleteNotice','markPaid','markUnpaid','approveFee','rejectFee','requestDeleteExp','approveExpDelete','rejectExpDelete','requestDeleteStudent','approveStudentDelete','rejectStudentDelete','requestDeleteMark','approveMarkDelete','rejectMarkDelete','deleteMonthlyRecord'].forEach(n => {
+    ['deleteNotice','markPaid','markUnpaid','approveFee','rejectFee','requestDeleteExp','approveExpAdd','rejectExpAdd','approveExpDelete','rejectExpDelete','requestDeleteStudent','approveStudentDelete','rejectStudentDelete','requestDeleteMark','approveMarkDelete','rejectMarkDelete','deleteMonthlyRecord'].forEach(n => {
       const fn = window[n];
       if (fn) window[n] = (...args) => (session && session.role === 'teacher' ? fn(...args) : undefined);
     });
@@ -2439,6 +2474,7 @@
         fees = Array.isArray(d.fees) ? d.fees : [];
         pendingFees = Array.isArray(d.pendingFees) ? d.pendingFees : [];
         pendingExpDeletes = Array.isArray(d.pendingExpDeletes) ? d.pendingExpDeletes : [];
+        pendingExpAdds = Array.isArray(d.pendingExpAdds) ? d.pendingExpAdds : [];
         pendingMarkDeletes = Array.isArray(d.pendingMarkDeletes) ? d.pendingMarkDeletes : [];
         pendingStudentDeletes = Array.isArray(d.pendingStudentDeletes) ? d.pendingStudentDeletes : [];
         expenses = Array.isArray(d.expenses) ? d.expenses : [];
@@ -2491,6 +2527,57 @@
 .mxmsg.ai{background:#fff;border-left:4px solid #c9992e}
 .mxmsg img{display:block;max-width:100%;max-height:180px;border-radius:8px;margin-bottom:6px}
 .mx .mxsend{position:sticky;bottom:0;flex-wrap:nowrap;background:#d9e8f7;padding-bottom:6px}
+.ds{padding:0;background:rgba(10,37,64,.7)}
+.ds>div{display:flex;flex-direction:column;overflow:hidden;max-width:640px;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:#f5f7fb}
+@media(min-width:680px){.ds>div{height:88vh;border-radius:22px}}
+.ds section{display:flex;flex-direction:column;flex:1;min-height:0;padding:0}
+.ds button,.ds select,.ds input{margin:0}
+.ds .x{top:16px;background:rgba(255,255,255,.14);color:#fff;border:0}
+.dsh{display:flex;align-items:center;gap:10px;padding:12px 60px 12px 14px;background:linear-gradient(135deg,#0A2540,#165B96);color:#fff}
+.dsav{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,#f3d27a,#c9992e);color:#0A2540}
+.dsav.big{width:62px;height:62px;font-size:26px;margin:0 auto 12px}
+.dst{flex:1;min-width:0;line-height:1.3}.dst b{display:block;font-size:15px}.dst small{opacity:.85;font-size:12px}
+.dst i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;margin-right:5px}
+.ds .dsh select{width:auto;flex:none;padding:6px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:#fff;color:#0A2540;font-size:12px}
+.ds #chat{flex:1;min-height:0;overflow-y:auto;padding:12px 14px}
+.dsw{text-align:center;padding:28px 6px;color:#0A2540}.dsw h4{margin:0 0 6px;font-size:18px}
+.ds .dsw p{background:none;border:0;box-shadow:none;padding:0;color:#64748b;margin:0 0 18px}
+.dsc{display:flex;flex-direction:column;gap:8px;align-items:center}
+.ds .dsc button{background:#fff;border:1px solid #d5deea;border-radius:99px;padding:10px 16px;color:#165B96;font-weight:600;cursor:pointer}
+.ds .mxmsg{width:fit-content;border-radius:18px 18px 18px 4px}
+.ds .mxmsg.ai{border:1px solid #e2e8f0;color:#0f172a}
+.ds .mxmsg.me{border-radius:18px 18px 4px 18px}
+.dsd i{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#165B96;animation:dsb 1s infinite}
+.dsd i:nth-child(2){animation-delay:.15s}.dsd i:nth-child(3){animation-delay:.3s}
+@keyframes dsb{50%{opacity:.25;transform:translateY(-4px)}}
+.dsf{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e8f0}
+.dsbar{display:flex;align-items:center;gap:2px;background:#f1f5f9;border:1px solid #d5deea;border-radius:28px;padding:4px}
+.ds .dsbar input{flex:1;min-width:0;width:auto;border:0;background:transparent;box-shadow:none;padding:10px 6px;font-size:16px}
+.ds .dsi{width:38px;height:38px;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:#475569;display:grid;place-items:center;cursor:pointer}
+.dsi svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ds .dsi.send{background:linear-gradient(135deg,#165B96,#0A2540);color:#fff}.ds .dsi:disabled{opacity:.5}
+.ds .dsi.on{background:#dc2626;color:#fff;animation:dsp 1.2s infinite}
+@keyframes dsp{50%{box-shadow:0 0 0 7px rgba(220,38,38,.18)}}
+#pre:not(:empty){display:flex;gap:10px;align-items:center;font-size:13px;padding:0 8px 6px}
+.dsn{display:block;text-align:center;font-size:11px;color:#94a3b8;margin-top:5px}
+.role-tabs{grid-auto-flow:row!important;grid-template-columns:1fr 1fr!important}
+.adm h4{margin:12px 0 4px;color:#0F3D6E;font-size:17px}
+.adm input:not([type=checkbox]),.adm form button,.adm #nx{display:block;width:100%;font-size:16px}
+.admg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.adm .admg button{background:#fff;border:1px solid #9fb6d0;border-radius:12px;padding:12px 4px;font-weight:700;color:#0F3D6E}
+.admp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adm .admp button{background:#fff;border:1px solid #e3bd5f;border-radius:14px;padding:12px 8px;color:#0A2540;cursor:pointer}
+.admp span{display:block;font-size:28px}.admp b{font-size:13px}.admp em{display:none;font-style:normal;font-size:13px;line-height:1.5;margin-top:6px}
+.adm .admp button[aria-expanded=true]{grid-column:1/-1;background:linear-gradient(135deg,#165B96,#0A2540);color:#fff}
+.admp button[aria-expanded=true] em{display:block}
+.admq{background:#fff;border-radius:14px;padding:12px 14px;margin-top:12px}
+.adm .admq input{width:20px;height:20px;flex:none;margin:2px 0 0;padding:0}
+.adm .admp button[aria-expanded=true] *{color:#fff}
+.admq label{display:flex;gap:8px;margin-top:8px;font-size:14px;line-height:1.45}
+.adm .admq p{margin:10px 0 0;font-size:13px}
+.admlast{margin:14px 0 6px;padding:16px;border-radius:14px;background:#0A2540;color:#fff;text-align:center;line-height:1.7;border:2px solid #c9992e}
+.admlast b{color:#f3d27a}
+.admty{text-align:center;padding-top:44px}.admty>div{font-size:48px}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -2639,52 +2726,92 @@ const shrink=(file,max,q)=>new Promise((ok,no)=>{const img=new Image(),r=new Fil
 const bubble=(box,who,text,img)=>{const d=document.createElement("div");d.className="mxmsg "+who;
   if(img&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(img)){const i=new Image();i.src=img;i.alt="Sawal ki photo";d.append(i)}
   d.append(document.createTextNode(text));box.append(d);d.scrollIntoView({block:"nearest"});return d};
-async function chatAI(cls,history){
+const quickMath=t=>{const s=t.replace(/×/g,"*").replace(/÷/g,"/").replace(/[=?\s]+$/,"").replace(/\s/g,"");
+  if(s.length>60||!/^[\d.+\-*\/()]+$/.test(s)||!/\d[+\-*\/]\(?-?[\d.]/.test(s)||/\*\*|\/\/|\+\+|--/.test(s))return null;
+  const k=s.match(/\d+(\.\d+)?|[+\-*\/()]/g);let i=0;
+  const num=()=>{const x=k[i++];if(x==="-")return -num();if(x==="("){const v=sum();if(k[i++]!==")")return NaN;return v}return /^\d/.test(x)?+x:NaN};
+  const mul=()=>{let v=num();while(k[i]==="*"||k[i]==="/")v=k[i++]==="*"?v*num():v/num();return v};
+  const sum=()=>{let v=mul();while(k[i]==="+"||k[i]==="-")v=k[i++]==="+"?v+mul():v-mul();return v};
+  const v=sum();return i===k.length&&Number.isFinite(v)?t.replace(/[=?\s]+$/,"")+" = "+(+v.toFixed(8)):null};
+async function chatAI(cls,history,onText){
   await initAI();let err;
-  const systemInstruction=`You are a kind teacher at Makeeezy Academy helping a Class ${cls} student in India. Explain at exactly a Class ${cls} level following the NCERT approach: ${cls<=3?"very simple words, tiny steps, everyday examples":cls<=8?"simple language, step by step, with an example":"clear concepts, formulas and full steps"}. Reply in the language the student uses (Hindi, Hinglish or English; default Hindi). Detect the subject from the question or photo. Plain text only, no markdown. Only help with studies; politely decline anything else or unsafe.`;
-  for(const model of ["gemini-3.8-flash","gemini-3.5-flash-lite"]){
-    try{const r=await aiLib.g.getGenerativeModel(aiLib.ai,{model,systemInstruction}).generateContent({contents:history});
-      const t=r.response.text().trim();if(t)return t;throw new Error("khaali jawab")}catch(e){err=e;console.warn(model,e)}
+  const systemInstruction=`You are a kind teacher at Makeeezy Academy helping a Class ${cls} student in India. Explain at exactly a Class ${cls} level following the NCERT approach: ${cls<=3?"very simple words, tiny steps, everyday examples":cls<=8?"simple language, step by step, with an example":"clear concepts, formulas and full steps"}. Reply in the language the student uses (Hindi, Hinglish or English; default Hindi). Detect the subject from the question, photo or audio. Be brief: for a simple question answer in 1-3 lines; give longer steps only when needed. If the question is audio, make the first line "Sawal: " followed by what the student said. Plain text only, no markdown. Only help with studies; politely decline anything else or unsafe.`;
+  for(const [model,generationConfig] of [["gemini-3.5-flash-lite",{thinkingConfig:{thinkingLevel:"MINIMAL"}}],["gemini-3.8-flash",{thinkingConfig:{thinkingLevel:"LOW"}}],["gemini-3.5-flash-lite",{}]]){
+    try{const r=await aiLib.g.getGenerativeModel(aiLib.ai,{model,systemInstruction,generationConfig}).generateContentStream({contents:history});
+      r.response.catch(()=>{});let t="";
+      for await(const c of r.stream){t+=c.text();if(t)onText(t)}
+      t=t.trim();if(t)return t;throw new Error("khaali jawab")}catch(e){err=e;console.warn(model,e)}
   }
   throw err;
 }
 function openDoubt(st){
   if(!st)return alert("Dobara login karein.");
   const own=parseInt(String(st.cls).replace(/\D/g,""),10);
-  const m=modal(`<h3>🤖 24/7 Doubt Solver</h3><select id="dc"><option value="">आप किस क्लास में हैं? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${own===i+1?"selected":""}>Class ${i+1}</option>`).join("")}</select>
-   <div class="mxrow"><button type="button" class="btn-primary" id="cam">📷 Photo khinchein</button><button type="button" class="btn-secondary" id="up">🖼 Upload karein</button></div>
-   <input type="file" id="f1" accept="image/*" capture="environment" hidden><input type="file" id="f2" accept="image/*" hidden>
-   <div id="chat"></div><div id="pre"></div>
-   <div class="mxrow mxsend"><input id="tx" maxlength="800" placeholder="Apna sawal likhein..."><button type="button" class="btn-gold" id="go">➤</button><button type="button" class="btn-primary" id="mic" aria-label="Bolkar poochhein">🎤</button></div>`);
-  const q=s=>m.q(s),chat=q("#chat"),history=[];let photo=null,busy=false,rec=null;
+  const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const m=modal(`<header class="dsh"><div class="dsav">M</div><div class="dst"><b>Makeeezy Doubt Solver</b><small><i></i>Online · 24/7</small></div>
+     <select id="dc" aria-label="Class"><option value="">Class ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${own===i+1?"selected":""}>Class ${i+1}</option>`).join("")}</select></header>
+   <div id="chat"><div class="dsw"><div class="dsav big">M</div><h4>Namaste! Aaj kya samajhna hai?</h4><p>Likhein, bolein ya sawal ki photo bhejein.</p>
+     <div class="dsc"><button type="button">Photosynthesis kya hai?</button><button type="button">Fraction kaise jodte hain?</button><button type="button">Newton ke niyam samjhaiye</button></div></div></div>
+   <footer class="dsf"><div id="pre"></div><div class="dsbar">
+     <button type="button" class="dsi" id="cam" aria-label="Photo khinchein">${ico("M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z")}</button>
+     <button type="button" class="dsi" id="up" aria-label="Photo upload karein">${ico("M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7")}</button>
+     <input id="tx" maxlength="800" autocomplete="off" placeholder="Apna sawal likhein...">
+     <button type="button" class="dsi" id="mic" aria-label="Bolkar poochhein">${ico("M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3")}</button>
+     <button type="button" class="dsi send" id="go" aria-label="Bhejein">${ico("M4 12l16-8-5 16-3-7z")}</button></div>
+     <small class="dsn">AI se galti ho sakti hai. Zaroori baat teacher se confirm karein.</small></footer>
+   <input type="file" id="f1" accept="image/*" capture="environment" hidden><input type="file" id="f2" accept="image/*" hidden>`);
+  m.classList.add("ds");
+  const q=s=>m.q(s),chat=q("#chat"),history=[];let photo=null,busy=false,rec=null,closed=false,asking=false;
+  initAI().catch(()=>{});
+  const down=()=>chat.scrollTop=chat.scrollHeight;
   const clear=()=>{photo=null;q("#pre").innerHTML=""};
   q("#cam").onclick=()=>q("#f1").click();q("#up").onclick=()=>q("#f2").click();
   for(const id of["#f1","#f2"])q(id).onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-    try{photo={full:await shrink(f,1280,.8),thumb:await shrink(f,320,.6)};q("#pre").innerHTML='<p>📎 Photo jud gayi. Sawal likhein ya ➤ dabayein.</p>'}catch{alert("Photo nahi khuli.")}};
-  const send=async()=>{
-    const text=q("#tx").value.trim(),cls=+q("#dc").value,p=photo;
-    if(busy||(!text&&!p))return;if(!cls)return alert("Pehle class chunein");
-    busy=true;const ask=text||"Is photo wala sawal samjhaiye.";
+    try{photo={full:await shrink(f,1280,.8),thumb:await shrink(f,320,.6)};q("#pre").innerHTML='<span>📎 Photo jud gayi</span><button type="button">✕</button>';q("#pre button").onclick=clear}catch{alert("Photo nahi khuli.")}};
+  const send=async audio=>{
+    const text=audio?"":q("#tx").value.trim(),cls=+q("#dc").value,p=audio?null:photo;
+    if(busy||(!text&&!p&&!audio))return;if(!cls)return alert("Pehle class chunein");
+    busy=true;q("#go").disabled=true;q(".dsw")?.remove();
+    const ask=audio?"Is audio wale sawal ka jawab dijiye.":text||"Is photo wala sawal samjhaiye.";
     const parts=[{text:ask}];if(p)parts.unshift({inlineData:{mimeType:"image/jpeg",data:p.full.split(",")[1]}});
-    bubble(chat,"me",ask,p?.thumb);const wait=bubble(chat,"ai","⏳ Teacher soch rahe hain...");q("#tx").value="";clear();
+    if(audio)parts.unshift({inlineData:audio});
+    bubble(chat,"me",audio?"🎤 Bolkar poocha gaya sawal":ask,p?.thumb);const wait=bubble(chat,"ai","");
+    wait.innerHTML='<span class="dsd"><i></i><i></i><i></i></span>';
+    if(!audio){q("#tx").value="";clear()}down();
     history.push({role:"user",parts});
-    try{const a=await chatAI(cls,history);history.push({role:"model",parts:[{text:a}]});wait.textContent=a;
-      addDoc(collection(db,"doubts"),{code:String(st.code),name:String(st.name).slice(0,60),cls,q:ask.slice(0,1000),a:a.slice(0,8000),img:p&&p.thumb.length<90000?p.thumb:"",at:Date.now()}).catch(e=>console.warn("doubt save",e))}
+    try{const fast=!p&&!audio&&quickMath(text);
+      const a=fast||await chatAI(cls,history,t=>{wait.textContent=t;down()});
+      history.push({role:"model",parts:[{text:a}]});wait.textContent=a;down();
+      const said=audio&&a.match(/^Sawal:\s*(.+)/);
+      addDoc(collection(db,"doubts"),{code:String(st.code),name:String(st.name).slice(0,60),cls,q:(said?said[1]:audio?"🎤 Bolkar poocha gaya sawal":ask).slice(0,1000),a:a.slice(0,8000),img:p&&p.thumb.length<90000?p.thumb:"",at:Date.now()}).catch(e=>console.warn("doubt save",e))}
     catch(e){history.pop();wait.textContent="Jawab nahi aa paya. "+why(e)}
-    busy=false;
+    busy=false;q("#go").disabled=false;
   };
-  q("#go").onclick=send;q("#tx").onkeydown=e=>{if(e.key==="Enter")send()};
-  q("#mic").onclick=()=>{
-    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR)return alert("Is phone/browser me mic se likhna support nahi hai. Chrome me kholein.");
+  q("#go").onclick=()=>rec?rec.stop():send();q("#tx").onkeydown=e=>{if(e.key==="Enter")send()};
+  for(const c of m.querySelectorAll(".dsc button"))c.onclick=()=>{q("#tx").value=c.textContent;send()};
+  const idle=()=>{rec=null;q("#mic").classList.remove("on");q("#tx").placeholder="Apna sawal likhein..."};
+  q("#mic").onclick=async()=>{
     if(rec)return rec.stop();
-    rec=new SR();rec.lang="hi-IN";q("#mic").textContent="⏺";
-    rec.onresult=e=>{q("#tx").value=e.results[0][0].transcript;send()};
-    rec.onerror=()=>alert("Mic nahi chala. Mic ki permission dein.");
-    rec.onend=()=>{rec=null;q("#mic").textContent="🎤"};
-    rec.start();
+    if(busy||asking)return;if(!+q("#dc").value)return alert("Pehle class chunein");
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return alert("Is browser me mic support nahi hai. Chrome me kholein.");
+    let stream;asking=true;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+    catch(e){return alert(e.name==="NotAllowedError"?"Mic ki permission band hai. Browser ki site settings me Microphone ko Allow karein.":e.name==="NotFoundError"?"Is phone me mic nahi mila.":"Mic abhi chalu nahi hua. Doosre app me mic band karke dobara dabayein. ("+e.name+")")}
+    finally{asking=false}
+    const off=()=>stream.getTracks().forEach(t=>t.stop());
+    if(closed)return off();
+    const chunks=[];let timer;
+    try{rec=new MediaRecorder(stream);
+      rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      rec.onstop=()=>{clearTimeout(timer);off();const type=(rec.mimeType||chunks[0]?.type||"audio/webm").split(";")[0];idle();
+        if(closed||!chunks.length)return;
+        const r=new FileReader();r.onload=()=>send({mimeType:type,data:r.result.split(",").pop()});r.readAsDataURL(new Blob(chunks,{type}))};
+      rec.start();
+    }catch(e){off();idle();return alert("Recording shuru nahi hui. ("+e.name+")")}
+    q("#mic").classList.add("on");q("#tx").placeholder="Sun raha hoon... bhejne ke liye dobara dabayein";
+    timer=setTimeout(()=>rec?.stop(),60000);
   };
-  m.onclose=()=>rec?.abort();
+  m.onclose=()=>{closed=true;rec?.stop()};
 }
 async function doubtHistory(){
   const m=modal(`<h3>🧠 AI Doubt History</h3><select id="hc"><option value="">Kaunsi class? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select><select id="hs" hidden></select><div id="hr"></div>`);
@@ -2698,6 +2825,54 @@ async function doubtHistory(){
 }
 
 const tab=btn("Daily Quiz","role-tab",()=>openQuiz());$("roleTabs").append(tab);
+
+/* ---------- ADMISSION PORTAL ---------- */
+const PERKS=[["🤖","24/7 Doubt Solver","रात के 10 बजे भी सवाल अटके, तो बच्चा लिखकर, बोलकर या फ़ोटो भेजकर तुरंत समझ सकता है।"],
+ ["🎯","Free Daily Quiz","रोज़ का छोटा अभ्यास और Leaderboard, ताकि पढ़ाई आदत बने और आगे बढ़ने का जोश रहे।"],
+ ["📝","Weekly Test","हर हफ़्ते जाँच, ताकि कमज़ोरी परीक्षा से पहले पकड़ी जाए, बाद में नहीं।"],
+ ["🏆","Monthly Test","महीने भर की तैयारी का साफ़ हिसाब और रैंक।"],
+ ["📊","Parent Portal","Marks, फ़ीस और सूचनाएँ आपके फ़ोन पर। आपको अंदाज़ा नहीं लगाना पड़ेगा।"],
+ ["💻","Computer Learning","Basic से आगे तक, एक-एक video पूरा करके अगला खुलता है।"]];
+function openAdmission(){
+  const m=modal("");m.classList.add("adm");let name="",cls=0;
+  const step=(n,title,html)=>{m.body.innerHTML=`<h3>🎓 Admission Portal</h3><div class="mxbar"><i style="width:${n*25}%"></i></div><h4>${title}</h4>${html}`;m.firstElementChild.scrollTop=0};
+  const s1=()=>{step(1,"आपका नाम क्या है?",`<form><input id="an" maxlength="30" required placeholder="अपना नाम लिखें" value="${esc(name)}"><button class="btn-gold">आगे बढ़ें ➜</button></form>`);
+    m.q("form").onsubmit=e=>{e.preventDefault();name=m.q("#an").value.trim();if(name)s2()}};
+  const s2=()=>{step(2,`${esc(name)} जी, किस Class में Admission लेना है?`,`<div class="admg">${Array.from({length:12},(_,i)=>`<button type="button" data-c="${i+1}">Class ${i+1}</button>`).join("")}</div>`);
+    for(const b of m.body.querySelectorAll("[data-c]"))b.onclick=()=>{cls=+b.dataset.c;s3()}};
+  const s3=()=>{step(3,`Class ${cls} के बच्चे को हम क्या देते हैं`,`<small>हर डिब्बे को छूकर देखिए 👇 <b id="seen">0/${PERKS.length}</b></small>
+      <div class="admp">${PERKS.map(p=>`<button type="button" aria-expanded="false"><span>${p[0]}</span><b>${p[1]}</b><em>${p[2]}</em></button>`).join("")}</div>
+      <div class="admq"><b>एक मिनट, ईमानदारी से सोचिए:</b>
+      ${["क्या बच्चा अटका हुआ सवाल अगले दिन तक छोड़ देता है?","क्या उसकी कमज़ोरी आपको Result आने पर ही पता चलती है?","क्या घर पर रोज़ अभ्यास करवाना मुश्किल होता है?"].map(t=>`<label><input type="checkbox"> ${t}</label>`).join("")}
+      <p id="verdict">जो बात सच लगे, उस पर निशान लगाइए।</p></div>
+      <div class="admlast">आज का छोटा-सा अनदेखा Doubt, कल की सबसे बड़ी कमज़ोरी बन सकता है।<br><b>Class ${cls} दोबारा नहीं आएगी। सोचिए, इस साल आपका बच्चा किसके भरोसे पढ़ेगा?</b></div>
+      <button type="button" class="btn-gold" id="nx">हाँ, मुझे अपने बच्चे के लिए जानकारी चाहिए ➜</button>`);
+    const perks=[...m.body.querySelectorAll(".admp button")];
+    for(const b of perks)b.onclick=()=>{b.dataset.seen=1;b.setAttribute("aria-expanded",b.getAttribute("aria-expanded")!=="true");m.q("#seen").textContent=perks.filter(x=>x.dataset.seen).length+"/"+perks.length};
+    m.q(".admq").onchange=()=>{const n=m.body.querySelectorAll(".admq input:checked").length;
+      m.q("#verdict").textContent=n?`${n} बात पर आपने हाँ कहा। यही वो जगह है जहाँ बच्चे को आज साथ चाहिए।`:"जो बात सच लगे, उस पर निशान लगाइए।"};
+    m.q("#nx").onclick=s4};
+  const s4=()=>{step(4,"बस आख़िरी कदम",`<p><b>${esc(name)}</b> · Class ${cls}</p><form><input id="ph" type="tel" inputmode="numeric" maxlength="10" required placeholder="10 अंकों का Mobile Number" autocomplete="tel-national">
+      <small>आपका नंबर सिर्फ़ Admission की बातचीत के लिए है।</small><button class="btn-gold" id="snd">📨 Send Inquiry</button><button type="button" class="btn-secondary" id="bk">⬅ पीछे</button></form>`);
+    m.q("#bk").onclick=s3;
+    m.q("form").onsubmit=async e=>{e.preventDefault();const phone=m.q("#ph").value.replace(/\D/g,"");
+      if(!/^[6-9]\d{9}$/.test(phone))return alert("सही 10 अंकों का mobile number लिखें।");
+      const b=m.q("#snd");b.disabled=true;b.textContent="भेज रहे हैं...";
+      try{await addDoc(collection(db,"quizPhones"),{name,phone,cls,at:Date.now(),group:"admission"});thanks()}
+      catch(err){console.warn("inquiry",err);b.disabled=false;b.textContent="📨 Send Inquiry";alert("Inquiry नहीं गई। Internet जाँचकर दोबारा कोशिश करें।")}}};
+  const thanks=()=>{m.body.innerHTML=`<div class="admty"><div>🎉</div><h4>Thank you for choosing<br>Makeeezy Academy!</h4><p>प्रयागराज की <b>Best Innovative Coaching</b> चुनने के लिए धन्यवाद, ${esc(name)} जी।</p>
+      <p>आपकी Class ${cls} की Inquiry हमें मिल गई है। हमारे teacher आपसे संपर्क करेंगे।</p>
+      <p>🎁 <b>आज घर पर आज़माइए:</b> बच्चे से पूछिए, "आज स्कूल में जो पढ़ा, मुझे 2 मिनट में सिखाओ।" जहाँ वो अटके, वही उसका अगला Doubt है।</p>
+      <button type="button" class="btn-gold" id="ok">ठीक है</button></div>`;m.firstElementChild.scrollTop=0;m.q("#ok").onclick=()=>m.remove()};
+  s1();
+}
+$("roleTabs").append(btn("Admission","role-tab",openAdmission));
+async function inquiries(){
+  const m=modal(`<h3>📥 Admission Inquiries</h3><div id="il"><p>Load ho raha hai...</p></div>`),out=m.q("#il");
+  try{const list=(await getDocs(query(collection(db,"quizPhones"),where("group","==","admission")))).docs.map(d=>d.data()).sort((a,b)=>b.at-a.at);
+    out.innerHTML=list.length?list.map(d=>{const p=String(d.phone).replace(/\D/g,"");return `<p><b>${esc(d.name)}</b> · Class ${esc(d.cls)}<br><small>${esc(new Date(+d.at).toLocaleString("en-IN"))}</small><br><a href="tel:${p}">📞 ${p}</a></p>`}).join(""):"<p>Abhi koi inquiry nahi aayi.</p>"}
+  catch(e){out.innerHTML="<p>Inquiry nahi khuli. Teacher login aur Firebase Rules check karein.</p>"}
+}
 
 /* ---------- TEACHER: buttons, fields, ideas, quiz list ---------- */
 const IDEAS=["Aaj ke chapter par 5 rapid-fire sawal poochhein.","Is hafte ke quiz topper ki taareef notice board par karein.","Ek 10-minute doubt session rakhein.","Bacchon se ek concept unke shabdon mein samjhane ko kahein.","Kal ke lesson ka ek chhota revision note button banayein.","Science ka ek ghar par ho sakne wala experiment dein.","Pichhle test ke 3 sabse zyada galat sawal dobara samjhayein.","Ek English word of the day dein.","Board exam time-table banana sikhayein.","Ek mental maths challenge dein.","Important formulas ka button banayein.","Friday PD mein 1-minute speech karayein.","Parents ke liye ek study tip bhejein.","Bacchon se poochhein ki kaunsa topic mushkil lag raha hai."];
@@ -2743,7 +2918,7 @@ async function quizTools(){
   const m=modal(`<h3>📊 Daily Quiz Manager</h3><select id="mc"><option value="">Kis class ki progress? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select><select id="ms" hidden></select><div id="mr"></div>`);
   const mc=m.q("#mc"),ms=m.q("#ms"),out=m.q("#mr");let tries=[],board=[];
   out.innerHTML="<p>Load ho raha hai...</p>";
-  try{[tries,board]=await Promise.all(["quizPhones","quizBoard"].map(async n=>(await getDocs(collection(db,n))).docs.map(d=>d.data())));out.innerHTML=""}
+  try{[tries,board]=await Promise.all(["quizPhones","quizBoard"].map(async n=>(await getDocs(collection(db,n))).docs.map(d=>d.data())));out.innerHTML="";tries=tries.filter(t=>t.group!=="admission")}
   catch(e){out.innerHTML="<p>Data nahi khula. Firebase me naye Rules Publish karein.</p>"}
   let people=[];
   mc.onchange=()=>{
@@ -2825,7 +3000,7 @@ const grid=document.querySelector("#teacherChooser .chooser-grid");
 const oldAdd=$("addSectionBtn");
 const newAdd=card("➕","Naya Button Jodein","Students ke liye button aur fields",manageButtons);
 newAdd.id="addSectionBtn";oldAdd.replaceWith(newAdd);
-grid.append(card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizTools),
+grid.append(card("📥","Admission Inquiries","Naye admission ke sawal",inquiries),card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizTools),
   card("💻","Computer Course","ON / OFF aur playlist",courseSetup),
   card("💡","Aaj ka Task","Har din naya task",()=>{
     let n=Math.floor((Date.now()+198e5)/864e5)%IDEAS.length;
