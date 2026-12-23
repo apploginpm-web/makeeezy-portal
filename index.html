@@ -524,6 +524,10 @@
                 </select>
               </div>
               <div>
+                <label class="field-label" for="feeStudent">Student Name</label>
+                <select id="feeStudent" required></select>
+              </div>
+              <div>
                 <label class="field-label">Fee Amount</label>
                 <select id="feeOption">
                   <option value="700" selected>₹700 (Default Fee)</option>
@@ -1123,6 +1127,8 @@
       return changed;
     }
 
+    const samePending = f => pendingFees.some(p => p.code ? p.code === f.code : (p.name === f.name && p.cls === f.cls));
+
     async function pushState() {
       if (!cloudReady) return;
       try {
@@ -1138,6 +1144,7 @@
       } catch (e) {
         syncDot.classList.add('offline');
         syncText.textContent = 'Offline / Sync Error';
+        alert('Save nahi hua: ' + (e.code || e.message));
       }
     }
 
@@ -1841,26 +1848,23 @@
 
     document.getElementById('feeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const cls = studentClassEl.value;
-      const list = fees.map((f, idx) => ({ ...f, idx })).filter(f => f.cls === cls && f.status !== 'Paid' &&
-        !pendingFees.some(p => p.name === f.name && p.cls === f.cls) &&
-        !pendingStudentDeletes.some(p => p.code === f.code));
-      if (!list.length) {
-        alert(`No unpaid students in ${cls} (or all are pending).`);
-        return;
-      }
-      const first = list[0];
+      const idx = fees.findIndex(f => f.code === byId('feeStudent').value && f.status !== 'Paid');
+      if (idx < 0) { alert('Pehle student ka naam chunein.'); return; }
+      const first = { ...fees[idx], idx };
+      if (samePending(first) || pendingStudentDeletes.some(p => p.code === first.code)) { alert('Is student ki request pehle se pending hai.'); return; }
       const amt = feeOptionEl.value === 'custom' && selectedCustomAmount !== null ? selectedCustomAmount : STANDARD_FEE;
       if (amt !== STANDARD_FEE) {
-        pendingFees.unshift({ name: first.name, cls: first.cls, amount: amt, requestedBy: session.user });
+        pendingFees.unshift({ name: first.name, cls: first.cls, code: first.code, amount: amt, requestedBy: session.user });
       } else {
         fees[first.idx].amount = amt;
         fees[first.idx].status = 'Paid';
         fees[first.idx].paidByPartner = session.user;
         fees[first.idx].paidAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
       }
+      const partner = session.user === 'Priyanshu Sir' ? 'Satyam Sir' : 'Priyanshu Sir';
       selectedCustomAmount = null; feeOptionEl.value = '700'; syncFeeUI();
       renderTeacherFees(); await pushState();
+      if (amt !== STANDARD_FEE && !syncDot.classList.contains('offline')) alert(`${first.name} ki ₹${amt} fee approval ke liye bheji gayi. ${partner} apne login se Approve karein.`);
     });
 
     document.getElementById('expForm').addEventListener('submit', async (e) => {
@@ -1874,7 +1878,7 @@
 
     window.approveFee = async (i) => {
       const it = pendingFees.splice(i, 1)[0]; if (!it) return;
-      const ex = fees.findIndex(f => f.name === it.name && f.cls === it.cls);
+      const ex = fees.findIndex(f => it.code ? f.code === it.code : (f.name === it.name && f.cls === it.cls));
       if (ex !== -1) {
         fees[ex].amount = it.amount;
         fees[ex].status = 'Paid';
@@ -2012,13 +2016,17 @@
       const clsUnpaid = unpaid.filter(f => f.cls === selectedCls);
       const clsPaid = paid.filter(f => f.cls === selectedCls);
 
+      const stuSel = byId('feeStudent'), chosen = stuSel.value;
+      stuSel.innerHTML = `<option value="">${clsUnpaid.length ? '-- Student chunein --' : 'Is class me koi unpaid student nahi'}</option>` +
+        clsUnpaid.map(f => `<option value="${esc(f.code)}" ${samePending(f) ? 'disabled' : ''}>${esc(f.name)} (${esc(f.code)})${samePending(f) ? ' • Approval pending' : ''}</option>`).join('');
+      if ([...stuSel.options].some(o => o.value === chosen && !o.disabled)) stuSel.value = chosen;
       document.getElementById('unpaidCount').textContent = clsUnpaid.length;
       document.getElementById('paidCount').textContent = clsPaid.length;
       document.getElementById('expCount').textContent = expenses.length;
 
       document.getElementById('unpaidList').innerHTML = clsUnpaid.length
         ? clsUnpaid.map(f => {
-            const isPend = pendingFees.some(p => p.name === f.name && p.cls === f.cls);
+            const isPend = samePending(f);
             const isDelPend = pendingStudentDeletes.some(p => p.code === f.code);
             return `<li><div class="item-meta"><div class="item-title">${esc(f.name)} <span class="pill pill-red">Unpaid</span>${isDelPend ? ' <span class="pill pill-warn">Delete Pending</span>' : ''}</div><div class="item-sub">${esc(f.cls)} • Code: <strong>${esc(f.code)}</strong> • ${fmt(f.amount)}</div></div>
               <div class="item-right">
