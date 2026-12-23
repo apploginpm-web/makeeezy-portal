@@ -2490,7 +2490,6 @@ const STORE=doc(db,"makeeezy","sharedState");
 const data={site:{},bank:{},quiz:{}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const week=()=>Math.floor((Date.now()/864e5+3)/7);
 const save=(n,v)=>setDoc(STORE,{["addon_"+n]:v},{merge:true}).catch(e=>alert("Save nahi hua: "+e.message));
 const remove=(n,path)=>updateDoc(STORE,{["addon_"+n+"."+path]:deleteField()}).catch(e=>alert("Delete nahi hua: "+e.message));
 
@@ -2504,98 +2503,110 @@ function modal(html){
 }
 const btn=(text,cls,fn)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=text;b.onclick=fn;return b};
 
-/* ---------- DAILY QUIZ ---------- */
-const R=(r,a,b)=>a+Math.floor(r()*(b-a+1));
-function rng(seed){let h=2166136261;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),16777619);
-  return()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);return((h^=h>>>16)>>>0)/4294967296}}
-const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-
-/* Maths practice: [naam, min class, max class, generator] -> [Hindi, English, answer] */
-const TOPICS=[
- ["Addition / जोड़",1,8,(r,c)=>{const a=R(r,1,c*40),b=R(r,1,c*40);return[`${a} + ${b} = ?`,`${a} + ${b} = ?`,a+b]}],
- ["Subtraction / घटाव",1,8,(r,c)=>{const b=R(r,1,c*30),a=b+R(r,1,c*30);return[`${a} − ${b} = ?`,`${a} − ${b} = ?`,a-b]}],
- ["Multiplication / गुणा",2,8,(r,c)=>{const a=R(r,2,c*5),b=R(r,2,12);return[`${a} × ${b} = ?`,`${a} × ${b} = ?`,a*b]}],
- ["Division / भाग",3,8,(r,c)=>{const b=R(r,2,12),q=R(r,2,c*5);return[`${b*q} ÷ ${b} = ?`,`${b*q} ÷ ${b} = ?`,q]}],
- ["Area / क्षेत्रफल",4,9,r=>{const a=R(r,3,40),b=R(r,2,30);return[`लंबाई ${a} cm, चौड़ाई ${b} cm वाले आयत का क्षेत्रफल (cm²)?`,`Area (cm²) of a ${a} cm × ${b} cm rectangle?`,a*b]}],
- ["Average / औसत",5,10,r=>{const m=R(r,10,90),d=R(r,1,9);return[`${m-d}, ${m}, ${m+d} का औसत?`,`Average of ${m-d}, ${m}, ${m+d}?`,m]}],
- ["Percentage / प्रतिशत",6,12,r=>{const p=5*R(r,1,19),n=20*R(r,2,50);return[`${n} का ${p}% कितना है?`,`What is ${p}% of ${n}?`,p*n/100]}],
- ["Linear equation / रैखिक समीकरण",7,10,r=>{const x=R(r,2,30),a=R(r,2,9),b=R(r,1,50);return[`${a}x + ${b} = ${a*x+b} हो तो x = ?`,`If ${a}x + ${b} = ${a*x+b}, x = ?`,x]}],
- ["AP / समांतर श्रेढ़ी",10,12,r=>{const a=R(r,1,20),d=R(r,2,9),n=R(r,5,30);return[`AP: a=${a}, d=${d}. ${n}वाँ पद?`,`AP: a=${a}, d=${d}. Term number ${n}?`,a+(n-1)*d]}],
- ["Derivative / अवकलन",11,12,r=>{const a=R(r,2,9),n=R(r,2,4),x=R(r,1,5);return[`f(x)=${a}x^${n} हो तो f'(${x}) = ?`,`If f(x)=${a}x^${n}, f'(${x}) = ?`,a*n*x**(n-1)]}]
-];
-function mathsSet(t,cls,seed){
-  const r=rng(seed),seen=new Set(),out=[];
-  for(let i=0;out.length<25&&i<500;i++){
-    const[h,e,ans]=t[3](r,cls);if(seen.has(e))continue;seen.add(e);
-    const o=new Set([ans]);while(o.size<4){const v=ans+R(r,-10,10);if(v>=0)o.add(v)}
-    const opts=shuffle([...o],r);
-    out.push({h:[h,...opts],e:[e,...opts],a:opts.indexOf(ans)});
+/* ---------- DAILY QUIZ (AI, NCERT pattern) ---------- */
+const week=()=>Math.floor((Date.now()/864e5+3)/7);
+const SUB=cls=>cls<=2?["Hindi","English","Mathematics"]:cls<=5?["Hindi","English","Mathematics","Environmental Studies (EVS)"]:
+ cls<=10?["Hindi","English","Mathematics","Science","Social Science","Sanskrit"]:
+ ["Hindi","English","Mathematics","Physics","Chemistry","Biology","Accountancy","Business Studies","Economics","History","Geography","Political Science","Psychology","Sociology","Computer Science"];
+let aiLib;
+async function askAI(prompt){
+  if(!aiLib){const V="https://www.gstatic.com/firebasejs/12.4.0/";
+    const [a,g]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-ai.js")]);
+    aiLib={g,ai:g.getAI(a.initializeApp(getApp().options,"ai"),{backend:new g.GoogleAIBackend()})}}
+  let err;
+  for(const model of ["gemini-3.8-flash","gemini-3.5-flash-lite"]){
+    try{const r=await aiLib.g.getGenerativeModel(aiLib.ai,{model,generationConfig:{responseMimeType:"application/json"}}).generateContent(prompt);
+      return JSON.parse(r.response.text())}catch(e){err=e;console.warn(model,e)}
   }
-  return out;
+  throw err;
 }
-const SUBJECTS=["Maths","Science","English","Hindi","SST","Physics","Chemistry","Biology","Accounts","Economics","Computer"];
-const chapters=(cls,sub)=>[
-  ...(sub==="Maths"?TOPICS.filter(t=>cls>=t[1]&&cls<=t[2]).map(t=>t[0]):[]),
-  ...Object.keys(data.bank).map(k=>k.split("~")).filter(k=>+k[0]===cls&&k[1]===sub).map(k=>k[2])
-];
-const opts=a=>a.map(x=>`<option>${esc(x)}</option>`).join("");
-
-function openQuiz(){
+async function getChapters(cls,sub){
+  const key=`mk_ch_${week()}_${cls}_${sub}`;
+  try{const c=JSON.parse(localStorage.getItem(key));if(c?.length)return c}catch{}
+  const r=await askAI(`List the chapter names, in order, of the latest NCERT textbook(s) for Class ${cls} ${sub} (India). Only real chapters, nothing extra. Reply as JSON: {"chapters":["..."]}`);
+  const list=[...new Set((r.chapters||[]).map(x=>String(x).slice(0,90).trim()).filter(Boolean))].slice(0,60);
+  if(!list.length)throw new Error("empty");
+  localStorage.setItem(key,JSON.stringify(list));return list;
+}
+const validQ=q=>q&&Array.isArray(q.h)&&q.h.length===5&&Array.isArray(q.e)&&q.e.length===5&&Number.isInteger(q.a)&&q.a>=0&&q.a<4;
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(36)};
+/* ek hafte me sab bachchon ko ek hi set, taaki rank sahi rahe */
+async function getSet(cls,sub,ch){
+  const ref=doc(db,"quizSets",`w${week()}_c${cls}_${hash(sub+"|"+ch)}`);
+  try{const s=await getDoc(ref);if(s.exists())return s.data().q}catch(e){console.warn(e)}
+  const r=await askAI(`Create exactly 25 multiple choice questions for an Indian student of Class ${cls}, subject ${sub}, NCERT chapter "${ch}". Match the class level and NCERT pattern, vary difficulty, make sure each has exactly one correct option. Week number ${week()}. Give every question in Hindi and in English (for language subjects keep the tested text in that language). "t" is the short topic name inside the chapter, in English. JSON only: {"q":[{"h":["question","option1","option2","option3","option4"],"e":["question","option1","option2","option3","option4"],"a":0,"t":"topic"}]} where "a" is the 0-based index of the correct option.`);
+  const set=(r.q||[]).filter(validQ).slice(0,25).map(q=>{
+    const order=[0,1,2,3].sort(()=>Math.random()-.5),mix=v=>[String(v[0]),...order.map(i=>String(v[i+1]))];
+    return{h:mix(q.h),e:mix(q.e),a:order.indexOf(q.a),t:String(q.t||ch).slice(0,60)}});
+  if(set.length<25)throw new Error("short");
+  try{await setDoc(ref,{q:set,at:Date.now()})}
+  catch(e){try{const s=await getDoc(ref);if(s.exists())return s.data().q}catch{}}
+  return set;
+}
+function openQuiz(who){
+  const me0=who&&who.code?who:{};
   const m=modal(`<h3>📝 Daily Quiz</h3>
-   <label class="field-label">Medium<select id="qMed"><option value="h">हिंदी मीडियम</option><option value="e">English Medium</option></select></label><div id="qArea"></div>`);
-  const area=m.q("#qArea"),med=m.q("#qMed");let repaint=()=>{};med.onchange=()=>repaint();
-  const step=(title,html,next)=>{area.innerHTML=`<p><b>${title}</b></p>${html}`;area.append(btn("Next ➜","btn-primary",next))};
-  const pickClass=()=>step("Aap kis class mein hain?",`<select id="v">${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select>`,()=>pickSub(+m.q("#v").value));
-  const pickSub=cls=>step("Kaunsa subject?",`<select id="v">${opts(SUBJECTS)}</select>`,()=>pickCh(cls,m.q("#v").value));
-  const pickCh=(cls,sub)=>{const list=chapters(cls,sub);
-    if(!list.length){area.innerHTML="<p>Is subject ke questions jaldi aa rahe hain.</p>";area.append(btn("⬅ Doosra subject","btn-secondary",()=>pickSub(cls)));return}
-    step("Kaunsa lesson?",`<select id="v">${opts(list)}</select>`,()=>pickPhone(cls,sub,m.q("#v").value))};
-  const pickPhone=(cls,sub,ch)=>step("Apni jaankari bharein",`<input id="nm" maxlength="30" placeholder="Naam"><input id="ph" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number">`,()=>{
-    const name=m.q("#nm").value.trim(),phone=m.q("#ph").value.trim();
-    if(!name||!/^[6-9]\d{9}$/.test(phone))return alert("Naam aur sahi 10-digit number daalein");
-    run(cls,sub,ch,name,phone)});
-  function run(cls,sub,ch,name,phone){
-    const seed=[cls,sub,ch,week()].join("~");
-    const t=sub==="Maths"&&TOPICS.find(t=>t[0]===ch);
-    const set=t?mathsSet(t,cls,seed):shuffle([...(data.bank[[cls,sub,ch].join("~")]||[])],rng(seed)).slice(0,25);
-    const ans=[];let i=0;
+   <label class="field-label">Medium<select id="qMed"><option value="h">हिंदी मीडियम</option><option value="e">English Medium</option></select></label><div id="qArea">
+   <select id="qc"><option value="">आप किस क्लास में हैं? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select>
+   <select id="qs" hidden></select><select id="qh" hidden></select><div id="qm"></div></div>`);
+  const area=m.q("#qArea"),med=m.q("#qMed"),qc=m.q("#qc"),qs=m.q("#qs"),qh=m.q("#qh"),msg=m.q("#qm");
+  let repaint=()=>{};med.onchange=()=>repaint();
+  const options=(title,list)=>`<option value="">${title} ▾</option>`+list.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
+  const failed=retry=>{msg.innerHTML="<p>Abhi load nahi ho paya. Internet check karke dobara koshish karein.</p>";msg.append(btn("🔄 Dobara koshish","btn-primary",retry))};
+  qc.onchange=()=>{qh.hidden=true;msg.innerHTML="";qs.hidden=!qc.value;qs.innerHTML=options("कौन सा सब्जेक्ट?",SUB(+qc.value))};
+  qs.onchange=async()=>{qh.hidden=true;msg.innerHTML="";if(!qs.value)return;
+    const c=qc.value,s=qs.value;msg.innerHTML="<p>⏳ NCERT chapters load ho rahe hain...</p>";
+    try{const list=await getChapters(+c,s);if(qc.value!==c||qs.value!==s)return;msg.innerHTML="";qh.hidden=false;qh.innerHTML=options("कौन सा चैप्टर?",list)}
+    catch(e){console.warn(e);failed(qs.onchange)}};
+  qh.onchange=()=>{msg.innerHTML="";if(!qh.value)return;
+    msg.innerHTML=`<input id="nm" maxlength="30" placeholder="अपना नाम"><input id="ph" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"><input id="cd" maxlength="12" placeholder="Student code (agar mila hai)">`;
+    m.q("#nm").value=me0.name||"";m.q("#cd").value=me0.code||"";
+    const go=btn("▶ Quiz Start Karein","btn-gold",async()=>{
+      const name=m.q("#nm").value.trim(),phone=m.q("#ph").value.trim(),code=m.q("#cd").value.trim().toUpperCase();
+      if(!name||!/^[6-9]\d{9}$/.test(phone))return alert("Naam aur sahi 10-digit number daalein");
+      if(code&&!students.some(x=>String(x.code).toUpperCase()===code))return alert("Student code sahi nahi hai");
+      const cls=+qc.value,sub=qs.value,ch=qh.value;go.disabled=true;go.textContent="⏳ 25 sawal ban rahe hain...";
+      try{const set=await getSet(cls,sub,ch);if(m.isConnected)run(set,{cls,sub,ch,name,phone,code})}
+      catch(e){console.warn(e);go.disabled=false;go.textContent="▶ Quiz Start Karein";alert("Quiz load nahi ho paya. Thodi der me dobara koshish karein.")}
+    });msg.append(go)};
+  function run(set,who){
+    const{cls,sub,ch,name,phone,code}=who,ans=[];let i=0;
     const finish=async()=>{
-      const done=ans.filter(x=>x!==undefined).length;
-      if(!done)return alert("Kam se kam ek jawab dein");
-      const score=set.filter((q,k)=>ans[k]===q.a).length;
-      const group=[cls,sub,ch,week()].join("_");
-      let me=localStorage.getItem("mk_q_"+phone);if(!me){me=crypto.randomUUID();localStorage.setItem("mk_q_"+phone,me)}
-      const pub={g:group,id:me,name,tail:phone.slice(-3),score,at:Date.now()};
-      area.innerHTML="<p>Result ban raha hai...</p>";repaint=()=>{};
+      const left=set.length-ans.filter(x=>x!==undefined).length;
+      if(left&&!confirm(left+" sawal baaki hain. Fir bhi submit karein?"))return;
+      const score=set.filter((q,k)=>ans[k]===q.a).length,at=Date.now(),group=[cls,sub,ch,week()].join("_");
+      let id=localStorage.getItem("mk_q_"+phone);if(!id){id=crypto.randomUUID();localStorage.setItem("mk_q_"+phone,id)}
+      const pub={g:group,id,name,tail:phone.slice(-3),score,at};
+      const stat={};set.forEach((q,k)=>{const x=stat[q.t]=stat[q.t]||{t:q.t,c:0,n:0};x.n++;if(ans[k]===q.a)x.c++});
+      area.innerHTML="<p>Result ban raha hai...</p>";repaint=()=>{};med.disabled=true;
       let rows=[pub];
       try{
         await addDoc(collection(db,"quizBoard"),pub);
-        await addDoc(collection(db,"quizPhones"),{name,phone,cls,sub,ch,score,total:set.length,at:pub.at});
+        await addDoc(collection(db,"quizPhones"),{name,phone,code,cls,sub,ch,score,total:set.length,at,group,pid:id,topics:Object.values(stat)});
         rows=(await getDocs(query(collection(db,"quizBoard"),where("g","==",group)))).docs.map(d=>d.data());
-      }catch(e){alert("Result save nahi hua. Firebase Rules check karein.")}
-      const best={};
-      for(const x of rows)if(!best[x.id]||x.score>best[x.id].score)best[x.id]=x;
-      const board=Object.values(best).sort((a,b)=>b.score-a.score||a.at-b.at);
-      const rank=board.findIndex(x=>x.id===me)+1,p=score/set.length;
-      const note=p>=.8?"🌟 Shaandaar! Aap kamaal kar rahe hain.":p>=.5?"👏 Bahut achha! Thodi aur practice se aap top par honge.":"💪 Achhi shuruaat! Har koshish aapko behtar banati hai. Agli baar aur aage jayenge.";
-      repaint=()=>{};
-      area.innerHTML=`<h3>🎯 ${score} / ${set.length}</h3><p>${note}</p><p>Rank <b>${rank}</b> of ${board.length} students</p>
-       <table style="min-width:0"><tr><th>Rank</th><th>Student</th><th>Best</th></tr>${board.slice(0,10).map((x,k)=>`<tr class="${x.id===me?"row-me":""}"><td>${["🥇","🥈","🥉"][k]||k+1}</td><td>${esc(x.name)} (••${esc(x.tail)})</td><td>${esc(x.score)}</td></tr>`).join("")}</table>`;
+      }catch(e){console.warn(e);alert("Result save nahi hua. Teacher ko batayein.")}
+      const board=rank(rows),pos=board.findIndex(x=>x.id===id),p=score/set.length;
+      const note=p>=.8?"🌟 Shaandaar! Aap kamaal kar rahe hain.":p>=.5?"👏 Bahut achha! Thodi aur practice se aap top par honge.":"💪 Achhi shuruaat! Har koshish aapko behtar banati hai.";
+      const badge=["🥇 Gold","🥈 Silver","🥉 Bronze"];
+      area.innerHTML=`<p><b style="font-size:22px">🎯 ${score} / ${set.length}</b><br>${note}<br>Aapki position <b>${pos+1}</b> / ${board.length} bachchon me</p><h3>🏆 Leaderboard</h3>`+
+        board.map((x,k)=>k<10||k===pos?`<div class="mxvid" ${k===pos?'style="border:2px solid #165B96"':""}><span>${badge[k]||"#"+(k+1)} · ${esc(x.name)} (••${esc(x.tail)})</span><b>${esc(x.score)}</b></div>`:"").join("");
     };
     repaint=()=>{
-      const q=set[i],v=q[med.value]||q.h;
-      area.innerHTML=`<p>Question ${i+1} / ${set.length}</p><p><b>${esc(v[0])}</b></p>`;
+      const q=set[i],v=q[med.value];
+      area.innerHTML=`<p>Question ${i+1} / ${set.length}</p><div class="mxbar"><i style="width:${(i+1)*4}%"></i></div><p><b>${esc(v[0])}</b></p>`;
       v.slice(1).forEach((o,k)=>area.append(btn(o,"opt"+(ans[i]===k?" on":""),()=>{ans[i]=k;repaint()})));
       const row=document.createElement("div");row.className="mxrow";
-      if(i)row.append(btn("⬅","btn-secondary",()=>{i--;repaint()}));
+      if(i)row.append(btn("⬅ Pichla","btn-secondary",()=>{i--;repaint()}));
       if(i<set.length-1)row.append(btn("Next ➜","btn-primary",()=>{i++;repaint()}));
-      row.append(btn("Finish ✔","btn-gold",finish));area.append(row);
+      if(i===set.length-1||ans.filter(x=>x!==undefined).length===set.length)row.append(btn("✔ Done","btn-gold",finish));
+      area.append(row);
     };
     repaint();
   }
-  pickClass();
 }
-const tab=btn("Daily Quiz","role-tab",openQuiz);$("roleTabs").append(tab);
+function rank(rows){const best={};for(const x of rows)if(!best[x.id]||x.score>best[x.id].score)best[x.id]=x;
+  return Object.values(best).sort((a,b)=>b.score-a.score||a.at-b.at)}
+const tab=btn("Daily Quiz","role-tab",()=>openQuiz());$("roleTabs").append(tab);
 
 /* ---------- TEACHER: buttons, fields, ideas, quiz list ---------- */
 const IDEAS=["Aaj ke chapter par 5 rapid-fire sawal poochhein.","Is hafte ke quiz topper ki taareef notice board par karein.","Ek 10-minute doubt session rakhein.","Bacchon se ek concept unke shabdon mein samjhane ko kahein.","Kal ke lesson ka ek chhota revision note button banayein.","Science ka ek ghar par ho sakne wala experiment dein.","Pichhle test ke 3 sabse zyada galat sawal dobara samjhayein.","Ek English word of the day dein.","Board exam time-table banana sikhayein.","Ek mental maths challenge dein.","Important formulas ka button banayein.","Friday PD mein 1-minute speech karayein.","Parents ke liye ek study tip bhejein.","Bacchon se poochhein ki kaunsa topic mushkil lag raha hai."];
@@ -2638,22 +2649,34 @@ function manageButtons(){
   draw();
 }
 async function quizTools(){
-  let list=Object.values(data.quiz.a||{});
-  try{list=list.concat((await getDocs(collection(db,"quizPhones"))).docs.map(d=>d.data()))}catch(e){alert("Phone list nahi khuli. Firebase Rules check karein.")}
-  list.sort((a,b)=>b.at-a.at);
-  const m=modal(`<h3>📱 Phone number list (Quiz portal)</h3><ul>${list.map(x=>`<li><span>${esc(x.name)} · ${esc(x.phone)}<br><small>Class ${esc(x.cls)} ${esc(x.sub)} - ${esc(x.ch)}</small></span><b>${esc(x.score)}/${esc(x.total)}</b></li>`).join("")||"<li>Abhi koi record nahi</li>"}</ul>
-   <h3>Questions add karein</h3><p>Har line: Hindi sawal | 4 options | sahi option (1-4) | English sawal | 4 options (English optional)</p>
-   <select id="c">${Array.from({length:12},(_,i)=>`<option>${i+1}</option>`).join("")}</select><select id="s">${opts(SUBJECTS)}</select>
-   <input id="ch" placeholder="NCERT chapter ka naam"><textarea id="t" rows="6"></textarea>`);
-  m.body.append(btn("Save questions","btn-primary",()=>{
-    const ch=m.q("#ch").value.trim().replace(/~/g,"-");
-    const lines=m.q("#t").value.split("\n").map(x=>x.split("|").map(y=>y.trim())).filter(p=>p.length>1);
-    const bad=lines.findIndex(p=>(p.length!==6&&p.length!==11)||!/^[1-4]$/.test(p[5]));
-    if(!ch||!lines.length||bad>=0)return alert(bad>=0?`Line ${bad+1} ka format sahi nahi`:"Chapter aur questions bharein");
-    const qs=lines.map(p=>({h:p.slice(0,5),a:p[5]-1,...(p.length===11?{e:p.slice(6)}:{})}));
-    const key=[m.q("#c").value,m.q("#s").value,ch].join("~");
-    save("bank",{[key]:[...(data.bank[key]||[]),...qs]});m.q("#t").value="";alert(qs.length+" questions save ho gaye");
-  }));
+  const m=modal(`<h3>📊 Daily Quiz Manager</h3><select id="mc"><option value="">Kis class ki progress? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select><select id="ms" hidden></select><div id="mr"></div>`);
+  const mc=m.q("#mc"),ms=m.q("#ms"),out=m.q("#mr");let tries=[],board=[];
+  out.innerHTML="<p>Load ho raha hai...</p>";
+  try{[tries,board]=await Promise.all(["quizPhones","quizBoard"].map(async n=>(await getDocs(collection(db,n))).docs.map(d=>d.data())));out.innerHTML=""}
+  catch(e){out.innerHTML="<p>Data nahi khula. Firebase me naye Rules Publish karein.</p>"}
+  let people=[];
+  mc.onchange=()=>{
+    out.innerHTML="";ms.hidden=!mc.value;if(!mc.value)return;const cls=+mc.value;
+    const reg=students.filter(s=>String(s.cls)==="Class "+cls).map(s=>({label:`${s.name} (${s.code})`,list:tries.filter(t=>t.code===String(s.code).toUpperCase())}));
+    const other={};tries.filter(t=>+t.cls===cls&&!t.code).forEach(t=>(other[t.phone]=other[t.phone]||{label:`${t.name} (${t.phone}, bina code)`,list:[]}).list.push(t));
+    people=reg.concat(Object.values(other));
+    ms.innerHTML=`<option value="">${people.length?"Bachcha chunein":"Is class me koi bachcha nahi"} ▾</option>`+people.map((p,i)=>`<option value="${i}">${esc(p.label)} – ${p.list.length} quiz</option>`).join("");
+  };
+  ms.onchange=()=>{
+    out.innerHTML="";if(ms.value==="")return;const p=people[+ms.value],list=[...p.list].sort((a,b)=>b.at-a.at);
+    if(!list.length){out.innerHTML="<p>Is bachche ne abhi koi quiz nahi diya. Use Daily Quiz dene ko kahein (student code ke saath).</p>";return}
+    const pct=(c,n)=>n?Math.round(c/n*100):0,sum=(a,k)=>a.reduce((x,y)=>x+(Number(y[k])||0),0);
+    const subs={};list.forEach(t=>{const s=subs[t.sub]=subs[t.sub]||{c:0,n:0,topics:{}};s.c+=+t.score||0;s.n+=+t.total||0;
+      (t.topics||[]).forEach(x=>{const k=t.ch+" → "+x.t,o=s.topics[k]=s.topics[k]||{c:0,n:0};o.c+=+x.c||0;o.n+=+x.n||0})});
+    const all=pct(sum(list,"score"),sum(list,"total"));
+    const ranked=Object.entries(subs).map(([k,s])=>[k,pct(s.c,s.n),s]).sort((a,b)=>a[1]-b[1]);
+    const remark=all>=80?"Bahut achha pradarshan. Ab mushkil (application) sawal aur doosre bachchon ko samjhane ka mauka dein.":all>=50?"Ausat pradarshan. Neeche wale kamzor topics ka 15 minute revision aur chhota test karayein.":"Buniyaad majboot karne ki zaroorat hai. Ek baar me ek topic lein, udaharan se samjhayein aur har chhoti pragati par shabashi dein.";
+    out.innerHTML=`<p><b>${esc(p.label)}</b><br>Kul: <b>${all}%</b> · ${list.length} quiz<br>${remark}<br>Sabse zyada dhyan: <b>${esc(ranked[0][0])}</b> (${ranked[0][1]}%)</p>`+
+      ranked.map(([k,v,s])=>{const weak=Object.entries(s.topics).map(([t,o])=>[t,pct(o.c,o.n)]).filter(x=>x[1]<60).sort((a,b)=>a[1]-b[1]).slice(0,6);
+        return`<div class="mxcard" style="margin-top:8px"><b>${esc(k)} – ${v}%</b><div class="mxbar"><i style="width:${v}%"></i></div>${weak.length?"Kamzor topics:<br>"+weak.map(x=>`• ${esc(x[0])} (${x[1]}%)`).join("<br>"):"Koi topic kamzor nahi ✅"}</div>`}).join("")+
+      `<h3 style="margin-top:14px">🏆 Quiz aur position</h3>`+list.map(t=>{const b=rank(board.filter(x=>x.g===t.group)),k=b.findIndex(x=>x.id===t.pid);
+        return`<div class="mxvid"><span>${esc(t.sub)} · ${esc(t.ch)}<br><small>${new Date(+t.at).toLocaleDateString("en-IN")} · 📱 ${esc(t.phone)}${k>=0?` · Rank ${k+1}/${b.length} ${["🥇","🥈","🥉"][k]||""}`:""}</small></span><b>${esc(t.score)}/${esc(t.total)}</b></div>`}).join("");
+  };
 }
 /* ---------- COMPUTER COURSE (ek ke baad ek video) ---------- */
 function courseSetup(){
@@ -2711,7 +2734,7 @@ const grid=document.querySelector("#teacherChooser .chooser-grid");
 const oldAdd=$("addSectionBtn");
 const newAdd=card("➕","Naya Button Jodein","Students ke liye button aur fields",manageButtons);
 newAdd.id="addSectionBtn";oldAdd.replaceWith(newAdd);
-grid.append(card("📱","Daily Quiz Manager","Phone list aur questions",quizTools),
+grid.append(card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizTools),
   card("💻","Computer Course","ON / OFF aur playlist",courseSetup),
   card("💡","Aaj ka Task","Har din naya task",()=>{
     let n=Math.floor((Date.now()+198e5)/864e5)%IDEAS.length;
@@ -2725,7 +2748,7 @@ const boxes=["parentView","studentView"].map(id=>{const d=document.createElement
 function drawStudent(){
   boxes.forEach(box=>{
     box.innerHTML='<h2>✨ Academy Extras</h2>';const row=document.createElement("div");row.className="chips";
-    row.append(btn("📝 Daily Quiz","",openQuiz));
+    row.append(btn("📝 Daily Quiz","",()=>openQuiz(students.find(x=>$("userBadge").textContent==="Parent: "+x.name&&$("pStuClass").textContent.includes(x.code)))));
     if(data.site.courseOn)row.append(btn("💻 Computer Course","",openCourse));
     for(const s of Object.values(data.site.buttons||{}))row.append(btn(s.name,"",()=>modal(`<h3>${esc(s.name)}</h3>`+
       s.fields.map(f=>`<p><b>${esc(f.l)}</b><br>${/^https:\/\//.test(f.v)?`<a href="${esc(f.v)}" target="_blank" rel="noopener">Kholein ↗</a>`:esc(f.v)}</p>`).join(""))));
