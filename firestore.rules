@@ -19,5 +19,12 @@ service cloud.firestore {
       allow read: if isTeacher();
       allow create: if request.resource.data.keys().hasOnly(['name','phone','cls','sub','ch','score','total','at']);
     }
+    match /courseProgress/{code} {
+      allow read: if isTeacher();
+      allow create, update: if request.resource.data.keys().hasOnly(['code','list','done','total','at'])
+                    && request.resource.data.code == code
+                    && request.resource.data.done is int && request.resource.data.total is int
+                    && request.resource.data.total <= 500 && request.resource.data.done <= request.resource.data.total;
+    }
   }
 }

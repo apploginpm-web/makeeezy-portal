@@ -2463,12 +2463,22 @@
 #teacherChooser .chooser-grid>*{flex:1 1 280px}
 #payModal>div{width:min(88vw,320px)!important;max-height:94vh!important;padding:14px!important;overflow:hidden!important}
 #payQrImg{width:auto!important;max-width:100%;max-height:46vh;object-fit:contain;display:block;margin:0 auto}
-.mx{position:fixed;inset:0;background:rgba(10,37,64,.65);display:grid;place-items:center;padding:12px;z-index:3000}
-.mx>div{background:#fff;border-radius:18px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:18px}
+.mx{position:fixed;inset:0;background:rgba(10,37,64,.62);backdrop-filter:blur(8px);display:grid;place-items:center;padding:14px;z-index:3000;animation:mxf .2s}
+.mx>div{position:relative;background:linear-gradient(165deg,#eef5fc,#d9e8f7);border:1px solid #e3bd5f;border-radius:20px;width:100%;max-width:520px;max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(10,37,64,.35);animation:mxu .25s}
+.mx section{padding:0 18px 20px}
+.mx section>h3:first-child{margin:0 -18px 14px;padding:18px 60px 16px 18px;background:linear-gradient(135deg,#165B96,#0A2540);color:#fff;border-bottom:4px solid #c9992e;font-size:18px}
 .mx button,.mx select,.mx input,.mx textarea{margin-top:8px}
-.mx .opt{display:block;width:100%;text-align:left;background:#f1f6fb;border:1px solid #9fb6d0}
+.mx section p,.mxcard{background:#fff;border:1px solid rgba(15,61,110,.14);border-left:4px solid #c9992e;border-radius:12px;padding:12px 14px;line-height:1.6;box-shadow:0 4px 12px rgba(10,37,64,.08);overflow-wrap:anywhere}
+.mx section p b{color:#0F3D6E}
+.mx a{display:inline-block;margin-top:6px;padding:8px 16px;border-radius:99px;background:linear-gradient(135deg,#165B96,#0A2540);color:#fff;text-decoration:none;font-weight:700}
+.mx .opt{display:block;width:100%;text-align:left;background:#fff;border:1px solid #9fb6d0}
 .mx .opt.on{background:#0f3d6e;color:#fff}
-.mx .x{float:right;margin:0}
+.mx button:not(:disabled):hover{transform:translateY(-1px);filter:brightness(1.05)}
+.mx .x{position:absolute;right:12px;top:12px;margin:0;z-index:1;border-radius:99px}
+.mxbar{height:10px;border-radius:99px;background:#d5e3f1;overflow:hidden;margin:8px 0}
+.mxbar i{display:block;height:100%;background:linear-gradient(90deg,#165B96,#F59E0B)}
+.mxvid{display:flex;justify-content:space-between;background:#fff;border-radius:10px;padding:9px 12px;margin-top:6px;border:1px solid rgba(15,61,110,.14)}
+@keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
 <script type="module">
@@ -2655,6 +2665,21 @@ function courseSetup(){
     if(m.q("#on").checked&&!id)return alert("Sahi playlist link daalein");
     save("site",{courseOn:m.q("#on").checked,list:id||""});m.remove();
   }));
+  showProgress(m.body);
+}
+async function showProgress(host){
+  const sec=document.createElement("div");sec.innerHTML='<h3>📈 Students ki Progress</h3><div class="mxrow" id="stu">Load ho raha hai...</div><div id="prog"></div>';host.append(sec);
+  const names=sec.querySelector("#stu"),out=sec.querySelector("#prog"),rec={};
+  try{(await getDocs(collection(db,"courseProgress"))).docs.forEach(d=>{const x=d.data();rec[x.code]=x})}
+  catch(e){out.innerHTML="<p>Progress nahi khuli. Firebase me naye Rules Publish karein.</p>"}
+  names.innerHTML=students.length?"":"Abhi koi student register nahi hai.";
+  for(const st of students)names.append(btn(st.name+" · "+st.cls,"btn-secondary btn-sm",()=>{
+    const r=rec[st.code],same=r&&r.list===data.site.list;
+    const total=same?Number(r.total)||0:0,done=same?Math.min(Number(r.done)||0,total):0;
+    out.innerHTML=`<div class="mxcard"><b>${esc(st.name)}</b> (${esc(st.code)})<br>`+(total?
+      `${done} video poori · ${total-done} baaki · ${done<total?"abhi Video "+(done+1)+" par":"Course poora 🎉"}<div class="mxbar"><i style="width:${Math.round(done/total*100)}%"></i></div></div>`+
+      Array.from({length:total},(_,i)=>`<div class="mxvid"><span>Video ${i+1}</span><b>${i<done?"✅ Poori":i===done?"▶ Abhi":"🔒 Baaki"}</b></div>`).join(""):"Is student ne abhi course shuru nahi kiya.</div>");
+  }));
 }
 const ytReady=()=>new Promise((ok,no)=>{
   if(window.YT?.Player)return ok();
@@ -2666,6 +2691,7 @@ async function openCourse(){
   const snap=await getDoc(doc(db,"makeeezy","sharedState"));
   if(!(snap.data()?.fees||[]).some(f=>String(f.code).toUpperCase()===code))return alert("Code sahi nahi hai");
   const list=data.site.list,store=`mk_course_${code}_${list}`;
+  const report=()=>ids.length&&setDoc(doc(db,"courseProgress",code),{code,list,done:Math.min(max,ids.length),total:ids.length,at:Date.now()}).catch(e=>console.warn("progress",e));
   let max=+localStorage.getItem(store)||0,cur=max,ids=[],player;
   const m=modal(`<h3>💻 Computer Course</h3><div style="aspect-ratio:16/9"><div id="yt"></div></div><div id="vids" class="mxrow">Load ho raha hai...</div>`);
   m.onclose=()=>player?.destroy();
@@ -2675,8 +2701,8 @@ async function openCourse(){
   player=new YT.Player(m.q("#yt"),{width:"100%",height:"100%",playerVars:{rel:0,origin:location.origin},events:{
     onReady:()=>{player.cuePlaylist({listType:"playlist",list});
       const t=setInterval(()=>{const p=player.getPlaylist?.();if(!m.isConnected)return clearInterval(t);
-        if(p?.length){clearInterval(t);ids=p;cur=Math.min(cur,p.length-1);player.cueVideoById(ids[cur]);paint()}},500)},
-    onStateChange:e=>{if(e.data===0&&ids.length){max=Math.max(max,cur+1);localStorage.setItem(store,max);paint()}}
+        if(p?.length){clearInterval(t);ids=p;cur=Math.min(cur,p.length-1);player.cueVideoById(ids[cur]);paint();report()}},500)},
+    onStateChange:e=>{if(e.data===0&&ids.length){max=Math.max(max,cur+1);localStorage.setItem(store,max);paint();report()}}
   }});
 }
 
@@ -2687,7 +2713,12 @@ const newAdd=card("➕","Naya Button Jodein","Students ke liye button aur fields
 newAdd.id="addSectionBtn";oldAdd.replaceWith(newAdd);
 grid.append(card("📱","Daily Quiz Manager","Phone list aur questions",quizTools),
   card("💻","Computer Course","ON / OFF aur playlist",courseSetup),
-  card("💡","Aaj ka Idea","Har din naya idea",()=>modal(`<h3>💡 Aaj ka Idea</h3><p>${IDEAS[Math.floor((Date.now()+198e5)/864e5)%IDEAS.length]}</p>`)));
+  card("💡","Aaj ka Task","Har din naya task",()=>{
+    let n=Math.floor((Date.now()+198e5)/864e5)%IDEAS.length;
+    const m=modal(`<h3>🎯 Aaj ka Task</h3><div class="mxcard" id="task" style="font-size:17px;font-weight:600;color:#0F3D6E"></div>`);
+    const show=()=>m.q("#task").textContent=IDEAS[n];show();
+    m.body.append(btn("🔄 Refresh – naya task","btn-gold",()=>{n=(n+1)%IDEAS.length;show()}));
+  }));
 document.querySelector(".header-actions").prepend(btn("⟳ Refresh","btn-pill",()=>{if($("teacherView").classList.contains("hidden")||confirm("Refresh ke baad dobara login karna hoga. Karein?"))location.reload()}));
 
 const boxes=["parentView","studentView"].map(id=>{const d=document.createElement("div");d.className="panel";$(id).prepend(d);return d});
@@ -2703,8 +2734,8 @@ function drawStudent(){
     box.append(row);
   });
 }
-let legacy=[];
-onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];drawStudent()},()=>{});
+let legacy=[],students=[];
+onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];drawStudent()},()=>{});
 drawStudent();
 onSnapshot(STORE,s=>{for(const n of Object.keys(data))data[n]=s.data()?.["addon_"+n]||{};drawStudent()},e=>console.error("addon",e));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
