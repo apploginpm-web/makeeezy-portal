@@ -15,6 +15,9 @@ public class MainActivity extends Activity {
   private ValueCallback<Uri[]> files;
   private Uri photo;
   private PermissionRequest micRequest;
+  private WebChromeClient chrome;
+  private android.view.View full;
+  private WebChromeClient.CustomViewCallback fullDone;
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -37,7 +40,23 @@ public class MainActivity extends Activity {
       }
     });
 
-    web.setWebChromeClient(new WebChromeClient() {
+    web.setWebChromeClient(chrome = new WebChromeClient() {
+      // YouTube ka full screen button: landscape me dikhao.
+      @Override public void onShowCustomView(android.view.View view, CustomViewCallback done) {
+        if (full != null) { done.onCustomViewHidden(); return; }
+        full = view;
+        fullDone = done;
+        ((android.view.ViewGroup) getWindow().getDecorView()).addView(view, new android.view.ViewGroup.LayoutParams(-1, -1));
+        view.setSystemUiVisibility(4 | 2 | 4096);
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+      }
+      @Override public void onHideCustomView() {
+        if (full == null) return;
+        ((android.view.ViewGroup) getWindow().getDecorView()).removeView(full);
+        full = null;
+        fullDone.onCustomViewHidden();
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+      }
       @Override public void onPermissionRequest(PermissionRequest r) {
         boolean ours = HOME.startsWith(r.getOrigin().toString());
         boolean audio = false;
@@ -95,7 +114,8 @@ public class MainActivity extends Activity {
 
   // Back button: pehle popup band, phir app.
   @Override public void onBackPressed() {
-    web.evaluateJavascript("(()=>{const x=[...document.querySelectorAll('.mx .x')].pop();if(x){x.click();return true}return !!document.querySelector('.mx')})()",
+    if (full != null) { chrome.onHideCustomView(); return; }
+    web.evaluateJavascript("(()=>{const v=document.querySelector('.mx.vfull .vexit');if(v){v.click();return true}const x=[...document.querySelectorAll('.mx .x')].pop();if(x){x.click();return true}return !!document.querySelector('.mx')})()",
         new ValueCallback<String>() { public void onReceiveValue(String v) {
           if (!"true".equals(v)) { if (web.canGoBack()) web.goBack(); else finish(); }
         }});
