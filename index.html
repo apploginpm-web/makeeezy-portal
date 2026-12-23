@@ -2509,33 +2509,42 @@ const SUB=cls=>cls<=2?["Hindi","English","Mathematics"]:cls<=5?["Hindi","English
  cls<=10?["Hindi","English","Mathematics","Science","Social Science","Sanskrit"]:
  ["Hindi","English","Mathematics","Physics","Chemistry","Biology","Accountancy","Business Studies","Economics","History","Geography","Political Science","Psychology","Sociology","Computer Science"];
 let aiLib;
-async function askAI(prompt){
+async function askAI(prompt,ok){
   if(!aiLib){const V="https://www.gstatic.com/firebasejs/12.4.0/";
     const [a,g]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-ai.js")]);
     aiLib={g,ai:g.getAI(a.initializeApp(getApp().options,"ai"),{backend:new g.GoogleAIBackend()})}}
   let err;
-  for(const model of ["gemini-3.8-flash","gemini-3.5-flash-lite"]){
+  for(const model of ["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.5-flash-lite"]){
     try{const r=await aiLib.g.getGenerativeModel(aiLib.ai,{model,generationConfig:{responseMimeType:"application/json"}}).generateContent(prompt);
-      return JSON.parse(r.response.text())}catch(e){err=e;console.warn(model,e)}
+      const t=r.response.text(),a=t.indexOf("{"),b=t.lastIndexOf("}"),j=JSON.parse(t.slice(a,b+1));
+      if(!ok(j))throw new Error("AI ne adhoora jawab diya");return j}
+    catch(e){err=e;console.warn(model,e)}
   }
   throw err;
 }
+const why=e=>{const t=String(e?.message||e?.code||e);
+  const tip=/app.?check|401|unauthenticated/i.test(t)?"Firebase me App Check > APIs > Firebase AI Logic ko Unenforce karein."
+   :/api-not-enabled|has not been used|disabled|403|permission/i.test(t)?"Firebase me AI Logic > Get started > Gemini Developer API chalu karein."
+   :/429|quota|exhausted/i.test(t)?"Aaj ka free AI quota khatam ho gaya. Baad me koshish karein."
+   :/fetch|network|import/i.test(t)?"Internet check karein.":"Teacher ko ye message dikhayein.";
+  return tip+"\n\nError: "+t.slice(0,220)};
 async function getChapters(cls,sub){
   const key=`mk_ch_${week()}_${cls}_${sub}`;
   try{const c=JSON.parse(localStorage.getItem(key));if(c?.length)return c}catch{}
-  const r=await askAI(`List the chapter names, in order, of the latest NCERT textbook(s) for Class ${cls} ${sub} (India). Only real chapters, nothing extra. Reply as JSON: {"chapters":["..."]}`);
+  const r=await askAI(`List the chapter names, in order, of the latest NCERT textbook(s) for Class ${cls} ${sub} (India). Only real chapters, nothing extra. Reply as JSON: {"chapters":["..."]}`,j=>j.chapters?.length);
   const list=[...new Set((r.chapters||[]).map(x=>String(x).slice(0,90).trim()).filter(Boolean))].slice(0,60);
   if(!list.length)throw new Error("empty");
   localStorage.setItem(key,JSON.stringify(list));return list;
 }
 const validQ=q=>q&&Array.isArray(q.h)&&q.h.length===5&&Array.isArray(q.e)&&q.e.length===5&&Number.isInteger(q.a)&&q.a>=0&&q.a<4;
+const fixQ=q=>q&&{...q,a:Number(q.a),e:Array.isArray(q.e)&&q.e.length===5?q.e:q.h};
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(36)};
 /* ek hafte me sab bachchon ko ek hi set, taaki rank sahi rahe */
 async function getSet(cls,sub,ch){
   const ref=doc(db,"quizSets",`w${week()}_c${cls}_${hash(sub+"|"+ch)}`);
   try{const s=await getDoc(ref);if(s.exists())return s.data().q}catch(e){console.warn(e)}
-  const r=await askAI(`Create exactly 25 multiple choice questions for an Indian student of Class ${cls}, subject ${sub}, NCERT chapter "${ch}". Match the class level and NCERT pattern, vary difficulty, make sure each has exactly one correct option. Week number ${week()}. Give every question in Hindi and in English (for language subjects keep the tested text in that language). "t" is the short topic name inside the chapter, in English. JSON only: {"q":[{"h":["question","option1","option2","option3","option4"],"e":["question","option1","option2","option3","option4"],"a":0,"t":"topic"}]} where "a" is the 0-based index of the correct option.`);
-  const set=(r.q||[]).filter(validQ).slice(0,25).map(q=>{
+  const r=await askAI(`Create exactly 25 multiple choice questions for an Indian student of Class ${cls}, subject ${sub}, NCERT chapter "${ch}". Match the class level and NCERT pattern, vary difficulty, make sure each has exactly one correct option. Week number ${week()}. Give every question in Hindi and in English (for language subjects keep the tested text in that language). "t" is the short topic name inside the chapter, in English. JSON only: {"q":[{"h":["question","option1","option2","option3","option4"],"e":["question","option1","option2","option3","option4"],"a":0,"t":"topic"}]} where "a" is the 0-based index of the correct option.`,j=>(j.q||[]).map(fixQ).filter(validQ).length>=25);
+  const set=(r.q||[]).map(fixQ).filter(validQ).slice(0,25).map(q=>{
     const order=[0,1,2,3].sort(()=>Math.random()-.5),mix=v=>[String(v[0]),...order.map(i=>String(v[i+1]))];
     return{h:mix(q.h),e:mix(q.e),a:order.indexOf(q.a),t:String(q.t||ch).slice(0,60)}});
   if(set.length<25)throw new Error("short");
@@ -2552,12 +2561,12 @@ function openQuiz(who){
   const area=m.q("#qArea"),med=m.q("#qMed"),qc=m.q("#qc"),qs=m.q("#qs"),qh=m.q("#qh"),msg=m.q("#qm");
   let repaint=()=>{};med.onchange=()=>repaint();
   const options=(title,list)=>`<option value="">${title} ▾</option>`+list.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
-  const failed=retry=>{msg.innerHTML="<p>Abhi load nahi ho paya. Internet check karke dobara koshish karein.</p>";msg.append(btn("🔄 Dobara koshish","btn-primary",retry))};
+  const failed=(retry,e)=>{msg.innerHTML=`<p style="white-space:pre-wrap">Abhi load nahi ho paya.\n${esc(why(e))}</p>`;msg.append(btn("🔄 Dobara koshish","btn-primary",retry))};
   qc.onchange=()=>{qh.hidden=true;msg.innerHTML="";qs.hidden=!qc.value;qs.innerHTML=options("कौन सा सब्जेक्ट?",SUB(+qc.value))};
   qs.onchange=async()=>{qh.hidden=true;msg.innerHTML="";if(!qs.value)return;
     const c=qc.value,s=qs.value;msg.innerHTML="<p>⏳ NCERT chapters load ho rahe hain...</p>";
     try{const list=await getChapters(+c,s);if(qc.value!==c||qs.value!==s)return;msg.innerHTML="";qh.hidden=false;qh.innerHTML=options("कौन सा चैप्टर?",list)}
-    catch(e){console.warn(e);failed(qs.onchange)}};
+    catch(e){console.warn(e);failed(qs.onchange,e)}};
   qh.onchange=()=>{msg.innerHTML="";if(!qh.value)return;
     msg.innerHTML=`<input id="nm" maxlength="30" placeholder="अपना नाम"><input id="ph" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"><input id="cd" maxlength="12" placeholder="Student code (agar mila hai)">`;
     m.q("#nm").value=me0.name||"";m.q("#cd").value=me0.code||"";
@@ -2567,7 +2576,7 @@ function openQuiz(who){
       if(code&&!students.some(x=>String(x.code).toUpperCase()===code))return alert("Student code sahi nahi hai");
       const cls=+qc.value,sub=qs.value,ch=qh.value;go.disabled=true;go.textContent="⏳ 25 sawal ban rahe hain...";
       try{const set=await getSet(cls,sub,ch);if(m.isConnected)run(set,{cls,sub,ch,name,phone,code})}
-      catch(e){console.warn(e);go.disabled=false;go.textContent="▶ Quiz Start Karein";alert("Quiz load nahi ho paya. Thodi der me dobara koshish karein.")}
+      catch(e){console.warn(e);go.disabled=false;go.textContent="▶ Quiz Start Karein";alert("Quiz load nahi ho paya.\n\n"+why(e))}
     });msg.append(go)};
   function run(set,who){
     const{cls,sub,ch,name,phone,code}=who,ans=[];let i=0;
