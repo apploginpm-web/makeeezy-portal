@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Question Bank Status</title>
+<style>body{font-family:system-ui,sans-serif;margin:16px;color:#0a2540}details{border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin:8px 0}details details{margin-left:4px}summary{font-weight:700;cursor:pointer}li{margin:4px 0}</style>
+<a href="./">← App par wapas</a><h2>Question Bank Status</h2><p>✅ = taiyaar (bina loading) · ⏳ = baaki</p><div id="out">Load ho raha hai...</div>
+<script>
+const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+fetch("data/index.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  const out=document.getElementById("out");out.textContent=Object.keys(d).length?"":"Abhi kuch taiyaar nahi hai.";
+  for(const med of["English Medium","हिंदी मीडियम"]){const classes=Object.keys(d).sort((a,b)=>a-b);if(!classes.length)break;
+    const m=el("details");m.append(el("summary",med));
+    for(const c of classes){const subs=Object.entries(d[c]),all=subs.flatMap(x=>x[1]),n=all.filter(x=>x[1]).length;
+      const cd=el("details");cd.append(el("summary",`${n===all.length?"✅":"⏳"} Class ${c} (${n}/${all.length})`));
+      for(const[s,ch]of subs){const sd=el("details"),k=ch.filter(x=>x[1]).length;sd.append(el("summary",`${k===ch.length?"✅":"⏳"} ${s} (${k}/${ch.length})`));
+        const ul=el("ol");for(const[name,ok]of ch)ul.append(el("li",`${ok?"✅":"⏳"} ${name}`));sd.append(ul);cd.append(sd)}
+      m.append(cd)}
+    out.append(m)}
+}).catch(()=>document.getElementById("out").textContent="Status load nahi hua. Internet check karein.");
+</script></html>

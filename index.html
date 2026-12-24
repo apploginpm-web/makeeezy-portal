@@ -2677,7 +2677,10 @@ const why=e=>{const t=String(e?.message||e?.code||e);
    :/429|quota|exhausted/i.test(t)?"Aaj ka free AI quota khatam ho gaya. Baad me koshish karein."
    :/fetch|network|import/i.test(t)?"Internet check karein.":"Teacher ko ye message dikhayein.";
   return tip+"\n\nError: "+t.slice(0,220)};
+const banks={};
+const bank=(cls,sub)=>banks[cls+sub]||=fetch(`data/bank/c${cls}_${hash(sub)}.json`).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(!d)delete banks[cls+sub];return d});
 async function getChapters(cls,sub){
+  const b=await bank(cls,sub);if(b)return b.chapters.map(c=>c.name);
   const id=`c${cls}_${hash(sub)}`,key="mk_ch_"+id;
   try{const c=JSON.parse(localStorage.getItem(key));if(c?.length)return c}catch{}
   const ref=doc(db,"chapters",id);
@@ -2703,6 +2706,10 @@ const fixQ=q=>q&&{...q,a:Number(q.a),e:Array.isArray(q.e)&&q.e.length===5?q.e:q.
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(36)};
 /* ek hafte me sab bachchon ko ek hi set, taaki rank sahi rahe */
 async function getSet(cls,sub,ch){
+  const ready=(await bank(cls,sub))?.chapters.find(c=>c.name===ch)?.q;
+  if(ready?.length>=10)return[...ready].sort(()=>Math.random()-.5).slice(0,10).map(q=>{
+    const o=[0,1,2,3].sort(()=>Math.random()-.5),mix=v=>[String(v[0]),...o.map(i=>String(v[i+1]))];
+    return{h:mix(q.h),e:mix(q.e),a:o.indexOf(q.a),t:String(q.t||ch).slice(0,60)}});
   const ref=doc(db,"quizSets",`t${week()}_c${cls}_${hash(sub+"|"+ch)}`);
   try{const s=await getDoc(ref);if(s.exists())return s.data().q}catch(e){console.warn(e)}
   const r=await askAI(`Create exactly 12 multiple choice questions for an Indian student of Class ${cls}, subject ${sub}, NCERT chapter "${ch}". Match the class level and NCERT pattern, vary difficulty, make sure each has exactly one correct option. Week number ${week()}. Give every question in Hindi and in English (for language subjects keep the tested text in that language). "t" is the short topic name inside the chapter, in English. JSON only: {"q":[{"h":["question","option1","option2","option3","option4"],"e":["question","option1","option2","option3","option4"],"a":0,"t":"topic"}]} where "a" is the 0-based index of the correct option.`,j=>(j.q||[]).map(fixQ).filter(validQ).length>=25);
@@ -2891,6 +2898,7 @@ $("teacherChooser").querySelector(".chooser-grid").prepend(liveBtn);
 $("teacherChooser").querySelector(".chooser-grid").append(btn("📚 Quiz Chapters Preload","chooser-card",preload));
 function drawLive(){const on=!!data.site.live;liveBar.classList.toggle("hidden",!on);liveBtn.textContent=on?"🔴 Class Live: ON":"⚪ Class Live: OFF"}
 drawLive();
+$("teacherChooser").querySelector(".chooser-grid").append(btn("✅ Question Bank Status","chooser-card",()=>location.href="status.html"));
 for(const i of document.querySelectorAll('input[type="password"]')){
   const w=document.createElement("span");w.className="pw";i.before(w);
   w.append(i,btn("👁","",()=>{i.type=i.type==="password"?"text":"password"}));
