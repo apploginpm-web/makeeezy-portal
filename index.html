@@ -329,6 +329,9 @@
     .chips button { padding:10px 14px; border-radius:99px; border:1px solid #1e3a8a; background:#fff; color:#1e3a8a; font:inherit; cursor:pointer; }
     .chips button[aria-pressed="true"] { background:#1e3a8a; color:#fff; }
     .lock-card .brand-icon { width:92px; height:92px; }
+    .chooser-grid > :last-child:nth-child(odd){grid-column:1/-1}
+    .pw{position:relative;display:block}.pw input{padding-right:44px}.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;padding:4px 8px}
+    .livebar{background:#b91c1c;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;margin-bottom:12px}
   </style>
   <style>#changePinBtn{display:none!important}</style>
 </head>
@@ -1434,7 +1437,7 @@
       try {
         const { user } = await signInWithEmailAndPassword(auth, byId('teacherEmail').value.trim(), byId('teacherPass').value);
         if (!TEACHERS[user.uid]) { await signOut(auth); return show('Ye account teacher ka nahi hai.'); }
-        session = { role: 'teacher', user: TEACHERS[user.uid], expiry: Date.now() + 2 * 60 * 60 * 1000 };
+        session = { role: 'teacher', user: ({'mauryapriyanshu90@gmail.com':'Priyanshu Sir','satyamdhamma@gmail.com':'Satyam'})[String(user.email).toLowerCase()] || TEACHERS[user.uid], expiry: Date.now() + 2 * 60 * 60 * 1000 };
         teacherSection = null;
         byId('teacherPass').value = '';
         applySession();
@@ -2624,7 +2627,7 @@ import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,onSnapshot,collecti
 
 const db=getFirestore(getApp());
 const STORE=doc(db,"makeeezy","sharedState");
-const data={site:{},bank:{},quiz:{},inqSeen:{}};
+const data={site:{},bank:{},quiz:{},inqSeen:{},adm:{}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const save=(n,v)=>setDoc(STORE,{["addon_"+n]:v},{merge:true}).catch(e=>alert("Save nahi hua: "+e.message));
@@ -2669,25 +2672,38 @@ const why=e=>{const t=String(e?.message||e?.code||e);
    :/fetch|network|import/i.test(t)?"Internet check karein.":"Teacher ko ye message dikhayein.";
   return tip+"\n\nError: "+t.slice(0,220)};
 async function getChapters(cls,sub){
-  const key=`mk_ch_${week()}_${cls}_${sub}`;
+  const id=`c${cls}_${hash(sub)}`,key="mk_ch_"+id;
   try{const c=JSON.parse(localStorage.getItem(key));if(c?.length)return c}catch{}
+  const ref=doc(db,"chapters",id);
+  try{const s=await getDoc(ref);if(s.exists()){localStorage.setItem(key,JSON.stringify(s.data().list));return s.data().list}}catch(e){console.warn(e)}
   const r=await askAI(`List the chapter names, in order, of the latest NCERT textbook(s) for Class ${cls} ${sub} (India). Only real chapters, nothing extra. Reply as JSON: {"chapters":["..."]}`,j=>j.chapters?.length);
   const list=[...new Set((r.chapters||[]).map(x=>String(x).slice(0,90).trim()).filter(Boolean))].slice(0,60);
   if(!list.length)throw new Error("empty");
-  localStorage.setItem(key,JSON.stringify(list));return list;
+  localStorage.setItem(key,JSON.stringify(list));
+  setDoc(ref,{list}).catch(()=>{});
+  return list;
+}
+async function preload(){
+  const m=modal("<h3>📚 Chapters Preload</h3><p></p>"),p=m.q("p"),all=[];
+  for(let c=1;c<=12;c++)for(const s of SUB(c))all.push([c,s]);
+  let n=0;
+  for(const[c,s]of all){if(!m.isConnected)return;p.textContent=`${++n}/${all.length}: Class ${c} ${s}`;
+    try{const list=await getChapters(c,s);await setDoc(doc(db,"chapters",`c${c}_${hash(s)}`),{list})}
+    catch(e){p.textContent="Ruk gaya: "+why(e)+"\nBaad me dobara chalayein. Rules Publish hona zaroori hai.";return}}
+  p.textContent="✅ Sab chapters save ho gaye.";
 }
 const validQ=q=>q&&Array.isArray(q.h)&&q.h.length===5&&Array.isArray(q.e)&&q.e.length===5&&Number.isInteger(q.a)&&q.a>=0&&q.a<4;
 const fixQ=q=>q&&{...q,a:Number(q.a),e:Array.isArray(q.e)&&q.e.length===5?q.e:q.h};
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(36)};
 /* ek hafte me sab bachchon ko ek hi set, taaki rank sahi rahe */
 async function getSet(cls,sub,ch){
-  const ref=doc(db,"quizSets",`w${week()}_c${cls}_${hash(sub+"|"+ch)}`);
+  const ref=doc(db,"quizSets",`t${week()}_c${cls}_${hash(sub+"|"+ch)}`);
   try{const s=await getDoc(ref);if(s.exists())return s.data().q}catch(e){console.warn(e)}
-  const r=await askAI(`Create exactly 25 multiple choice questions for an Indian student of Class ${cls}, subject ${sub}, NCERT chapter "${ch}". Match the class level and NCERT pattern, vary difficulty, make sure each has exactly one correct option. Week number ${week()}. Give every question in Hindi and in English (for language subjects keep the tested text in that language). "t" is the short topic name inside the chapter, in English. JSON only: {"q":[{"h":["question","option1","option2","option3","option4"],"e":["question","option1","option2","option3","option4"],"a":0,"t":"topic"}]} where "a" is the 0-based index of the correct option.`,j=>(j.q||[]).map(fixQ).filter(validQ).length>=25);
-  const set=(r.q||[]).map(fixQ).filter(validQ).slice(0,25).map(q=>{
+  const r=await askAI(`Create exactly 12 multiple choice questions for an Indian student of Class ${cls}, subject ${sub}, NCERT chapter "${ch}". Match the class level and NCERT pattern, vary difficulty, make sure each has exactly one correct option. Week number ${week()}. Give every question in Hindi and in English (for language subjects keep the tested text in that language). "t" is the short topic name inside the chapter, in English. JSON only: {"q":[{"h":["question","option1","option2","option3","option4"],"e":["question","option1","option2","option3","option4"],"a":0,"t":"topic"}]} where "a" is the 0-based index of the correct option.`,j=>(j.q||[]).map(fixQ).filter(validQ).length>=25);
+  const set=(r.q||[]).map(fixQ).filter(validQ).slice(0,10).map(q=>{
     const order=[0,1,2,3].sort(()=>Math.random()-.5),mix=v=>[String(v[0]),...order.map(i=>String(v[i+1]))];
     return{h:mix(q.h),e:mix(q.e),a:order.indexOf(q.a),t:String(q.t||ch).slice(0,60)}});
-  if(set.length<25)throw new Error("short");
+  if(set.length<10)throw new Error("short");
   try{await setDoc(ref,{q:set,at:Date.now()})}
   catch(e){try{const s=await getDoc(ref);if(s.exists())return s.data().q}catch{}}
   return set;
@@ -2715,7 +2731,7 @@ function openQuiz(who){
       if(code!==code.toUpperCase())return alert("Student code CAPITAL letters me likhein, jaise MM1.");
       if(!name||!/^[6-9]\d{9}$/.test(phone))return alert("Naam aur sahi 10-digit number daalein");
       if(code&&!students.some(x=>String(x.code).toUpperCase()===code))return alert("Student code sahi nahi hai");
-      const cls=+qc.value,sub=qs.value,ch=qh.value;go.disabled=true;go.textContent="⏳ 25 sawal ban rahe hain...";
+      const cls=+qc.value,sub=qs.value,ch=qh.value;go.disabled=true;go.textContent="⏳ 10 sawal ban rahe hain...";
       try{const set=await getSet(cls,sub,ch);if(m.isConnected)run(set,{cls,sub,ch,name,phone,code})}
       catch(e){console.warn(e);go.disabled=false;go.textContent="▶ Quiz Start Karein";alert("Quiz load nahi ho paya.\n\n"+why(e))}
     });msg.append(go)};
@@ -2724,7 +2740,7 @@ function openQuiz(who){
     const finish=async()=>{
       const left=set.length-ans.filter(x=>x!==undefined).length;
       if(left&&!confirm(left+" sawal baaki hain. Fir bhi submit karein?"))return;
-      const score=set.filter((q,k)=>ans[k]===q.a).length,at=Date.now(),group=[cls,sub,ch,week()].join("_");
+      const score=set.filter((q,k)=>ans[k]===q.a).length,at=Date.now(),group=[cls,sub,ch,week(),10].join("_");
       let id=localStorage.getItem("mk_q_"+phone);if(!id){id=crypto.randomUUID();localStorage.setItem("mk_q_"+phone,id)}
       const pub={g:group,id,name,tail:phone.slice(-3),score,at};
       const stat={};set.forEach((q,k)=>{const x=stat[q.t]=stat[q.t]||{t:q.t,c:0,n:0};x.n++;if(ans[k]===q.a)x.c++});
@@ -2743,7 +2759,7 @@ function openQuiz(who){
     };
     repaint=()=>{
       const q=set[i],v=q[med.value];
-      area.innerHTML=`<p>Question ${i+1} / ${set.length}</p><div class="mxbar"><i style="width:${(i+1)*4}%"></i></div><p><b>${esc(v[0])}</b></p>`;
+      area.innerHTML=`<p>Question ${i+1} / ${set.length}</p><div class="mxbar"><i style="width:${(i+1)*100/set.length}%"></i></div><p><b>${esc(v[0])}</b></p>`;
       v.slice(1).forEach((o,k)=>area.append(btn(o,"opt"+(ans[i]===k?" on":""),()=>{ans[i]=k;repaint()})));
       const row=document.createElement("div");row.className="mxrow";
       if(i)row.append(btn("⬅ Pichla","btn-secondary",()=>{i--;repaint()}));
@@ -2862,6 +2878,17 @@ async function doubtHistory(){
     for(const d of list){const t=document.createElement("small");t.textContent=new Date(+d.at).toLocaleString("en-IN")+" · Class "+d.cls;out.append(t);bubble(out,"me",String(d.q),Date.now()-d.at<7*864e5?d.img:"");bubble(out,"ai",String(d.a))}};
 }
 
+const liveBtn=btn("","chooser-card",()=>{const on=!data.site.live;data.site={...data.site,live:on};drawLive();save("site",{live:on})});
+const liveBar=document.createElement("div");liveBar.className="livebar hidden";liveBar.textContent="🔴 Class chal rahi hai";
+$("parentView").prepend(liveBar);
+$("teacherChooser").querySelector(".chooser-grid").prepend(liveBtn);
+$("teacherChooser").querySelector(".chooser-grid").append(btn("📚 Quiz Chapters Preload","chooser-card",preload));
+function drawLive(){const on=!!data.site.live;liveBar.classList.toggle("hidden",!on);liveBtn.textContent=on?"🔴 Class Live: ON":"⚪ Class Live: OFF"}
+drawLive();
+for(const i of document.querySelectorAll('input[type="password"]')){
+  const w=document.createElement("span");w.className="pw";i.before(w);
+  w.append(i,btn("👁","",()=>{i.type=i.type==="password"?"text":"password"}));
+}
 const tab=btn("Daily Quiz","role-tab",()=>openQuiz());$("roleTabs").append(tab);
 
 /* ---------- ADMISSION PORTAL ---------- */
@@ -2908,10 +2935,20 @@ $("roleTabs").append(btn("Admission","role-tab",openAdmission));
 const inqQuery=()=>query(collection(db,"quizPhones"),where("group","==","admission"));
 const inqRows=list=>[...list].sort((a,b)=>b.at-a.at).map(d=>{const p=String(d.phone).replace(/\D/g,"");
   return `<div class="inq"><div class="inqh"><b>${esc(d.name)}</b><span>Class ${esc(d.cls)}</span></div><small>🗓 ${esc(new Date(+d.at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))}</small><div class="inqa"><a href="tel:${p}">📞 ${p}</a><a href="https://wa.me/91${p}" target="_blank" rel="noopener">WhatsApp</a></div></div>`}).join("");
-let inqList=[],inqStop=null,inqView=null,advList=[],advStop=null;
-const paintInq=()=>{if(inqView?.isConnected)inqView.innerHTML=inqList.length?`<small>Kul ${inqList.length} inquiry</small>`+inqRows(inqList):"<p>Abhi koi inquiry nahi aayi.</p>"};
+let inqTab=null,inqList=[],inqStop=null,inqView=null,advList=[],advStop=null;
+const paintInq=()=>{if(!inqView?.isConnected)return;
+  if(inqTab===null){const ap=inqList.filter(d=>data.adm[d.id]).length;inqView.innerHTML=`<p>Pending: <b>${inqList.length-ap}</b> · Approved: <b>${ap}</b></p>`;return}
+  const l=inqList.filter(d=>!!data.adm[d.id]===inqTab).sort((a,b)=>b.at-a.at);
+  inqView.innerHTML=l.length?"":"<p>Is list me abhi koi nahi hai.</p>";
+  for(const d of l){const box=document.createElement("div");box.innerHTML=inqRows([d]);
+    box.append(btn(inqTab?"↩ Pending me bhejein":"✅ Admission Approve","btn-primary btn-sm",()=>{data.adm={...data.adm,[d.id]:!inqTab};save("adm",{[d.id]:!inqTab});paintInq()}));
+    inqView.append(box)}
+};
 function inquiries(){
-  const m=modal(`<h3>📥 Admission Inquiries</h3><div id="il"></div>`);inqView=m.q("#il");paintInq();
+  const m=modal(`<h3>📥 Admission Inquiries</h3><div class="mxrow" id="tabs"></div><div id="il"></div>`);inqView=m.q("#il");
+  const tabs=m.q("#tabs");
+  for(const[ok,label]of[[false,"⏳ Pending"],[true,"✅ Approved"]])tabs.append(btn(label,"btn-secondary",()=>{inqTab=ok;paintInq()}));
+  inqTab=null;paintInq();
 }
 let inqSeenReady=false;
 const me=()=>$("userBadge").textContent.replace(/[^A-Za-z]/g,"");
@@ -2939,7 +2976,7 @@ function inqWatch(){
   if(on&&!advStop)advStop=onSnapshot(query(collection(db,"quizPhones"),where("group","==","advice")),s=>{advList=s.docs.map(d=>d.data());advAlert()},e=>console.warn("advice",e));
   else if(!on&&advStop){advStop();advStop=null;advList=[]}
   inqBtn.classList.toggle("hidden",!on);
-  if(on&&!inqStop)inqStop=onSnapshot(inqQuery(),s=>{inqList=s.docs.map(d=>d.data());paintInq();inqAlert()},e=>console.warn("inquiry",e));
+  if(on&&!inqStop)inqStop=onSnapshot(inqQuery(),s=>{inqList=s.docs.map(d=>({...d.data(),id:d.id}));paintInq();inqAlert()},e=>console.warn("inquiry",e));
   else if(!on&&inqStop){inqStop();inqStop=null;inqList=[];document.querySelector(".inqpop")?.remove()}
 }
 new MutationObserver(inqWatch).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
@@ -2990,7 +3027,7 @@ function manageButtons(){
   draw();
 }
 async function quizTools(){
-  const m=modal(`<h3>📊 Daily Quiz Manager</h3><select id="mc"><option value="">Kis class ki progress? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select><select id="ms" hidden></select><div id="mr"></div>`);
+  const m=modal(`<h3>📊 Daily Quiz Manager</h3><select id="mc"><option value="">Kis class ki progress? ▾</option>${regClasses().map(c=>`<option value="${c}">Class ${c}</option>`).join("")}</select><select id="ms" hidden></select><div id="mr"></div>`);
   const mc=m.q("#mc"),ms=m.q("#ms"),out=m.q("#mr");let tries=[],board=[];
   out.innerHTML="<p>Load ho raha hai...</p>";
   try{[tries,board]=await Promise.all(["quizPhones","quizBoard"].map(async n=>(await getDocs(collection(db,n))).docs.map(d=>d.data())));out.innerHTML="";tries=tries.filter(t=>!["admission","advice","usage"].includes(t.group))}
@@ -3268,9 +3305,16 @@ addEventListener("online",net);addEventListener("offline",net);net();
 let legacy=[],students=[];
 // login badalte hi extras dobara banayein (code ke hisaab se)
 for(const id of["userBadge","pStuClass"])new MutationObserver(()=>drawStudent()).observe($(id),{childList:true,characterData:true,subtree:true});
-onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];drawStudent();drawAll()},()=>{});
+const regClasses=()=>[...new Set(students.map(s=>parseInt(String(s.cls).replace(/\D/g,""),10)).filter(Boolean))].sort((a,b)=>a-b);
+function classSelects(){
+  const list=regClasses().map(c=>"Class "+c);
+  for(const id of["studentClass","markClass","monthlyClass","deleteStudentClass"]){const s=$(id);if(!s)continue;
+    const old=s.value;s.replaceChildren(...(list.length?list:[""]).map(c=>new Option(c||"Koi student register nahi",c)));
+    s.value=list.includes(old)?old:(list[0]||"");if(s.value!==old)s.dispatchEvent(new Event("change"))}
+}
+onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];classSelects();drawStudent();drawAll()},()=>{});
 drawStudent();
-onSnapshot(STORE,s=>{for(const n of Object.keys(data))data[n]=s.data()?.["addon_"+n]||{};drawStudent();inqSeenReady=true;inqAlert();advAlert()},e=>console.error("addon",e));
+onSnapshot(STORE,s=>{for(const n of Object.keys(data))data[n]=s.data()?.["addon_"+n]||{};drawLive();paintInq();drawStudent();inqSeenReady=true;inqAlert();advAlert()},e=>console.error("addon",e));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
 </script>
 </body>

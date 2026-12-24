@@ -22,7 +22,11 @@ service cloud.firestore {
     match /quizSets/{id} {
       allow read: if true;
       allow create: if request.resource.data.keys().hasOnly(['q','at'])
-                    && request.resource.data.q is list && request.resource.data.q.size() == 25;
+                    && request.resource.data.q is list && request.resource.data.q.size() in [10, 25];
+    }
+    match /chapters/{id} {
+      allow read: if true;
+      allow create, update: if isTeacher() && request.resource.data.keys().hasOnly(['list']);
     }
     match /doubts/{id} {
       allow read: if isTeacher();

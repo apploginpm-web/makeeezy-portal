@@ -9,7 +9,7 @@ import java.net.*;
 
 /** Har 15 minute me naye notice dekhta hai aur phone par notification dikhata hai. */
 public class NoticeJob extends JobService {
-  static final String URL_ = "https://firestore.googleapis.com/v1/projects/makeeezy-fee/databases/(default)/documents/makeeezy/sharedState?mask.fieldPaths=notices&key=AIzaSyAEeN4-zaRX96TduVGYz2-R9Zq5Z2fEVV8";
+  static final String URL_ = "https://firestore.googleapis.com/v1/projects/makeeezy-fee/databases/(default)/documents/makeeezy/sharedState?mask.fieldPaths=notices&mask.fieldPaths=addon_site.live&key=AIzaSyAEeN4-zaRX96TduVGYz2-R9Zq5Z2fEVV8";
   static final String CHANNEL = "notices";
 
   // NotificationChannel (Android 8+) reflection se, taaki purane SDK jar se bhi build ho.
@@ -43,6 +43,7 @@ public class NoticeJob extends JobService {
       for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
     } finally { h.disconnect(); }
     JSONObject fields = new JSONObject(out.toString("UTF-8")).optJSONObject("fields");
+    live(c, fields);
     JSONObject notices = fields == null ? null : fields.optJSONObject("notices");
     JSONObject array = notices == null ? null : notices.optJSONObject("arrayValue");
     JSONArray list = array == null ? null : array.optJSONArray("values");
@@ -68,6 +69,22 @@ public class NoticeJob extends JobService {
           .setContentIntent(open).setAutoCancel(true).build());
     }
     p.edit().putLong("last", newest).apply();
+  }
+
+  // Class live: silent, ongoing notification.
+  static void live(Context c, JSONObject fields) throws Exception {
+    NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+    JSONObject s = fields == null ? null : fields.optJSONObject("addon_site");
+    s = s == null ? null : s.optJSONObject("mapValue");
+    s = s == null ? null : s.optJSONObject("fields");
+    s = s == null ? null : s.optJSONObject("live");
+    if (s == null || !s.optBoolean("booleanValue")) { nm.cancel(7); return; }
+    Class<?> k = Class.forName("android.app.NotificationChannel");
+    Object ch = k.getConstructor(String.class, CharSequence.class, int.class).newInstance("live", "Class Live", 2);
+    NotificationManager.class.getMethod("createNotificationChannel", k).invoke(nm, ch);
+    Notification.Builder b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, "live");
+    nm.notify(7, b.setSmallIcon(R.drawable.ic_stat).setContentTitle("Class chal rahi hai").setOngoing(true).setOnlyAlertOnce(true)
+        .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0x04000000)).build());
   }
 
   static Notification.Builder builder(Context c) throws Exception {
