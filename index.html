@@ -1618,6 +1618,35 @@
     const parentPopupTitle = document.getElementById('parentPopupTitle');
     const parentPopupBody = document.getElementById('parentPopupBody');
 
+    // FEES: har mahine 1 tarikh se Unpaid; 1-5 reminder, 6 tarikh se lock
+    function feeMonth() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+    function feeReset(list) {
+      list.forEach(f => { if (f.status === 'Paid' && (f.paidMonth || '2026-12') !== feeMonth()) { f.status = 'Unpaid'; delete f.paidByPartner; delete f.approvedBy; } });
+      return list;
+    }
+    function feeLocked(stu) { return !!stu && stu.status !== 'Paid' && new Date().getDate() >= 6; }
+    function feeText(stu) {
+      const amt = fmt(stu.amount || STANDARD_FEE);
+      return new Date().getDate() <= 3
+        ? `${stu.name} ki is mahine ki fee ${amt} jama karne ka samay aa gaya hai. Kripya 3 tarikh tak jama karein.`
+        : `Chetavani: ${stu.name} ki fee ${amt} abhi jama nahi hui. 5 tarikh tak jama karein, warna app ki online sevayein band ho jayengi.`;
+    }
+    function feeRemind(stu) {
+      if (!stu || stu.status === 'Paid' || new Date().getDate() > 5) return;
+      const key = 'mk_feerem_' + stu.code, today = new Date().toDateString();
+      if (localStorage.getItem(key) === today) return;
+      localStorage.setItem(key, today);
+      const late = new Date().getDate() > 3, title = late ? '⚠️ Fee Chetavani' : '💰 Fee Reminder', body = feeText(stu);
+      parentPopupQueue.push({ title, cls: late ? 'red' : 'blue', boxCls: late ? 'bad' : '', html: esc(body) });
+      if (!parentPopupModal.classList.contains('open')) showNextParentPopup();
+      if ('Notification' in window && 'serviceWorker' in navigator) {
+        const show = p => { if (p === 'granted') navigator.serviceWorker.ready.then(r => r.showNotification(title, { body, tag: 'fee', icon: 'assets/icon-192.png' })).catch(() => {}); };
+        if (Notification.permission === 'default') Notification.requestPermission().then(show); else show(Notification.permission);
+      }
+    }
+    const openedOn = new Date().toDateString();
+    setInterval(() => { if (new Date().toDateString() !== openedOn && navigator.onLine) location.reload(); }, 60000);
+
     function showNextParentPopup() {
       if (!parentPopupQueue.length) { parentPopupModal.classList.remove('open'); return; }
       const item = parentPopupQueue.shift();
@@ -1695,18 +1724,6 @@
       }
 
       checkSaturdayWeeklyNotification();
-
-      if (dayOfMonth === 4 || (dayOfMonth >= 4 && stu.status !== 'Paid')) {
-        const isUnpaid = stu.status !== 'Paid';
-        parentPopupQueue.push({
-          title: 'Monthly Fee Reminder (4th)',
-          cls: isUnpaid ? 'red' : 'green',
-          boxCls: isUnpaid ? 'bad' : 'ok',
-          html: isUnpaid
-            ? `Aaj mahine ki <strong>${dayOfMonth} tarikh</strong> hai. <strong>${esc(stu.name)}</strong> (${esc(stu.cls)}) ki monthly fee <strong>${fmt(stu.amount || STANDARD_FEE)}</strong> abhi <strong>Pending / Unpaid</strong> hai. Kripya jaldi payment karein.`
-            : `Thank you! <strong>${esc(stu.name)}</strong> ki monthly fee (${fmt(stu.amount || STANDARD_FEE)}) <strong>Paid</strong> hai.`
-        });
-      }
 
       if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission();
@@ -1806,12 +1823,13 @@
         parentView.classList.remove('hidden');
         const stu = renderParent();
         feeGate(stu);
-        if (stu && stu.status !== 'Paid') return;
+        if (feeLocked(stu)) return;
         if (justLoggedIn && stu) triggerParentPopups(stu);
         else {
           if (notices.length) checkUnseenNotice(notices[0]);
           checkSaturdayWeeklyNotification();
         }
+        feeRemind(stu);
       }
     }
 
@@ -1871,6 +1889,7 @@
 
     window.markPaid = async (i) => {
       fees[i].status = 'Paid';
+        fees[i].paidMonth = feeMonth();
       fees[i].paidByPartner = session.user;
       fees[i].paidAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
       renderTeacherFees(); await pushState();
@@ -1894,6 +1913,7 @@
       } else {
         fees[first.idx].amount = amt;
         fees[first.idx].status = 'Paid';
+        fees[first.idx].paidMonth = feeMonth();
         fees[first.idx].paidByPartner = session.user;
         fees[first.idx].paidAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
       }
@@ -1919,6 +1939,7 @@
       if (ex !== -1) {
         fees[ex].amount = it.amount;
         fees[ex].status = 'Paid';
+        fees[ex].paidMonth = feeMonth();
         fees[ex].approvedBy = session.user;
         fees[ex].paidAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
       }
@@ -2320,8 +2341,8 @@
       feeStatusEl.className = 'kpi-value ' + (stu.status === 'Paid' ? 'green' : 'red');
 
       const banner = document.getElementById('parentFeeBanner');
-      if (new Date().getDate() >= 4 && stu.status !== 'Paid') {
-        banner.textContent = `Fee Reminder: ${stu.name} ki monthly fee (${fmt(stu.amount || STANDARD_FEE)}) pending hai. Kripya payment karein.`;
+      if (stu.status !== 'Paid') {
+        banner.textContent = feeText(stu);
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
@@ -2484,7 +2505,7 @@
     onSnapshot(doc(db, 'makeeezy', 'paymentConfig'), snap => { qrImage = String((snap.data() || {}).qrImage || '').trim(); showQr(); }, () => { qrImage = ''; showQr(); });
     document.getElementById('payLogout').addEventListener('click', () => document.getElementById('logoutBtn').click());
     function feeGate(stu) {
-      const locked = !!stu && stu.status !== 'Paid';
+      const locked = feeLocked(stu);
       document.querySelector('.titlebar').inert = locked;
       document.getElementById('payModal').classList.toggle('open', locked);
       if (!stu) return;
@@ -2508,7 +2529,7 @@
       if (snap.exists()) {
         const d = clean(snap.data());
         teacherPins = d.teacherPinsV3 || {};
-        fees = Array.isArray(d.fees) ? d.fees : [];
+        fees = feeReset(Array.isArray(d.fees) ? d.fees : []);
         pendingFees = Array.isArray(d.pendingFees) ? d.pendingFees : [];
         pendingExpDeletes = Array.isArray(d.pendingExpDeletes) ? d.pendingExpDeletes : [];
         pendingExpAdds = Array.isArray(d.pendingExpAdds) ? d.pendingExpAdds : [];
@@ -2702,6 +2723,7 @@ li{border-radius:12px}
 .ptip{border-radius:18px;padding:14px 16px;margin-bottom:14px;background:#e7f7f1;border:1px solid #bfe8da}.ptip small{font-weight:800;color:#067a57}.ptip p{margin:6px 0 0;font-size:14px;line-height:1.55}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .att{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e6eaf8}.att input{width:22px;height:22px}.chrow{display:flex;justify-content:space-between;gap:10px}.chrow b{color:#0e9a6e;white-space:nowrap}.chrow b.weak{color:#c62c30}
+body:has(#payModal.open) .bnav{display:none!important}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -3500,7 +3522,7 @@ for(const id of["userBadge","pStuClass"])new MutationObserver(drawDaily).observe
 drawDaily();
 /* Teacher ke liye ek nazar me hisaab */
 const tsum=document.createElement("div");tsum.className="dstats tsum";$("teacherChooser").before(tsum);
-function drawSum(){const paid=students.filter(s=>s.status==="Paid").length;
+function drawSum(){const n=new Date(),ym=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),paid=students.filter(s=>s.status==="Paid"&&(s.paidMonth||"2026-12")===ym).length;
   tsum.innerHTML=[["Students",students.length],["Fee Paid",paid],["Baaki",students.length-paid]].map(([t,v])=>`<div><b>${v}</b><small>${t}</small></div>`).join("");
   tsum.classList.toggle("hidden",$("teacherChooser").classList.contains("hidden")||$("teacherView").classList.contains("hidden"))}
 for(const el of[$("teacherChooser"),$("teacherView")])new MutationObserver(drawSum).observe(el,{attributes:true,attributeFilter:["class"]});

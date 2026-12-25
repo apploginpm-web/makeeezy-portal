@@ -33,7 +33,27 @@ public class NoticeJob extends JobService {
     return false;
   }
 
+  // Har mahine 1-5 tarikh: din me ek baar fee reminder (9 baje ke baad).
+  static void fee(Context c) throws Exception {
+    java.util.Calendar n = java.util.Calendar.getInstance();
+    int day = n.get(java.util.Calendar.DAY_OF_MONTH);
+    if (day > 5 || n.get(java.util.Calendar.HOUR_OF_DAY) < 9) return;
+    String today = n.get(java.util.Calendar.YEAR) + "-" + n.get(java.util.Calendar.MONTH) + "-" + day;
+    SharedPreferences p = c.getSharedPreferences("n", MODE_PRIVATE);
+    if (today.equals(p.getString("fee", ""))) return;
+    String title = day <= 3 ? "Fee Reminder" : "Fee Chetavani";
+    String body = day <= 3 ? "Is mahine ki fee 3 tarikh tak jama karein. Jama kar di ho to dhyan na dein."
+        : "Fee 5 tarikh tak jama karein, warna app ki online sevayein band ho jayengi. Jama kar di ho to dhyan na dein.";
+    PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0x04000000);
+    ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(8, builder(c)
+        .setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(body)
+        .setStyle(new Notification.BigTextStyle().bigText(body))
+        .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(open).setAutoCancel(true).build());
+    p.edit().putString("fee", today).apply();
+  }
+
   static synchronized void check(Context c) throws Exception {
+    fee(c);
     HttpURLConnection h = (HttpURLConnection) new URL(URL_).openConnection();
     h.setConnectTimeout(15000);
     h.setReadTimeout(15000);
