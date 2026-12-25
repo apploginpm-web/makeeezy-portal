@@ -2658,7 +2658,7 @@ button{transition:transform .12s,box-shadow .2s,filter .2s}button:active:not(:di
 .sw i{position:absolute;inset:0;border-radius:99px;background:#cbd5e1;transition:.2s}.sw i:after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}
 .sw input:checked+i{background:#0e9a6e}.sw input:checked+i:after{left:27px}.inq .u{width:100%;box-sizing:border-box}
 #teacherChooser .chooser-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px}
-#teacherChooser .chooser-grid>*{min-width:0;padding:16px 8px}#teacherChooser .chooser-grid>:first-child,#teacherChooser .chooser-grid>:last-child:nth-child(even){grid-column:1/-1}
+#teacherChooser .chooser-grid>*{min-width:0;padding:16px 8px}#teacherChooser .chooser-grid>:last-child:nth-child(odd){grid-column:1/-1}
 #teacherChooser .chooser-title{font-size:13.500px}#teacherChooser .chooser-desc{font-size:11px}
 .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .chooser-icon{width:48px;height:48px;margin:0 auto 8px;border-radius:14px;display:grid;place-items:center;background:#eef3ff;color:#2962e8}.chooser-icon .ic{width:26px;height:26px}
@@ -2671,6 +2671,14 @@ button{transition:transform .12s,box-shadow .2s,filter .2s}button:active:not(:di
 body.hasnav{padding-bottom:84px!important}
 .moregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mx .moregrid button{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:12px 4px;border:1px solid #e0e7ff;border-radius:14px;background:#fff;color:#1e3a8a;font-size:11.500px;font-weight:700}
 .moregrid .ic{width:24px;height:24px}
+.chips{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.chips>:last-child:nth-child(odd){grid-column:1/-1}
+.chips>button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;margin:0!important;padding:16px 8px!important;border:1px solid #e0e7ff!important;border-radius:18px!important;background:#fff!important;color:#1e3a8a!important;font-weight:800;font-size:13px;box-shadow:0 6px 16px rgba(17,26,48,.07)}
+.chips>button i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#eef3ff;color:#2962e8}.chips .ic{width:25px;height:25px}
+.chips>button:nth-child(4n+2) i{background:#e7f7f1;color:#0e9a6e}.chips>button:nth-child(4n+3) i{background:#fdecec;color:#c62c30}.chips>button:nth-child(4n) i{background:#e6f8fb;color:#0891b2}
+.hello{margin-bottom:14px;padding:18px 20px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#2962e8,#111a30);box-shadow:0 12px 28px rgba(30,58,138,.25)}
+.hello:empty{display:none}.hello small,.hello span{display:block;opacity:.85;font-size:12.5px}.hello b{display:block;font-size:22px;margin:3px 0}
+.panel h2{letter-spacing:-.01em}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -3304,6 +3312,31 @@ document.body.append(nav);
 const showNav=()=>{const off=$("teacherView").classList.contains("hidden")||!!document.querySelector(".app-shell.locked, #appShell.locked");nav.classList.toggle("hidden",off);document.body.classList.toggle("hasnav",!off);if(off)[...nav.children].forEach((x,i)=>x.classList.toggle("on",!i))};
 const navWatch=new MutationObserver(showNav);for(const el of[$("teacherView"),$("userBadge").closest(".locked,.app-shell,#appShell")])if(el)navWatch.observe(el,{attributes:true,attributeFilter:["class"]});showNav();
 $("changeSectionBtn").addEventListener("click",()=>[...nav.children].forEach((x,i)=>x.classList.toggle("on",!i)));
+
+/* ---------- STUDENT PORTAL: tiles, greeting, neeche bar ---------- */
+function tiles(){
+  for(const b of document.querySelectorAll(".chips>button:not([data-t])")){const t=plain(b.textContent);b.dataset.t=1;b.innerHTML=`<i>${svg(iconFor(t))}</i><span>${esc(t)}</span>`}
+}
+new MutationObserver(tiles).observe($("appShell"),{childList:true,subtree:true});tiles();
+const hello=document.createElement("div");hello.className="hello";$("parentView").prepend(hello);
+const sNav=document.createElement("nav");sNav.className="bnav hidden";
+const sTab=(label,icon,fn)=>{const b=btn("","",fn);b.innerHTML=svg(icon)+`<span>${label}</span>`;sNav.append(b);return b};
+const openExtra=k=>{const st=currentStudent(),x=extras().find(x=>x.key===k);if(st&&x&&allowed(k,st))x.open(st);else alert("Ye suvidha abhi aapke liye uplabdh nahi hai.")};
+sTab("Home","home",()=>scrollTo({top:0,behavior:"smooth"})).classList.add("on");
+sTab("Doubt","chat",()=>openExtra("doubt"));
+sTab("Quiz","quiz",()=>openExtra("quiz"));
+sTab("Progress","marks",()=>$("pSubjectList").closest(".panel").scrollIntoView({behavior:"smooth"}));
+document.body.append(sNav);
+function showSNav(){
+  const st=!$("parentView").classList.contains("hidden")&&!$("appShell").classList.contains("locked")&&currentStudent();
+  sNav.classList.toggle("hidden",!st);
+  if($("teacherView").classList.contains("hidden")||$("appShell").classList.contains("locked"))document.body.classList.toggle("hasnav",!!st);
+  if(st){const hr=new Date().getHours(),text=`<small>${hr<12?"Good Morning":hr<17?"Good Afternoon":"Good Evening"} 👋</small><b>${esc(st.name)}</b><span>${esc(st.cls)} · Aaj thoda aur behtar!</span>`;if(hello.innerHTML!==text)hello.innerHTML=text}
+}
+const sWatch=new MutationObserver(showSNav);
+for(const el of[$("parentView"),$("appShell")])sWatch.observe(el,{attributes:true,attributeFilter:["class"]});
+for(const id of["userBadge","pStuClass"])sWatch.observe($(id),{childList:true,characterData:true,subtree:true});
+showSNav();
 
 /* ---------- LOGIN TABS: odd ho to aakhri wala poori chaudai ---------- */
 function fitTabs(){
