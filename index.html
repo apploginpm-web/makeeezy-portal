@@ -2679,6 +2679,28 @@ body.hasnav{padding-bottom:84px!important}
 .hello{margin-bottom:14px;padding:18px 20px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#2962e8,#111a30);box-shadow:0 12px 28px rgba(30,58,138,.25)}
 .hello:empty{display:none}.hello small,.hello span{display:block;opacity:.85;font-size:12.5px}.hello b{display:block;font-size:22px;margin:3px 0}
 .panel h2{letter-spacing:-.01em}
+/* ===== DESIGN SYSTEM ===== */
+body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.panel,.kpi-card,.split-card{border:1px solid #e6eaf8!important;border-radius:20px!important;box-shadow:0 8px 24px rgba(17,26,48,.06)!important}
+input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:14px!important;min-height:46px;font-size:16px!important;border:1.5px solid #dbe3fb!important;background-color:#fff}
+input:focus,select:focus,textarea:focus{border-color:#2962e8!important;box-shadow:0 0 0 4px rgba(41,98,232,.14)!important;outline:0}
+.btn-primary,.btn-gold,.btn-secondary{border-radius:14px!important;min-height:44px;font-weight:700}
+.table-wrap{border-radius:14px;overflow:auto}th{text-transform:uppercase;font-size:11px;letter-spacing:.04em}
+li{border-radius:12px}
+.modal-backdrop .modal,.modal-backdrop>div{border-radius:24px!important}
+.lock-card{border-radius:28px!important;box-shadow:0 24px 60px rgba(30,58,138,.18)!important}
+.peek{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}.peek span{font-size:11.500px;font-weight:700;padding:5px 10px;border-radius:99px;background:#eef3ff;color:#1e3a8a}
+@media(max-width:600px){.mx{place-items:end center;padding:0}.mx>div{max-width:none;border-radius:26px 26px 0 0;max-height:92dvh;animation:sheet .28s cubic-bezier(.2,.8,.2,1)}.mx.ds>div{max-height:100dvh;border-radius:0}.mx.alertpop,.mx.inqpop{place-items:center;padding:16px}.mx.alertpop>div,.mx.inqpop>div{border-radius:24px}}
+@keyframes sheet{from{transform:translateY(40px);opacity:.4}}
+.dstats{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:20px;padding:14px 16px;margin-bottom:12px;box-shadow:0 8px 24px rgba(17,26,48,.07)}
+.dstats b{display:block;font-size:18px;color:#111a30}.dstats small{color:#64748b;font-size:11.500px}
+.tsum>div{flex:1;text-align:center}.tsum>div+div{border-left:1px solid #e6eaf8}.tsum.hidden{display:none}
+.ring{width:62px;height:62px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#fff 56%,transparent 57%),conic-gradient(#0e9a6e calc(var(--p)*1%),#e6eaf8 0)}.ring b{font-size:14px}
+.goals{display:grid;gap:8px;margin-bottom:12px}.goals button{display:flex;align-items:center;gap:10px;text-align:left;padding:13px 14px;border:1px solid #e6eaf8;border-radius:16px;background:#fff;font-weight:700;color:#111a30;cursor:pointer}
+.goals i{width:22px;height:22px;border-radius:50%;border:2px solid #a9bdf0;display:grid;place-items:center;font-style:normal;font-size:13px}.goals .ok i{background:#0e9a6e;border-color:#0e9a6e;color:#fff}.goals .ok{color:#64748b}
+.raaz{cursor:pointer;border-radius:20px;padding:16px 18px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#4f46e5,#2962e8 55%,#0bb4d3)}.raaz small{opacity:.85}.raaz b{display:block;margin:6px 0;font-size:16px}.raaz p{margin:0;font-size:13.500px}
+.ptip{border-radius:18px;padding:14px 16px;margin-bottom:14px;background:#e7f7f1;border:1px solid #bfe8da}.ptip small{font-weight:800;color:#067a57}.ptip p{margin:6px 0 0;font-size:14px;line-height:1.55}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -3450,6 +3472,40 @@ onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections|
 drawStudent();
 onSnapshot(STORE,s=>{for(const n of Object.keys(data))data[n]=s.data()?.["addon_"+n]||{};drawLive();paintInq();drawStudent();inqSeenReady=true;inqAlert();advAlert()},e=>console.error("addon",e));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+/* ---------- ROZ KUCH NAYA: streak, mission, raaz, parent tip ---------- */
+const RAAZ=[["Shahad saalon tak kharab kyun nahi hota?","Usme paani bahut kam aur acidity zyada hoti hai, isliye keetanu badh nahi paate."],["Aasmaan neela kyun dikhta hai?","Dhoop ki neeli roshni hawa me sabse zyada bikharti hai."],["0 ki khoj me Bharat ka kya yogdaan hai?","Brahmagupta ne 628 me zero ke saath ganit ke niyam likhe."],["Octopus ke kitne dil hote hain?","Teen! Do gills ke liye aur ek poore shareer ke liye."],["1 se 100 tak ka jod 10 second me kaise?","50 jodiyan, har ek 101. Jawab 5050."],["Barf paani par kyun tairti hai?","Jamne par paani phailta hai, isliye barf halki (kam ghani) hoti hai."],["Sooraj ki roshni hum tak kitni der me aati hai?","Lagbhag 8 minute 20 second."],["Ped raat me bhi saans lete hain?","Haan. Respiration din-raat chalta hai, photosynthesis sirf roshni me."],["Sabse chhoti prime sankhya kaunsi?","2, aur yahi akeli even prime hai."],["Prayagraj me kin nadiyon ka sangam hai?","Ganga, Yamuna aur (maanyata ke anusaar) Saraswati."],["Chaand par pairon ke nishaan kyun nahi mitte?","Wahan hawa aur baarish nahi hai."],["'Alphabet' shabd kahan se aaya?","Greek ke pehle do akshar: alpha aur beta."]];
+const PARENT=["“Aaj kaunsi ek cheez samajh aayi jo kal nahi aati thi?” poochhiye aur poora suniye.","Bachche se aaj ka ek topic aapko sikhane ko kahiye. Sikhane se yaad pakki hoti hai.","Padhai ka ek tay samay aur shaant jagah banaiye. Aadat, daant se zyada kaam karti hai.","Number se pehle mehnat ki tareef kijiye: “Tumne koshish nahi chhodi.”","Doosre bachche se tulna ki jagah pichhle hafte wale bachche se tulna kijiye.","10 minute saath baithkar kuch bhi padhiye, akhbaar bhi chalega.","Poochhiye: “Kis sawal par atke? Chalo Doubt Solver par saath poochhte hain.”"];
+const dayNo=()=>Math.floor((Date.now()+198e5)/864e5);
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const daily=document.createElement("div");daily.className="daily";
+function drawDaily(){
+  const st=currentStudent();if(!st){daily.innerHTML="";return}
+  const key="mk_day_"+st.code,s=load(key),d=dayNo();
+  if(s.day!==d){s.streak=s.day===d-1?(s.streak||0)+1:1;s.day=d;s.done={};keep(key,s)}
+  const extra=$("parentView").querySelector(".chips")?.closest(".panel");
+  if(daily.previousElementSibling!==hello)hello.after(daily);
+  const goals=[["raaz","Aaj ka Raaz kholein"],["quiz","Daily Quiz dekhein"],["doubt","Ek doubt poochhein"]],n=goals.filter(g=>s.done[g[0]]).length,[q,a]=RAAZ[d%RAAZ.length];
+  daily.innerHTML=`<div class="dstats"><div><b>🔥 ${s.streak}</b><small>din ki streak</small></div><div class="ring" style="--p:${n/3*100}"><b>${n}/3</b></div><div><b>${n===3?"Shabash!":"Aaj ka goal"}</b><small>${n===3?"Kal naya raaz milega":(3-n)+" kadam baaki"}</small></div></div>
+    <div class="goals">${goals.map(([g,t])=>`<button type="button" data-g="${g}" class="${s.done[g]?"ok":""}"><i>${s.done[g]?"✓":""}</i>${t}</button>`).join("")}</div>
+    <div class="raaz ${s.done.raaz?"open":""}"><small>🔐 Aaj ka Raaz</small><b>${q}</b><p>${s.done.raaz?a:"Pehle andaza lagaiye, phir kholiye 👆"}</p></div>
+    <div class="ptip"><small>👨‍👩‍👧 Parents ke liye: aaj ke 10 minute</small><p>${PARENT[d%PARENT.length]}</p></div>`;
+  const mark=g=>{s.done[g]=1;keep(key,s);drawDaily()};
+  daily.querySelector(".raaz").onclick=()=>mark("raaz");
+  for(const b of daily.querySelectorAll("[data-g]"))b.onclick=()=>{const g=b.dataset.g;if(g!=="raaz")openExtra(g);mark(g)};
+}
+for(const id of["userBadge","pStuClass"])new MutationObserver(drawDaily).observe($(id),{childList:true,characterData:true,subtree:true});
+drawDaily();
+/* Teacher ke liye ek nazar me hisaab */
+const tsum=document.createElement("div");tsum.className="dstats tsum";$("teacherChooser").before(tsum);
+function drawSum(){const paid=students.filter(s=>s.status==="Paid").length;
+  tsum.innerHTML=[["Students",students.length],["Fee Paid",paid],["Baaki",students.length-paid]].map(([t,v])=>`<div><b>${v}</b><small>${t}</small></div>`).join("");
+  tsum.classList.toggle("hidden",$("teacherChooser").classList.contains("hidden")||$("teacherView").classList.contains("hidden"))}
+for(const el of[$("teacherChooser"),$("teacherView")])new MutationObserver(drawSum).observe(el,{attributes:true,attributeFilter:["class"]});
+onSnapshot(STORE,()=>setTimeout(drawSum),()=>{});
+/* Login page: andar kya hai, uski jhalak */
+$("roleTabs").insertAdjacentHTML("beforebegin",'<div class="peek"><span>🤖 24/7 Doubt</span><span>🔐 Roz ek Raaz</span><span>🔥 Streak</span><span>📊 Parent Report</span></div>');
+
 </script>
 </body>
 </html>
