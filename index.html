@@ -334,8 +334,22 @@
     .livebar{background:#b91c1c;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;margin-bottom:12px}
   </style>
   <style>#changePinBtn{display:none!important}</style>
+<style>
+#splash{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(160deg,#fff,#eef3ff 60%,#eefbf6);color:#111a30;font-family:system-ui,sans-serif;transition:opacity .45s}
+#splash.out{opacity:0;pointer-events:none}
+.sp-logo{width:150px;height:150px;border-radius:34px;background:#fff;box-shadow:0 18px 44px rgba(30,58,138,.22);display:grid;place-items:center;animation:spin-in .9s cubic-bezier(.2,.9,.3,1.3) both,spf 2.4s 1s ease-in-out infinite}
+.sp-logo img{width:88%;height:88%}
+#splash h1{margin:26px 0 8px;font-size:27px;line-height:1.25;animation:spu .7s .35s both}
+#splash p{margin:0;font-weight:700;color:#1e4dad;animation:spu .7s .6s both}
+.sp-bar{width:180px;height:5px;border-radius:9px;background:#e0e7ff;margin-top:26px;overflow:hidden}
+.sp-bar i{display:block;height:100%;width:45%;background:linear-gradient(90deg,#2962e8,#0e9a6e,#c62c30,#0bb4d3);animation:spb 1.1s ease-in-out infinite}
+@keyframes spin-in{from{opacity:0;transform:scale(.4) rotate(-25deg)}}@keyframes spf{50%{transform:translateY(-8px)}}
+@keyframes spu{from{opacity:0;transform:translateY(16px)}}@keyframes spb{from{transform:translateX(-100%)}to{transform:translateX(230%)}}
+</style>
 </head>
 <body>
+<div id="splash" role="status"><div class="sp-logo"><img src="assets/icon-512.png?v=2" alt="Makeeezy Academy"></div><h1>Welcome to<br>Makeeezy Academy</h1><p>The Best Coaching Institute in Prayagraj</p><div class="sp-bar"><i></i></div></div>
+<script>setTimeout(function(){var s=document.getElementById("splash");if(s)s.remove()},12000)</script>
   <div class="blob blob-1"></div>
   <div class="blob blob-2"></div>
 
@@ -1700,6 +1714,17 @@
       showNextParentPopup();
     }
 
+    // Splash: data aur saved login tayyar hone tak; isliye login page jhalakta nahi
+    const splashAt = Date.now();
+    const splashTimer = setInterval(() => {
+      const t = Date.now() - splashAt;
+      if ((cloudReady && t > 1800) || t > 10000) {
+        clearInterval(splashTimer);
+        const s = document.getElementById('splash');
+        if (s) { s.classList.add('out'); setTimeout(() => s.remove(), 500); }
+      }
+    }, 100);
+
     setInterval(checkSaturdayWeeklyNotification, 60000);
 
     // ===== SECURITY: Session expiry auto-check =====
@@ -2624,6 +2649,14 @@ details.inq summary{cursor:pointer}details.inq summary span{float:right;font-wei
 .mx.vfull .vbox{position:fixed;inset:0;aspect-ratio:auto;z-index:2}
 .mx.vfull .vexit{display:block;position:absolute;top:8px;right:8px;margin:0;border:0;border-radius:99px;padding:8px 14px;background:rgba(0,0,0,.7);color:#fff;z-index:3}
 @media(orientation:portrait){.mx.vfull .vbox{inset:auto;top:50%;left:50%;width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}}
+button{transition:transform .12s,box-shadow .2s,filter .2s}button:active:not(:disabled){transform:scale(.97)}
+:focus-visible{outline:3px solid #0bb4d3;outline-offset:2px}
+.header-actions .btn-pill,.header-actions .btn-logout,.user-chip{min-height:38px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:600px){.header-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}.header-actions>.hidden{display:none!important}}
+.chooser-card{border-radius:18px;box-shadow:0 6px 18px rgba(17,26,48,.08)}
+.sw{position:relative;display:inline-block;width:52px;height:28px;flex:none}.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;z-index:1;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#cbd5e1;transition:.2s}.sw i:after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:#0e9a6e}.sw input:checked+i:after{left:27px}.inq .u{width:100%;box-sizing:border-box}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -2725,7 +2758,7 @@ function openQuiz(who){
   const me0=who&&who.code?who:{};
   const m=modal(`<h3>📝 Daily Quiz</h3>
    <label class="field-label">Medium<select id="qMed"><option value="h">हिंदी मीडियम</option><option value="e">English Medium</option></select></label><div id="qArea">
-   <select id="qc"><option value="">आप किस क्लास में हैं? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select>
+   <select id="qc"><option value="">आप किस क्लास में हैं? ▾</option>${classList().map(c=>`<option value="${c}">Class ${c}</option>`).join("")}</select>
    <select id="qs" hidden></select><select id="qh" hidden></select><div id="qm"></div></div>`);
   const area=m.q("#qArea"),med=m.q("#qMed"),qc=m.q("#qc"),qs=m.q("#qs"),qh=m.q("#qh"),msg=m.q("#qm");
   let repaint=()=>{};med.onchange=()=>repaint();
@@ -2811,12 +2844,13 @@ async function chatAI(cls,history,onText){
   }
   throw err;
 }
+function classList(){const l=[...new Set(students.map(s=>parseInt(String(s.cls).replace(/\D/g,""),10)).filter(Boolean))].sort((a,b)=>a-b);return l.length?l:Array.from({length:12},(_,i)=>i+1)}
 function openDoubt(st){
   if(!st)return alert("Dobara login karein.");
   const own=parseInt(String(st.cls).replace(/\D/g,""),10);
   const ico=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const m=modal(`<header class="dsh"><div class="dsav">M</div><div class="dst"><b>Makeeezy Doubt Solver</b><small><i></i>Online · 24/7</small></div>
-     <select id="dc" aria-label="Class"><option value="">Class ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${own===i+1?"selected":""}>Class ${i+1}</option>`).join("")}</select></header>
+     <select id="dc" aria-label="Class"><option value="">Class ▾</option>${classList().map(c=>`<option value="${c}" ${own===c?"selected":""}>Class ${c}</option>`).join("")}</select></header>
    <div id="chat"><div class="dsw"><div class="dsav big">M</div><h4>Namaste! Aaj kya samajhna hai?</h4><p>Likhein, bolein ya sawal ki photo bhejein.</p>
      <div class="dsc"><button type="button">Photosynthesis kya hai?</button><button type="button">Fraction kaise jodte hain?</button><button type="button">Newton ke niyam samjhaiye</button></div></div></div>
    <footer class="dsf"><div id="pre"></div><div class="dsbar">
@@ -2881,10 +2915,12 @@ function openDoubt(st){
   m.onclose=()=>{closed=true;rec?.stop()};
 }
 async function doubtHistory(){
-  const m=modal(`<h3>🧠 AI Doubt History</h3><select id="hc"><option value="">Kaunsi class? ▾</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">Class ${i+1}</option>`).join("")}</select><select id="hs" hidden></select><div id="hr"></div>`);
+  const m=modal(`<h3>🧠 AI Doubt History</h3><select id="hc"><option value="">Load ho raha hai... ▾</option></select><select id="hs" hidden></select><div id="hr"></div>`);
   const hc=m.q("#hc"),hs=m.q("#hs"),out=m.q("#hr");let all=[];
-  try{all=(await getDocs(collection(db,"doubts"))).docs.map(d=>d.data())}catch(e){out.innerHTML="<p>History nahi khuli. Firebase me naye Rules Publish karein.</p>"}
-  hc.onchange=()=>{out.innerHTML="";hs.hidden=!hc.value;const list=students.filter(s=>String(s.cls)==="Class "+hc.value);
+  try{all=(await getDocs(collection(db,"doubts"))).docs.map(d=>d.data());
+    const asked=new Set(all.map(d=>String(d.code))),cl=[...new Set(students.filter(s=>asked.has(String(s.code))).map(s=>parseInt(String(s.cls).replace(/\D/g,""),10)).filter(Boolean))].sort((a,b)=>a-b);
+    hc.innerHTML=`<option value="">${cl.length?"Kaunsi class?":"Abhi kisi ne doubt nahi poochha"} ▾</option>`+cl.map(c=>`<option value="${c}">Class ${c}</option>`).join("")}catch(e){out.innerHTML="<p>History nahi khuli. Firebase me naye Rules Publish karein.</p>"}
+  hc.onchange=()=>{out.innerHTML="";hs.hidden=!hc.value;const list=students.filter(s=>String(s.cls)==="Class "+hc.value&&all.some(d=>d.code===String(s.code)));
     hs.innerHTML=`<option value="">${list.length?"Bachcha chunein":"Is class me koi bachcha nahi"} ▾</option>`+list.map(s=>`<option value="${esc(s.code)}">${esc(s.name)} (${esc(s.code)}) – ${all.filter(d=>d.code===String(s.code)).length} doubt</option>`).join("")};
   hs.onchange=()=>{out.innerHTML="";if(!hs.value)return;const list=all.filter(d=>d.code===hs.value).sort((a,b)=>a.at-b.at);
     if(!list.length){out.innerHTML="<p>Is bachche ne abhi koi doubt nahi poochha.</p>";return}
@@ -2895,10 +2931,8 @@ const liveBtn=btn("","chooser-card",()=>{const on=!data.site.live;data.site={...
 const liveBar=document.createElement("div");liveBar.className="livebar hidden";liveBar.textContent="🔴 Class chal rahi hai";
 $("parentView").prepend(liveBar);
 $("teacherChooser").querySelector(".chooser-grid").prepend(liveBtn);
-$("teacherChooser").querySelector(".chooser-grid").append(btn("📚 Quiz Chapters Preload","chooser-card",preload));
 function drawLive(){const on=!!data.site.live;liveBar.classList.toggle("hidden",!on);liveBtn.textContent=on?"🔴 Class Live: ON":"⚪ Class Live: OFF"}
 drawLive();
-$("teacherChooser").querySelector(".chooser-grid").append(btn("✅ Question Bank Status","chooser-card",()=>location.href="status.html"));
 for(const i of document.querySelectorAll('input[type="password"]')){
   const w=document.createElement("span");w.className="pw";i.before(w);
   w.append(i,btn("👁","",()=>{i.type=i.type==="password"?"text":"password"}));
@@ -2996,7 +3030,7 @@ function inqWatch(){
 new MutationObserver(inqWatch).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 
 /* ---------- TEACHER: buttons, fields, ideas, quiz list ---------- */
-const IDEAS=["Aaj ke chapter par 5 rapid-fire sawal poochhein.","Is hafte ke quiz topper ki taareef notice board par karein.","Ek 10-minute doubt session rakhein.","Bacchon se ek concept unke shabdon mein samjhane ko kahein.","Kal ke lesson ka ek chhota revision note button banayein.","Science ka ek ghar par ho sakne wala experiment dein.","Pichhle test ke 3 sabse zyada galat sawal dobara samjhayein.","Ek English word of the day dein.","Board exam time-table banana sikhayein.","Ek mental maths challenge dein.","Important formulas ka button banayein.","Friday PD mein 1-minute speech karayein.","Parents ke liye ek study tip bhejein.","Bacchon se poochhein ki kaunsa topic mushkil lag raha hai."];
+const IDEAS=["Aaj ke chapter par 5 rapid-fire sawal poochhein.","Is hafte ke quiz topper ki taareef notice board par karein.","Ek 10-minute doubt session rakhein.","Bacchon se ek concept unke shabdon mein samjhane ko kahein.","Kal ke lesson ka ek chhota revision note button banayein.","Science ka ek ghar par ho sakne wala experiment dein.","Pichhle test ke 3 sabse zyada galat sawal dobara samjhayein.","Ek English word of the day dein.","Time-table banana sikhayein.","Ek mental maths challenge dein.","Important formulas ka button banayein.","Parents ke liye ek study tip bhejein.","Bacchon se poochhein ki kaunsa topic mushkil lag raha hai."];
 const card=(icon,title,desc,fn)=>{const b=btn("","chooser-card",fn);b.innerHTML=`<div class="chooser-icon">${icon}</div><div class="chooser-title">${title}</div><div class="chooser-desc">${desc}</div>`;return b};
 
 function manageButtons(){
@@ -3071,41 +3105,45 @@ async function quizTools(){
   };
 }
 /* ---------- COMPUTER COURSE (ek ke baad ek video) ---------- */
-function courseSetup(){
-  const m=modal(`<h3>💻 Computer Course</h3><label class="mxrow"><input type="checkbox" id="on" style="width:auto"> Students ke liye ON</label>
-   <p>Hindi YouTube playlist ka link (basic se advance):</p><input id="u" placeholder="https://youtube.com/playlist?list=...">`);
-  m.q("#on").checked=!!data.site.courseOn;m.q("#u").value=data.site.list?"https://youtube.com/playlist?list="+data.site.list:"";
-  m.body.append(btn("Save","btn-primary",()=>{
-    const id=m.q("#u").value.match(/[?&]list=([\w-]+)/)?.[1];
-    if(m.q("#on").checked&&!id)return alert("Sahi playlist link daalein");
-    save("site",{courseOn:m.q("#on").checked,list:id||""});m.remove();
-  }));
-  showProgress(m.body);
-}
-async function showProgress(host){
-  const sec=document.createElement("div");sec.innerHTML='<h3>📈 Students ki Progress</h3><div class="mxrow" id="stu">Load ho raha hai...</div><div id="prog"></div>';host.append(sec);
-  const names=sec.querySelector("#stu"),out=sec.querySelector("#prog"),rec={};
-  try{(await getDocs(collection(db,"courseProgress"))).docs.forEach(d=>{const x=d.data();rec[x.code]=x})}
-  catch(e){out.innerHTML="<p>Progress nahi khuli. Firebase me naye Rules Publish karein.</p>"}
-  names.innerHTML=students.length?"":"Abhi koi student register nahi hai.";
-  for(const st of students)names.append(btn(st.name+" · "+st.cls,"btn-secondary btn-sm",()=>{
-    const r=rec[st.code],same=r&&r.list===data.site.list;
-    const total=same?Number(r.total)||0:0,done=same?Math.min(Number(r.done)||0,total):0;
-    out.innerHTML=`<div class="mxcard"><b>${esc(st.name)}</b> (${esc(st.code)})<br>`+(total?
-      `${done} video poori · ${total-done} baaki · ${done<total?"abhi Video "+(done+1)+" par":"Course poora 🎉"}<div class="mxbar"><i style="width:${Math.round(done/total*100)}%"></i></div></div>`+
-      Array.from({length:total},(_,i)=>`<div class="mxvid"><span>Video ${i+1}</span><b>${i<done?"✅ Poori":i===done?"▶ Abhi":"🔒 Baaki"}</b></div>`).join(""):"Is student ne abhi course shuru nahi kiya.</div>");
-  }));
+const playlists=()=>{const l=data.site.lists||{};return Object.keys(l).length?l:data.site.list?{p1:{list:data.site.list,on:!!data.site.courseOn}}:{}};
+const liveLists=()=>Object.entries(playlists()).filter(([,p])=>p.on&&p.list).sort(([a],[b])=>a.localeCompare(b)).map(([,p])=>p);
+async function courseSetup(){
+  const m=modal(`<h3>💻 Computer Course</h3><div id="pl"></div>`),box=m.q("#pl"),rec={};
+  const lists=structuredClone(playlists());if(!Object.keys(lists).length)lists.p1={list:"",on:false};
+  let loaded=true;
+  try{(await getDocs(collection(db,"courseProgress"))).docs.forEach(d=>{rec[d.data().code]=d.data()})}catch(e){loaded=false}
+  const report=list=>{
+    if(!loaded)return"<p>Progress nahi khuli. Internet check karein.</p>";
+    const rows=students.map(s=>{const r=rec[String(s.code).toUpperCase()];if(!r)return null;
+      const v=typeof r.list==="string"?(r.list===list?r:null):r.list?.[list];return v&&v.total?{s,done:Math.min(+v.done||0,+v.total),total:+v.total}:null}).filter(Boolean).sort((a,b)=>b.done/b.total-a.done/a.total);
+    return rows.length?`<small>📈 Is playlist par ${rows.length} student</small>`+rows.map(x=>`<div class="mxvid"><span>${esc(x.s.name)} (${esc(x.s.code)})</span><b>${x.done}/${x.total}</b></div><div class="mxbar"><i style="width:${Math.round(x.done/x.total*100)}%"></i></div>`).join(""):"<small>Is playlist ko abhi kisi ne shuru nahi kiya.</small>"};
+  const draw=()=>{box.innerHTML="";
+    Object.keys(lists).sort().forEach((key,n)=>{const p=lists[key],d=document.createElement("div");d.className="inq";
+      d.innerHTML=`<div class="inqh"><b>Playlist ${n+1}</b><label class="sw"><input type="checkbox" ${p.on?"checked":""}><i></i></label></div><input class="u" placeholder="https://youtube.com/playlist?list=..." value="${p.list?"https://youtube.com/playlist?list="+esc(p.list):""}"><div class="rp">${p.on&&p.list?report(p.list):"<small>OFF hai: bachchon ko nahi dikhegi.</small>"}</div>`;
+      const sw=d.querySelector(".sw input"),u=d.querySelector(".u");
+      const commit=async()=>{const id=u.value.match(/[?&]list=([\w-]+)/)?.[1]||"";
+        if((sw.checked||u.value.trim())&&!id){sw.checked=p.on;return alert("Sahi playlist link daalein")}
+        p.list=id;p.on=sw.checked;const all={...lists};
+        await save("site",{lists:all,courseOn:Object.values(all).some(x=>x.on&&x.list)});draw()};
+      sw.onchange=commit;d.append(btn("Save link","btn-primary btn-sm",commit));
+      box.append(d)});
+    box.append(btn("➕ Add Column (nayi playlist)","btn-gold placebtn",()=>{lists["p"+Date.now()]={list:"",on:false};draw()}));
+  };
+  draw();
 }
 const ytReady=()=>new Promise((ok,no)=>{
   if(window.YT?.Player)return ok();
   window.onYouTubeIframeAPIReady=ok;
   const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.onerror=no;document.head.append(s);
 });
-async function openCourse(st){
+async function openCourse(st,pick){
   if(!st)return alert("Parent/Student code se dobara login karein.");
   const code=String(st.code).toUpperCase();
-  const list=data.site.list,store=`mk_course_${code}_${list}`;
-  const report=()=>ids.length&&setDoc(doc(db,"courseProgress",code),{code,list,done:Math.min(max,ids.length),total:ids.length,at:Date.now()}).catch(e=>console.warn("progress",e));
+  const on=liveLists();
+  if(!on.length)return alert("Abhi koi video uplabdh nahi hai.");
+  if(!pick&&on.length>1){const c=modal(`<h3>💻 Computer Course</h3>`);on.forEach((p,i)=>c.body.append(btn("▶ Course "+(i+1),"btn-primary placebtn",()=>{c.remove();openCourse(st,p.list)})));return}
+  const list=pick||on[0].list,store=`mk_course_${code}_${list}`;
+  const report=()=>ids.length&&setDoc(doc(db,"courseProgress",code),{code,list:{[list]:{done:Math.min(max,ids.length),total:ids.length}},done:Math.min(max,ids.length),total:ids.length,at:Date.now()},{merge:true}).catch(e=>console.warn("progress",e));
   let max=+localStorage.getItem(store)||0,cur=max,ids=[],player;
   const m=modal(`<h3>💻 Computer Course</h3><div class="vbox"><div id="yt"></div><button type="button" class="vexit">✕ Band karein</button></div><button type="button" class="btn-gold vgo">⛶ Landscape / Full screen</button><div id="vids" class="mxrow">Load ho raha hai...</div>`);
   m.onclose=()=>player?.destroy();
@@ -3128,13 +3166,18 @@ const oldAdd=$("addSectionBtn");
 const newAdd=card("➕","Naya Button Jodein","Students ke liye button aur fields",manageButtons);
 newAdd.id="addSectionBtn";oldAdd.replaceWith(newAdd);
 grid.append(card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizTools),
-  card("💻","Computer Course","ON / OFF aur playlist",courseSetup),
-  card("💡","Aaj ka Task","Har din naya task",()=>{
-    let n=Math.floor((Date.now()+198e5)/864e5)%IDEAS.length;
-    const m=modal(`<h3>🎯 Aaj ka Task</h3><div class="mxcard" id="task" style="font-size:17px;font-weight:600;color:#1e3a8a"></div>`);
-    const show=()=>m.q("#task").textContent=IDEAS[n];show();
-    m.body.append(btn("🔄 Refresh – naya task","btn-gold",()=>{n=(n+1)%IDEAS.length;show()}));
+  card("💻","Computer Course","Playlists, ON / OFF aur report",courseSetup),
+  card("💡","Aaj ka Task","Academic aur Personality",()=>{
+    const m=modal("");
+    const menu=()=>{m.body.innerHTML="<h3>🎯 Aaj ka Task</h3>";
+      m.body.append(btn("📚 Academic Task","btn-primary placebtn",()=>task("📚 Academic Task",IDEAS)),btn("🌟 Personality Development Task","btn-gold placebtn",()=>task("🌟 Personality Development",ACTIVITIES)))};
+    const task=(title,list)=>{let n=Math.floor((Date.now()+198e5)/864e5)%list.length;
+      m.body.innerHTML=`<h3>${title}</h3><div class="mxcard" id="task" style="font-size:17px;font-weight:600"></div>`;
+      const show=()=>m.q("#task").textContent=list[n];show();
+      m.body.append(btn("🔄 Naya task","btn-gold",()=>{n=(n+1)%list.length;show()}),btn("⬅ Peeche","btn-pill",menu))};
+    menu();
   }));
+const ACTIVITIES=["Har bachcha 1 minute apna parichay aatmavishwas se de.","Group discussion: 'Mobile: dost ya dushman?'","Aaj 'Dhanyavaad' diwas: har bachcha kisi ek ko shukriya kahe.","Role play: dukaan par vinamrata se baat karna.","2 minute aankhein band karke dhyaan, phir anubhav batayein.","Kahani banao: har bachcha ek line jode.","Leadership: ek bachcha 10 minute class ka monitor bane.","Apne sapne ka poster banayein aur samjhayein.","Team game: bina bole line me height ke hisaab se khade hon.","Aaj ki ek achhi aadat chunein aur hafte bhar nibhayein.","News reading: ek khabar khade hokar padhein.","Safai abhiyan: apni jagah 5 minute me chamkayein."];
 const hist=btn("🧠 View AI Doubt History","btn-pill hidden",doubtHistory);
 const exBtn=btn("✨ Academic Extras","btn-pill hidden",teacherExtras);
 const useBtn=btn("⏱ App Usage","btn-pill hidden",usageBoard);
@@ -3148,7 +3191,7 @@ function extras(){
   const link=(u,t)=>/^https:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`:esc(t);
   return[{key:"quiz",name:"📝 Daily Quiz",open:st=>openQuiz(st)},
     {key:"doubt",name:"🤖 24/7 Doubt Solver",open:st=>openDoubt(st)},
-    ...(data.site.courseOn?[{key:"course",name:"💻 Computer Course",open:openCourse}]:[]),
+    ...(liveLists().length?[{key:"course",name:"💻 Computer Course",open:openCourse}]:[]),
     {key:"advice",name:"💌 Request / Advice",open:openAdvice},
     ...Object.entries(data.site.buttons||{}).map(([id,s])=>({key:"btn_"+id,place:s.place,name:s.name,open:()=>modal(`<h3>${esc(s.name)}</h3>`+s.fields.map(f=>`<p><b>${esc(f.l)}</b><br>${link(f.v,/^https:/.test(f.v)?"Kholein":f.v)}</p>`).join(""))})),
     ...legacy.map(s=>({key:"leg_"+(s.id||s.title),name:s.title||"Button",open:()=>modal(`<h3>${esc(s.title)}</h3>`+((s.items||[]).map(it=>`<p>${link(it.url,it.text)}</p>`).join("")||"<p>Jaankari jaldi aayegi.</p>"))}))];
