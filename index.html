@@ -2657,6 +2657,20 @@ button{transition:transform .12s,box-shadow .2s,filter .2s}button:active:not(:di
 .sw{position:relative;display:inline-block;width:52px;height:28px;flex:none}.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;z-index:1;cursor:pointer}
 .sw i{position:absolute;inset:0;border-radius:99px;background:#cbd5e1;transition:.2s}.sw i:after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}
 .sw input:checked+i{background:#0e9a6e}.sw input:checked+i:after{left:27px}.inq .u{width:100%;box-sizing:border-box}
+#teacherChooser .chooser-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px}
+#teacherChooser .chooser-grid>*{min-width:0;padding:16px 8px}#teacherChooser .chooser-grid>:first-child,#teacherChooser .chooser-grid>:last-child:nth-child(even){grid-column:1/-1}
+#teacherChooser .chooser-title{font-size:13.500px}#teacherChooser .chooser-desc{font-size:11px}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.chooser-icon{width:48px;height:48px;margin:0 auto 8px;border-radius:14px;display:grid;place-items:center;background:#eef3ff;color:#2962e8}.chooser-icon .ic{width:26px;height:26px}
+.chooser-card:nth-child(4n+2) .chooser-icon{background:#e7f7f1;color:#0e9a6e}.chooser-card:nth-child(4n+3) .chooser-icon{background:#fdecec;color:#c62c30}.chooser-card:nth-child(4n) .chooser-icon{background:#e6f8fb;color:#0891b2}
+.header-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px}.header-actions button.hidden{display:none}
+.header-actions .btn-pill.notice{color:#fff}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:900;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #e0e7ff;box-shadow:0 -6px 20px rgba(17,26,48,.1);padding:6px 6px calc(6px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.bnav.hidden{display:none}.bnav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#64748b;font:600 11px system-ui,sans-serif;padding:6px 0;border-radius:12px;cursor:pointer}
+.bnav .ic{width:23px;height:23px}.bnav button.on{color:#2962e8;background:#eef3ff}
+body.hasnav{padding-bottom:84px!important}
+.moregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mx .moregrid button{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:12px 4px;border:1px solid #e0e7ff;border-radius:14px;background:#fff;color:#1e3a8a;font-size:11.500px;font-weight:700}
+.moregrid .ic{width:24px;height:24px}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -3261,6 +3275,36 @@ function popup(title,text,ph,done){
 }
 const ask=(text,ph)=>new Promise(ok=>popup("✨ Makeeezy Academy",text,ph,ok));
 window.alert=t=>popup("🔔 Makeeezy Academy",String(t),undefined,()=>{});
+/* ---------- EK JAISE ICON + NEECHE WALI BAR ---------- */
+const P={home:"M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",students:"M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 7M18 15a6 6 0 014 6",
+ fees:"M7 4h11M7 9h11M7 4c8 0 8 10 0 10l8 7",more:"M4 6h16M4 12h16M4 18h16",marks:"M4 20V10M10 20V4M16 20v-7M22 20H2",wallet:"M3 7h16a2 2 0 012 2v10H5a2 2 0 01-2-2zM3 7l13-4v4M16 14h2",
+ plus:"M12 5v14M5 12h14",quiz:"M9 4h6v3H9zM7 6H5v15h14V6h-2M8 13l2 2 5-5",laptop:"M5 5h14v10H5zM2 19h20",bulb:"M9 18h6M10 21h4M12 3a6 6 0 00-4 10c1 1 1 2 1 2h6s0-1 1-2a6 6 0 00-4-10z",
+ chat:"M4 4h16v12H9l-5 4z",inbox:"M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",star:"M12 3l3 6 6 1-4.500 4.500 1 6.500-5.500-3-5.500 3 1-6.500L3 10l6-1z",clock:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l4 2",
+ refresh:"M20 11a8 8 0 10-2 6M20 4v7h-7",bell:"M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4",out:"M10 4H4v16h6M14 8l4 4-4 4M8 12h10"};
+const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const ICONS=[[/register|student$/i,"students"],[/marks/i,"marks"],[/^fees/i,"fees"],[/expense/i,"wallet"],[/naya button/i,"plus"],[/quiz/i,"quiz"],[/computer/i,"laptop"],[/task/i,"bulb"],[/doubt/i,"chat"],[/admission/i,"inbox"],[/extras/i,"star"],[/usage/i,"clock"],[/refresh/i,"refresh"],[/notice/i,"bell"],[/logout/i,"out"],[/change section/i,"home"]];
+const iconFor=t=>(ICONS.find(([r])=>r.test(t))||[0,"star"])[1];
+const plain=t=>t.replace(/^[^A-Za-z]+/,"").trim();
+for(const c of grid.querySelectorAll(".chooser-card")){const i=c.querySelector(".chooser-icon"),t=c.querySelector(".chooser-title");if(i&&t)i.innerHTML=svg(iconFor(t.textContent.trim()))}
+for(const b of document.querySelectorAll(".header-actions button")){const t=plain(b.textContent);b.innerHTML=svg(iconFor(t))+`<span>${esc(t)}</span>`}
+const nav=document.createElement("nav");nav.className="bnav hidden";
+const navTab=(label,icon,fn)=>{const b=btn("","",()=>{[...nav.children].forEach(x=>x.classList.toggle("on",x===b&&label!=="More"));fn()});b.innerHTML=svg(icon)+`<span>${label}</span>`;nav.append(b);return b};
+const goHome=()=>{$("changeSectionBtn").click();scrollTo({top:0})};
+navTab("Home","home",goHome).classList.add("on");
+navTab("Students","students",()=>{$("chooseRegisterBtn").click();scrollTo({top:0})});
+navTab("Fees","fees",()=>{$("chooseFeeBtn").click();scrollTo({top:0})});
+navTab("More","more",()=>{
+  const m=modal(`<h3>Aur Options</h3><div class="moregrid"></div>`),box=m.q(".moregrid");
+  const items=[...grid.querySelectorAll(".chooser-card"),...document.querySelectorAll(".header-actions button")];
+  for(const el of items){const title=(el.querySelector(".chooser-title")||el).textContent.trim();
+    if(el.id==="chooseRegisterBtn"||el.id==="chooseFeeBtn"||el.id==="changeSectionBtn"||(el.closest(".header-actions")&&el.classList.contains("hidden")))continue;
+    const b=btn("","",()=>{m.remove();el.click()});b.innerHTML=svg(/class live/i.test(title)?"bell":iconFor(title))+`<span>${esc(plain(title))}</span>`;box.append(b)}
+});
+document.body.append(nav);
+const showNav=()=>{const off=$("teacherView").classList.contains("hidden")||!!document.querySelector(".app-shell.locked, #appShell.locked");nav.classList.toggle("hidden",off);document.body.classList.toggle("hasnav",!off);if(off)[...nav.children].forEach((x,i)=>x.classList.toggle("on",!i))};
+const navWatch=new MutationObserver(showNav);for(const el of[$("teacherView"),$("userBadge").closest(".locked,.app-shell,#appShell")])if(el)navWatch.observe(el,{attributes:true,attributeFilter:["class"]});showNav();
+$("changeSectionBtn").addEventListener("click",()=>[...nav.children].forEach((x,i)=>x.classList.toggle("on",!i)));
+
 /* ---------- LOGIN TABS: odd ho to aakhri wala poori chaudai ---------- */
 function fitTabs(){
   const all=[...$("roleTabs").children];all.forEach(t=>t.classList.remove("wide"));
