@@ -2701,6 +2701,7 @@ li{border-radius:12px}
 .raaz{cursor:pointer;border-radius:20px;padding:16px 18px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#4f46e5,#2962e8 55%,#0bb4d3)}.raaz small{opacity:.85}.raaz b{display:block;margin:6px 0;font-size:16px}.raaz p{margin:0;font-size:13.500px}
 .ptip{border-radius:18px;padding:14px 16px;margin-bottom:14px;background:#e7f7f1;border:1px solid #bfe8da}.ptip small{font-weight:800;color:#067a57}.ptip p{margin:6px 0 0;font-size:14px;line-height:1.55}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.att{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e6eaf8}.att input{width:22px;height:22px}.chrow{display:flex;justify-content:space-between;gap:10px}.chrow b{color:#0e9a6e;white-space:nowrap}.chrow b.weak{color:#c62c30}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -2839,6 +2840,7 @@ function openQuiz(who){
       try{
         await addDoc(collection(db,"quizBoard"),pub);
         await addDoc(collection(db,"quizPhones"),{name,phone,code,cls,sub,ch,score,total:set.length,at,group,pid:id,topics:Object.values(stat)});
+        if(code)setDoc(doc(db,"chapterReport",String(code).toUpperCase()),{t:{[`${sub} · ${ch}`.replace(/[.~*\/\[\]]/g," ")]:{s:Math.round(score/set.length*100),at}}},{merge:true}).catch(e=>console.warn("report",e));
         rows=(await getDocs(query(collection(db,"quizBoard"),where("g","==",group)))).docs.map(d=>d.data());
       }catch(e){console.warn(e);alert("Result save nahi hua. Teacher ko batayein.")}
       const board=rank(rows),pos=board.findIndex(x=>x.id===id),p=score/set.length;
@@ -3312,7 +3314,7 @@ const P={home:"M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",students:"M9 11a4 4 0 100-8 
  chat:"M4 4h16v12H9l-5 4z",inbox:"M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",star:"M12 3l3 6 6 1-4.500 4.500 1 6.500-5.500-3-5.500 3 1-6.500L3 10l6-1z",clock:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l4 2",
  refresh:"M20 11a8 8 0 10-2 6M20 4v7h-7",bell:"M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4",out:"M10 4H4v16h6M14 8l4 4-4 4M8 12h10"};
 const svg=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
-const ICONS=[[/register|student$/i,"students"],[/marks/i,"marks"],[/^fees/i,"fees"],[/expense/i,"wallet"],[/naya button/i,"plus"],[/quiz/i,"quiz"],[/computer/i,"laptop"],[/task/i,"bulb"],[/doubt/i,"chat"],[/admission/i,"inbox"],[/extras/i,"star"],[/usage/i,"clock"],[/refresh/i,"refresh"],[/notice/i,"bell"],[/logout/i,"out"],[/change section/i,"home"]];
+const ICONS=[[/register|student$/i,"students"],[/marks/i,"marks"],[/^fees/i,"fees"],[/expense/i,"wallet"],[/naya button/i,"plus"],[/quiz/i,"quiz"],[/computer/i,"laptop"],[/task/i,"bulb"],[/attendance/i,"clock"],[/doubt/i,"chat"],[/admission/i,"inbox"],[/extras/i,"star"],[/usage/i,"clock"],[/refresh/i,"refresh"],[/notice/i,"bell"],[/logout/i,"out"],[/change section/i,"home"]];
 const iconFor=t=>(ICONS.find(([r])=>r.test(t))||[0,"star"])[1];
 const plain=t=>t.replace(/^[^A-Za-z]+/,"").trim();
 for(const c of grid.querySelectorAll(".chooser-card")){const i=c.querySelector(".chooser-icon"),t=c.querySelector(".chooser-title");if(i&&t)i.innerHTML=svg(iconFor(t.textContent.trim()))}
@@ -3505,6 +3507,42 @@ for(const el of[$("teacherChooser"),$("teacherView")])new MutationObserver(drawS
 onSnapshot(STORE,()=>setTimeout(drawSum),()=>{});
 /* Login page: andar kya hai, uski jhalak */
 $("roleTabs").insertAdjacentHTML("beforebegin",'<div class="peek"><span>🤖 24/7 Doubt</span><span>🔐 Roz ek Raaz</span><span>🔥 Streak</span><span>📊 Parent Report</span></div>');
+
+/* ---------- ATTENDANCE + CHAPTER REPORT ---------- */
+const today=()=>new Date(Date.now()+198e5).toISOString().slice(0,10);
+const denied=e=>alert(e.code==="permission-denied"?"Pehle Firebase Console me naye Firestore rules Publish karein.":"Save nahi hua: "+e.message);
+function openAttendance(){
+  const m=modal('<h3>🗓️ Attendance</h3><label>Date</label><input type="date" id="ad"><label>Class</label><select id="ac"><option value="">Class chunein</option></select><div id="al"></div>');
+  const ad=m.q("#ad"),ac=m.q("#ac"),al=m.q("#al");ad.value=ad.max=today();
+  ac.insertAdjacentHTML("beforeend",[...new Set(students.map(s=>String(s.cls)))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).map(c=>`<option>${esc(c)}</option>`).join(""));
+  let run=0;
+  ac.onchange=ad.onchange=async()=>{const my=++run,date=ad.value,list=students.filter(s=>String(s.cls)===ac.value&&s.code);al.innerHTML="";if(!date||!list.length)return;
+    al.innerHTML="<p>Load ho raha hai...</p>";let old;
+    try{old=await Promise.all(list.map(s=>getDoc(doc(db,"attendance",String(s.code).toUpperCase()))))}catch(e){al.innerHTML="";return denied(e)}
+    if(my!==run)return;
+    al.innerHTML='<p>Jo nahi aaya, uska ✓ hata dein.</p>'+list.map((s,i)=>`<label class="att"><input type="checkbox" ${old[i].data()?.d?.[date]===0?"":"checked"}> ${esc(s.name)}</label>`).join("");
+    const save=btn("Attendance Save Karein","btn-primary",async()=>{save.disabled=true;const box=al.querySelectorAll("input");
+      try{await Promise.all(list.map((s,i)=>setDoc(doc(db,"attendance",String(s.code).toUpperCase()),{d:{[date]:box[i].checked?1:0}},{merge:true})));alert(`${[...box].filter(b=>b.checked).length}/${list.length} present save ho gaya ✅`)}catch(e){denied(e)}
+      save.disabled=false});
+    al.append(save)};
+}
+$("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Roz ki haazri",openAttendance));
+const mine=document.createElement("div");let mineCode="",stops=[],att={},rep_={};
+function paintMine(){
+  const d=att,keys=Object.keys(d).filter(k=>k.startsWith(today().slice(0,7))),p=keys.filter(k=>d[k]).length,t=d[today()];
+  const ch=Object.entries(rep_).sort((a,b)=>a[1].s-b[1].s);
+  mine.innerHTML=`<div class="panel"><h3>🗓️ Attendance</h3><p><b>Aaj: ${t===1?"✅ Present":t===0?"❌ Absent":"Abhi mark nahi hui"}</b></p><p>Is mahine: ${p}/${keys.length} din</p></div>
+  <div class="panel"><h3>📘 Chapter Report</h3>${ch.length?ch.map(([k,v])=>`<p class="chrow"><span>${esc(k)}</span><b class="${v.s<60?"weak":""}">${Number(v.s)||0}% ${v.s<60?"· Dohrayein":""}</b></p>`).join(""):"<p>Daily Quiz dene par har chapter ka result yahan dikhega.</p>"}</div>`;
+}
+function watchMine(){
+  const code=String(currentStudent()?.code||"").toUpperCase();if(code===mineCode)return;
+  mineCode=code;stops.forEach(f=>f());stops=[];att={};rep_={};mine.innerHTML="";if(!code)return;
+  daily.after(mine);paintMine();
+  stops=[onSnapshot(doc(db,"attendance",code),s=>{att=s.data()?.d||{};paintMine()},e=>console.warn("attendance",e)),
+         onSnapshot(doc(db,"chapterReport",code),s=>{rep_=s.data()?.t||{};paintMine()},e=>console.warn("report",e))];
+}
+for(const id of["userBadge","pStuClass"])new MutationObserver(watchMine).observe($(id),{childList:true,characterData:true,subtree:true});
+onSnapshot(STORE,()=>setTimeout(watchMine),()=>{});
 
 </script>
 </body>

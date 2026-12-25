@@ -44,5 +44,15 @@ service cloud.firestore {
                     && request.resource.data.done is int && request.resource.data.total is int
                     && request.resource.data.total <= 500 && request.resource.data.done <= request.resource.data.total;
     }
+    match /attendance/{code} {
+      allow get: if true;
+      allow list, write: if isTeacher();
+    }
+    match /chapterReport/{code} {
+      allow get: if true;
+      allow list: if isTeacher();
+      allow create, update: if request.resource.data.keys().hasOnly(['t']) && request.resource.data.t is map
+                    && request.resource.data.t.size() <= 200;
+    }
   }
 }
