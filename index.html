@@ -3364,9 +3364,9 @@ const newAdd=card("➕","Add New Button","Students ke liye button aur fields",ma
 newAdd.id="addSectionBtn";oldAdd.replaceWith(newAdd);
 grid.append(card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizTools),
   card("💻","Computer Course","Playlists, ON / OFF aur report",courseSetup),
-  card("💡","Aaj ka Task","Academic aur Personality",()=>{
+  card("💡","Today's Task","Academic aur Personality",()=>{
     const m=modal("");
-    const menu=()=>{m.body.innerHTML="<h3>🎯 Aaj ka Task</h3>";
+    const menu=()=>{m.body.innerHTML="<h3>🎯 Today's Task</h3>";
       m.body.append(btn("📚 Academic Task","btn-primary placebtn",()=>task("📚 Academic Task",IDEAS)),btn("🌟 Personality Development Task","btn-gold placebtn",()=>task("🌟 Personality Development",ACTIVITIES)))};
     const task=(title,list)=>{let n=Math.floor((Date.now()+198e5)/864e5)%list.length;
       m.body.innerHTML=`<h3>${title}</h3><div class="mxcard" id="task" style="font-size:17px;font-weight:600"></div>`;
@@ -3483,8 +3483,7 @@ navTab("More","more",()=>{
     if(el.id==="chooseRegisterBtn"||el.id==="chooseFeeBtn"||el.id==="changeSectionBtn"||(el.closest(".header-actions")&&el.classList.contains("hidden")))continue;
     const b=btn("","",()=>{m.remove();el.click()});b.innerHTML=svg(/class live/i.test(title)?"bell":iconFor(title))+`<span>${esc(plain(title))}</span>`;box.append(b)}
 });
-document.body.append(nav);
-const showNav=()=>{const off=$("teacherView").classList.contains("hidden")||!!document.querySelector(".app-shell.locked, #appShell.locked");nav.classList.toggle("hidden",off);document.body.classList.toggle("hasnav",!off);if(off)[...nav.children].forEach((x,i)=>x.classList.toggle("on",!i))};
+const showNav=()=>{const off=$("teacherView").classList.contains("hidden")||!!document.querySelector(".app-shell.locked, #appShell.locked");nav.classList.toggle("hidden",off);document.body.classList.toggle("hasnav",false);if(off)[...nav.children].forEach((x,i)=>x.classList.toggle("on",!i))};
 const navWatch=new MutationObserver(showNav);for(const el of[$("teacherView"),$("userBadge").closest(".locked,.app-shell,#appShell")])if(el)navWatch.observe(el,{attributes:true,attributeFilter:["class"]});showNav();
 $("changeSectionBtn").addEventListener("click",()=>[...nav.children].forEach((x,i)=>x.classList.toggle("on",!i)));
 
@@ -3676,7 +3675,7 @@ function openAttendance(){
     al.innerHTML="<p>Loading...</p>";let old;
     try{old=await Promise.all(list.map(s=>getDoc(doc(db,"attendance",String(s.code).toUpperCase()))))}catch(e){al.innerHTML="";return denied(e)}
     if(my!==run)return;
-    al.innerHTML='<p>Untick the students who are absent.</p>'+list.map((s,i)=>`<label class="att"><input type="checkbox" ${old[i].data()?.d?.[date]===0?"":"checked"}> ${esc(s.name)}</label>`).join("");
+    al.innerHTML=list.map((s,i)=>`<label class="att"><input type="checkbox" ${old[i].data()?.d?.[date]===1?"checked":""}> ${esc(s.name)}</label>`).join("");
     const save=btn("Save Attendance","btn-primary",async()=>{save.disabled=true;const box=al.querySelectorAll("input");
       try{await Promise.all(list.map((s,i)=>setDoc(doc(db,"attendance",String(s.code).toUpperCase()),{d:{[date]:box[i].checked?1:0}},{merge:true})));alert(`${[...box].filter(b=>b.checked).length}/${list.length} present saved ✅`)}catch(e){denied(e)}
       save.disabled=false});
@@ -3727,7 +3726,7 @@ function uniPending(box){
     box.append(c)}
 }
 function openManage(){
-  const m=modal(`<h3>🗂️ Manage & Delete</h3><p>Deleting here needs your partner's approval.</p><div id="up"></div><div id="uc" class="chips"></div><div id="ui"></div>`);
+  const m=modal(`<h3>🗂️ Manage & Delete</h3><div id="up"></div><div id="uc" class="chips"></div><div id="ui"></div>`);
   uniView=m.q("#up");uniPending(uniView);const box=m.q("#ui");let now;
   for(const[cat,label]of UNI)m.q("#uc").append(btn(label,"",async e=>{
     now=cat;const chip=e.currentTarget;m.reload=()=>chip.click();box.innerHTML="<p>Loading...</p>";
@@ -3752,7 +3751,7 @@ function uniNotify(){
   fresh.forEach(r=>uniSeen.add(r.id));openManage();
 }
 onSnapshot(STORE,s=>{const before=JSON.stringify(uni.uniDel||[]);uni=s.data()||{};uniHidden=new Set(uni.uniHidden||[]);
-  const n=(uni.uniDel||[]).length;uniCard.querySelector(".chooser-desc").textContent=n?`⏳ ${n} approval pending`:"Sab sections ek jagah";
+  const n=(uni.uniDel||[]).length;uniCard.classList.toggle("has-pending",n>0);uniCard.querySelector(".chooser-desc").textContent=n?`⏳ ${n} approval pending`:"Sab sections ek jagah";
   if(uniView?.isConnected){uniPending(uniView);if(before!==JSON.stringify(uni.uniDel||[]))uniView.closest(".mx").reload?.()}uniNotify()},()=>{});
 new MutationObserver(uniNotify).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 const mine=document.createElement("div");let mineCode="",stops=[],att={},rep_={};
@@ -3801,5 +3800,101 @@ onSnapshot(STORE,()=>setTimeout(watchMine),()=>{});
 .tsum button{padding:7px 4px!important;gap:0!important;border-radius:12px!important;display:grid!important;grid-template-columns:auto auto;justify-content:center;column-gap:6px!important;align-items:center}
 .tsum button svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tsum button b{font-size:19px!important}.tsum button small{grid-column:1/-1;font-size:11px}
 </style>
+<style>
+body:has(#appShell:not(.locked)){padding-top:0!important}
+.topbar{position:sticky!important;top:0!important;margin-top:0!important;display:flex;align-items:center;justify-content:space-between}
+#homeBtn{width:40px;height:40px;border-radius:12px;border:1px solid #cbd8fb;background:#eef3ff;display:grid;place-items:center;padding:0;flex:none}
+#homeBtn svg{width:21px;height:21px;fill:none;stroke:#2962e8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#moreBtn{display:none}#moreBtn svg{display:none}
+body.teach .header-actions{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+body.teach .header-actions>*{display:none!important}
+body.teach .header-actions>#userBadge{display:block!important;grid-column:1/-1;order:1;text-align:center;background:linear-gradient(135deg,#2962e8,#1e3a8a);color:#fff;border:0;padding:8px}
+body.teach .header-actions>#exBtn,body.teach .header-actions>#openNoticeBoardBtn,body.teach .header-actions>#logoutBtn{display:flex!important;order:2;justify-content:center;align-items:center;gap:4px;margin:0;padding:8px 2px;font-size:12px;width:100%}
+body.teach .header-actions>#moreBtn{display:block!important;order:3;grid-column:1/-1;padding:8px}
+body.teach .titlebar{padding:10px}
+#teacherChooser .chooser-grid,#teacherRegisterSection .chooser-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}
+#teacherView .chooser-card{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:8px;padding:9px 10px!important;min-height:0!important;text-align:left;border-radius:14px}
+#teacherView .chooser-card .chooser-icon{width:32px!important;height:32px!important;min-width:32px;margin:0!important;display:grid;place-items:center;border-radius:10px;font-size:18px}
+#teacherView .chooser-card .chooser-icon svg{width:18px;height:18px}
+#teacherView .chooser-card .chooser-title{margin:0!important;font-size:12.5px!important;line-height:1.25;text-align:left}
+#teacherView .chooser-card .chooser-desc{display:none}#teacherView .chooser-card.has-pending .chooser-desc{display:block;font-size:10px;color:#c62c30;margin:0 0 0 auto}
+#teacherChooser{padding:12px}#teacherChooser h2{font-size:15px;margin:0 0 8px}#teacherChooser .sub{display:none}
+.chips.xchips{display:grid!important;grid-template-columns:repeat(2,1fr);gap:6px}
+.chips.xchips>button{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:8px;padding:7px 10px!important;min-height:0!important;border-radius:10px;width:auto!important}
+.chips.xchips>button i{width:24px!important;height:24px!important;display:grid;place-items:center;margin:0!important;background:none!important;box-shadow:none!important}
+.chips.xchips>button i svg{width:19px!important;height:19px!important}.chips.xchips>button span{font-size:12.5px;margin:0}
+#teacherFeeSection[data-view=expense] .summary{grid-template-columns:1fr 1fr!important;gap:8px}
+#teacherFeeSection[data-view=expense] .summary .kpi-card{padding:8px 12px}#teacherFeeSection[data-view=expense] .kpi-value{font-size:19px;margin-top:2px}
+.split-grid:not(.open){display:none!important}
+.header-actions #openNoticeBoardBtn .eic,.header-actions #openNoticeBoardBtn .ic{stroke:#fff!important}
+#shareBtn{width:100%;margin:0 0 12px}#teacherFeeSection:not([data-view=expense]) #shareBtn{display:none}
+.mx,.modal-backdrop:not(#payModal){place-items:center!important;padding:14px!important;background:rgba(214,224,250,.6)!important;backdrop-filter:blur(8px)}
+.mx>div{width:100%!important;max-width:460px!important;max-height:86dvh!important;border-radius:20px!important;background:#fff!important;border:1px solid #cbd8fb!important;box-shadow:0 24px 60px rgba(30,58,138,.25)!important;animation:popout .3s cubic-bezier(.2,.9,.3,1.25)!important}
+.modal-backdrop.open:not(#payModal)>div{animation:popout .3s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes popout{from{opacity:0;transform:scale(.7)}}
+.mx section>h3:first-child{background:#eef3ff!important;color:#111a30!important;border-bottom:2px solid #0bb4d3!important;font-size:16px!important;padding-top:14px!important;padding-bottom:12px!important}
+.eic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<script>
+(()=>{
+const $=i=>document.getElementById(i);
+const P={book:"M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5",star:"M12 3l2.8 5.8 6.2.9-4.500 4.400 1 6.200-5.500-2.900-5.500 2.900 1-6.200L3 9.700l6.200-.9z",users:"M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 7M18 15a6 6 0 014 6",
+check:"M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6",cross:"M12 3a9 9 0 100 18 9 9 0 000-18zM9 9l6 6M15 9l-6 6",clock:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2",dot:"M12 7a5 5 0 100 10 5 5 0 000-10z",
+pen:"M4 20h4L19 9l-4-4L4 16zM13 7l4 4",cal:"M4 6h16v15H4zM4 10h16M8 3v5M16 3v5",bell:"M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4",money:"M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6z",inbox:"M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
+chat:"M4 4h16v12H9l-5 4z",bot:"M5 9h14v11H5zM12 9V4M9 14h.01M15 14h.01",pin:"M12 22s7-7 7-12a7 7 0 10-14 0c0 5 7 12 7 12zM12 8a2 2 0 100 4 2 2 0 000-4z",plus:"M12 5v14M5 12h14",laptop:"M5 5h14v10H5zM2 19h20",
+trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",folder:"M3 6h6l2 2h10v11H3z",medal:"M12 9a6 6 0 100 12 6 6 0 000-12zM8 10L5 3h5l2 5M16 10l3-7h-5l-2 5",phone:"M7 2h10v20H7zM11 18h2",lock:"M6 11h12v10H6zM8 11V8a4 4 0 018 0v3",
+chart:"M4 20V10M10 20V4M16 20v-7M22 20H2",bulb:"M9 18h6M10 21h4M12 3a6 6 0 00-4 10c1 1 1 2 1 2h6s0-1 1-2a6 6 0 00-4-10z",target:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z",refresh:"M20 11a8 8 0 10-2 6M20 4v7h-7",
+clip:"M8 12l7-7a4 4 0 016 6l-9 9a6 6 0 01-8-8l9-9",doc:"M6 3h9l4 4v14H6zM9 12h7M9 16h7",home:"M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",wifi:"M3 9a14 14 0 0118 0M6 13a9 9 0 0112 0M10 17a3 3 0 014 0",alert:"M12 3l10 18H2zM12 10v5M12 18h.01",
+bolt:"M13 2L4 14h6l-1 8 9-12h-6z",print:"M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z",bag:"M5 8h14l-1 13H6zM9 8V6a3 3 0 016 0v2",dots:"M5 12h.01M12 12h.01M19 12h.01",mic:"M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3"};
+const B="#2962e8",G="#0e9a6e",R="#dc2626",A="#f59e0b",V="#7c3aed",C="#0891b2";
+const M={"📚":["book",V],"📘":["book",B],"📖":["book",B],"🌟":["star",A],"⭐":["star",A],"✨":["star",V],"👥":["users",B],"👨":["users",B],"🧑":["users",B],"✅":["check",G],"❌":["cross",R],"⏳":["clock",A],"⏱":["clock",C],"🕒":["clock",C],"🔴":["dot",R],"⚪":["dot","#94a3b8"],
+"📝":["pen",B],"✏":["pen",A],"🗓":["cal",C],"📅":["cal",C],"🔔":["bell",A],"📢":["bell",R],"📜":["doc",V],"📄":["doc",B],"📊":["chart",B],"📈":["chart",G],"💰":["money",G],"💸":["money",R],"🧾":["doc",G],"📥":["inbox",B],"📨":["inbox",V],"💌":["chat",R],"💬":["chat",B],"🤖":["bot",V],"🧠":["bot",C],
+"📌":["pin",R],"📍":["pin",R],"➕":["plus",G],"💻":["laptop",B],"🗑":["trash",R],"🗂":["folder",A],"🥇":["medal","#d4a017"],"🥈":["medal","#8a94a6"],"🥉":["medal","#b45f2a"],"🏆":["medal","#d4a017"],"📱":["phone",B],"🔐":["lock",A],"🔒":["lock",A],"💡":["bulb",A],"🎯":["target",R],"🔄":["refresh",C],"📎":["clip",V],"🏫":["home",B],"📶":["wifi",B],"📡":["wifi",R],"⚠":["alert",A],"🔥":["bolt",R],"🚀":["bolt",V],"🎓":["book",C],"🎤":["mic",R],"📷":["phone",C]};
+const svg=(n,c)=>{const e=document.createElementNS("http://www.w3.org/2000/svg","svg");e.setAttribute("class","eic");e.setAttribute("viewBox","0 0 24 24");e.setAttribute("aria-hidden","true");e.style.stroke=c;const p=document.createElementNS(e.namespaceURI,"path");p.setAttribute("d",P[n]);e.append(p);return e};
+const flag=()=>{const e=svg("dot",B);e.firstChild.remove();e.innerHTML='<path d="M3 6h18" stroke="#f59e0b" stroke-width="4"/><path d="M3 12h18" stroke="#cbd5e1" stroke-width="3"/><path d="M3 18h18" stroke="#0e9a6e" stroke-width="4"/>';return e};
+const RE=/\p{Regional_Indicator}{2}|(?![©®™])\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
+const has=t=>{RE.lastIndex=0;return RE.test(t)};
+function fix(t){
+  const p=t.parentElement,v=t.nodeValue;if(!p||!has(v)||p.closest("script,style,textarea,svg"))return;
+  RE.lastIndex=0;
+  if(p.tagName==="OPTION"){t.nodeValue=v.replace(RE,"").trim();return}
+  const out=document.createDocumentFragment();let last=0;
+  for(const m of v.matchAll(RE)){out.append(v.slice(last,m.index));const k=String.fromCodePoint(m[0].codePointAt(0)),d=M[k];out.append(/\p{Regional_Indicator}/u.test(k)?flag():svg(...(d||["star",V])));last=m.index+m[0].length}
+  out.append(v.slice(last));t.replaceWith(out);
+}
+function scan(n){
+  if(n.nodeType===3)return fix(n);if(n.nodeType!==1)return;
+  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),l=[];while(w.nextNode())l.push(w.currentNode);l.forEach(fix);
+  for(const e of[n,...n.querySelectorAll("[placeholder]")])if(e.placeholder&&has(e.placeholder))e.placeholder=e.placeholder.replace(RE,"").trim();
+}
+new MutationObserver(l=>{for(const m of l)m.type==="characterData"?fix(m.target):m.addedNodes.forEach(scan)}).observe(document.body,{subtree:true,childList:true,characterData:true});
+scan(document.body);
+/* Home icon + teacher header */
+const bar=document.querySelector(".topbar"),home=document.createElement("button");home.type="button";home.id="homeBtn";home.setAttribute("aria-label","Home");
+const hs=svg("home",B);hs.removeAttribute("class");home.append(hs);bar.append(home);
+home.onclick=()=>{if(!$("teacherView").classList.contains("hidden"))$("changeSectionBtn").click();scrollTo({top:0,behavior:"smooth"})};
+const acts=document.querySelector(".header-actions"),more=document.createElement("button");more.type="button";more.id="moreBtn";more.className="btn-pill";more.textContent="More ▾";acts.append(more);
+const find=t=>[...acts.querySelectorAll("button")].find(b=>b.textContent.includes(t));
+const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelector(".split-grid");g.classList.add("open");setTimeout(()=>g.scrollIntoView({behavior:"smooth",block:"center"}),100)};
+more.onclick=()=>{
+  const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
+  m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
+  for(const[label,icon,c,fn]of[["Admission Inquiry","inbox",B,()=>find("Admission")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Refresh","refresh",R,()=>location.reload()]]){
+    const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>{m.remove();fn()};box.append(b)}
+  document.body.append(m);
+};
+const role=()=>{const ex=find("Extras");if(ex&&ex.id!=="exBtn")ex.id="exBtn";document.body.classList.toggle("teach",!$("teacherView").classList.contains("hidden")&&!$("appShell").classList.contains("locked"))};
+for(const e of[$("teacherView"),$("appShell")])new MutationObserver(role).observe(e,{attributes:true,attributeFilter:["class"]});new MutationObserver(role).observe(acts,{childList:true});role();
+/* Partners' share */
+const grid=document.querySelector(".split-grid"),sh=document.createElement("button");sh.type="button";sh.id="shareBtn";sh.className="btn-secondary only-exp";sh.textContent="Partners' Share";grid.before(sh);
+sh.onclick=()=>grid.classList.toggle("open");
+$("changeSectionBtn").addEventListener("click",()=>grid.classList.remove("open"));
+/* Expense chips */
+const K={Print:["print",B],Notes:["doc",V],Chalk:["pen",A],Marker:["pen",R],Rent:["home",G],Light:["bulb",A],Stationery:["bag",C],Other:["dots","#64748b"],"Common Cash":["money",G],"Priyanshu Sir":["users",B],"Satyam Sir":["users",V]};
+const chips=()=>{for(const id of["expCategory","expPaidBy"]){const sel=$(id),row=[sel.previousElementSibling,sel.nextElementSibling,...sel.parentElement.children].find(e=>e?.classList.contains("chips"));if(!row)continue;row.classList.add("xchips");
+  for(const b of row.children){const k=K[b.textContent.trim()];if(!k||b.dataset.k)continue;b.dataset.k=1;b.dataset.t=1;const i=document.createElement("i");i.append(svg(...k));const sp=document.createElement("span");sp.textContent=b.textContent.trim();b.replaceChildren(i,sp)}}};
+chips();new MutationObserver(chips).observe($("appShell"),{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
