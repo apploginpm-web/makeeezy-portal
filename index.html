@@ -391,7 +391,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       <form id="parentLoginForm" class="form-stack">
         <div>
           <label class="field-label" for="parentCodeInput">Student Access Code</label>
-          <input type="text" id="parentCodeInput" placeholder="e.g. MK4827" required />
+          <input type="text" id="parentCodeInput" placeholder="e.g. CC4827" required />
         </div>
         <div class="err-box" id="parentErr"></div>
         <button type="submit" class="btn-primary">View Progress &amp; Fee Status</button>
@@ -426,14 +426,14 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
   </div>
 
   <div class="app-shell locked" id="appShell">
-    <header class="titlebar">
-      <div class="brand">
+    <div class="topbar"><div class="brand">
         <div class="brand-icon">M</div>
         <div>
           <h1>Makeeezy Academy</h1>
           <p><span class="live-dot" id="syncDot"></span> <span id="syncText">Online</span></p>
         </div>
-      </div>
+      </div></div>
+    <header class="titlebar">
       <div class="header-actions">
         <div class="user-chip" id="userBadge">User</div>
         <button type="button" class="btn-pill notice hidden" id="openNoticeBoardBtn">📢 Notice Board</button>
@@ -447,7 +447,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     <div id="teacherView" class="hidden">
       <div id="teacherChooser" class="panel chooser-panel">
         <h2>Select Your Work Section</h2>
-        <p class="sub">Aapko kis section ka kaam karna hai? Neeche se ek choose karein.</p>
+        <p class="sub">Choose the section you want to work on.</p>
         <div class="chooser-grid">
           <button type="button" class="chooser-card" id="chooseRegisterBtn">
             <div class="chooser-icon">🧑‍🎓</div>
@@ -466,13 +466,13 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
           </button>
           <button type="button" class="chooser-card" id="addSectionBtn">
             <div class="chooser-icon">➕</div>
-            <div class="chooser-title">Naya Button Jodein</div>
+            <div class="chooser-title">Add New Button</div>
             <div class="chooser-desc">Apna naya section banayein</div>
           </button>
           <button type="button" class="chooser-card" id="chooseExpenseBtn">
             <div class="chooser-icon">🧾</div>
             <div class="chooser-title">Expenses</div>
-            <div class="chooser-desc">Kharcha, net profit, profit split</div>
+            <div class="chooser-desc">Expenses, net profit, profit split</div>
           </button>
         </div>
       </div>
@@ -480,11 +480,11 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       <div id="teacherCustomSection" class="hidden">
         <div class="panel form-stack">
           <h2 id="customTitle"></h2>
-          <input type="text" id="itemText" maxlength="200" placeholder="Feature / jaankari likhein" />
+          <input type="text" id="itemText" maxlength="200" placeholder="Enter feature or information" />
           <input type="url" id="itemUrl" maxlength="300" placeholder="Link (optional, https://...)" />
-          <button type="button" class="btn-primary" id="addItemBtn">Add Karein</button>
+          <button type="button" class="btn-primary" id="addItemBtn">Add</button>
           <ul id="itemList"></ul>
-          <button type="button" class="btn-danger" id="delSectionBtn">Ye button hatayein</button>
+          <button type="button" class="btn-danger" id="delSectionBtn">Remove this button</button>
         </div>
       </div>
 
@@ -494,9 +494,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
             <h2>Student Management</h2>
           </div>
           <p style="font-size:13px; color:var(--text-muted); margin:0 0 14px;">
-            Yahan se naya student register karein ya kisi existing student ko delete karne ke liye request bhejein.
+            Register a new student, or send a request to delete an existing one.
           </p>
-          <div class="chooser-grid" style="grid-template-columns:1fr 1fr;">
+          <details class="allstu" id="allStu"><summary>All Students (<span id="allStuN">0</span>)</summary><ol id="allStuList"></ol></details>
+          <div class="chooser-grid" style="grid-template-columns:1fr 1fr;margin-top:14px">
             <button type="button" class="chooser-card" id="openRegisterModalBtn">
               <div class="chooser-icon">➕</div>
               <div class="chooser-title">Register New Student</div>
@@ -508,7 +509,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <div class="chooser-desc">Request deletion (needs partner approval)</div>
             </button>
           </div>
-          <details class="allstu" id="allStu"><summary>👥 All Students (<span id="allStuN">0</span>)</summary><ol id="allStuList"></ol></details>
+          
         </div>
       </div>
 
@@ -561,7 +562,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <div>
                 <label class="field-label">Class</label>
                 <select id="studentClass">
-                  <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+                  <option value="" selected>-- Choose class --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
                   <option>Class 5</option><option>Class 6</option><option>Class 7</option>
                   <option>Class 8</option><option>Class 9</option><option>Class 10</option>
                 </select>
@@ -577,13 +578,13 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
                   <option value="custom" id="customOptionLabel">Custom Amount...</option>
                 </select>
               </div>
-              <div class="custom-note" id="customNote">Tay fees (₹700) se alag amount par dusre partner ki permission zaroori hogi.</div>
+              <div class="custom-note" id="customNote">An amount other than the standard fee (₹700) needs your partner's approval.</div>
               <button type="submit" class="btn-primary" id="feeSubmitBtn">Submit Fee (Mark Paid)</button>
             </form>
           </div>
 
           <div class="only-exp panel">
-            <div class="panel-header"><h2>Add Expense (Kharcha)</h2></div>
+            <div class="panel-header"><h2>Add Expense</h2></div>
             <form id="expForm" class="form-stack">
               <div class="row-2">
                 <div>
@@ -633,7 +634,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
       <div id="teacherMarksSection" class="hidden">
         <div class="notice-banner">
-          <span><strong>Schedule:</strong> Weekly Test (Fixed <strong>30</strong> marks) + Friday Personality Development (Fixed <strong>20</strong> marks) ka score har <strong>Saturday shaam 7:00 PM</strong> notify hota hai.</span>
+          <span><strong>Schedule:</strong> Weekly Test (Fixed <strong>30</strong> marks) + Friday Personality Development (Fixed <strong>20</strong> marks) scores are notified every <strong>Saturday at 7:00 PM</strong> notify hota hai.</span>
         </div>
 
         <div class="panel">
@@ -642,14 +643,12 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
             <div class="row-2">
               <div>
                 <label class="field-label">Subject (Saturday Test)</label>
-                <select id="markSubject">
-                  <option>Maths</option><option>Science</option><option>English</option><option>SST</option><option>Hindi</option>
-                </select>
+                <select id="markSubject" required><option value="" selected>-- Choose subject --</option><option>Maths</option><option>Science</option><option>English</option><option>SST</option></select>
               </div>
               <div>
                 <label class="field-label">Class</label>
                 <select id="markClass">
-                  <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+                  <option value="" selected>-- Choose class --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
                   <option>Class 5</option><option>Class 6</option><option>Class 7</option>
                   <option>Class 8</option><option>Class 9</option><option>Class 10</option>
                 </select>
@@ -660,7 +659,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <select id="markStudentSelect" required></select>
             </div>
             <div class="row-2">
-              <div><label class="field-label">Test ki Date</label><input type="date" id="markDate" required /></div>
+              <div><label class="field-label">Test Date</label><input type="date" id="markDate" required /></div>
               <div><label class="field-label">Attendance</label><select id="markPresent"><option value="1">Present</option><option value="0">Absent</option></select></div>
             </div>
             <div class="row-2">
@@ -699,7 +698,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
           <div class="toggle-row">
             <div>
               <div class="toggle-label">Monthly Test Login Section</div>
-              <div class="toggle-desc">ON karne par login screen par "Monthly Test" tab dikhega jahan students apna phone number / code daal kar result dekh sakte hain.</div>
+              <div class="toggle-desc">When ON, the login screen shows a "Monthly Test" tab where students can see results using their phone number.</div>
             </div>
             <label class="switch">
               <input type="checkbox" id="monthlyToggle" />
@@ -714,8 +713,12 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         </div>
 
         <div class="panel">
-          <div class="panel-header"><h2>Recent Test Records</h2></div>
-          <ul id="tMarksList"></ul>
+          <button type="button" class="btn-primary" id="recentBtn" aria-expanded="false" style="width:100%">Recent Test Records</button>
+          <div id="recentBox" class="hidden" style="margin-top:12px">
+            <div class="subj-row"><button type="button" data-sub="Maths">Maths</button><button type="button" data-sub="Science">Science</button><button type="button" data-sub="English">English</button><button type="button" data-sub="SST">SST</button></div>
+            <div id="subjList"></div>
+            <ul id="tMarksList"></ul>
+          </div>
         </div>
       </div>
 
@@ -726,7 +729,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
             <button type="button" class="btn-secondary btn-sm" id="monthlyDbBackBtn">← Back</button>
           </div>
           <p style="font-size:13px; color:var(--text-muted); margin:0 0 14px;">
-            Student ka naam, class, score aur 10-digit phone number daalein. Phone number student ke login password ki tarah kaam karega.
+            Enter name, class, score and 10-digit phone number. The phone number works as the student's login password.
           </p>
           <form id="monthlyDbForm" class="form-stack">
             <div class="row-2">
@@ -737,7 +740,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <div>
                 <label class="field-label">Class</label>
                 <select id="monthlyClass">
-                  <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+                  <option value="" selected>-- Choose class --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
                   <option>Class 5</option><option>Class 6</option><option>Class 7</option>
                   <option>Class 8</option><option>Class 9</option><option>Class 10</option>
                 </select>
@@ -758,7 +761,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <input type="tel" id="monthlyPhone" inputmode="numeric" maxlength="10" placeholder="Enter 10-digit mobile number" required />
             </div>
             <div>
-              <label class="field-label" for="monthlyFile">📎 Upload File — Bachche ki copy (PDF, 5 MB tak)</label>
+              <label class="field-label" for="monthlyFile">📎 Upload File — Student's answer copy (PDF, up to 5 MB)</label>
               <input type="file" id="monthlyFile" accept="application/pdf" />
             </div>
             <button type="submit" class="btn-primary">Save Monthly Test Record</button>
@@ -777,7 +780,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
     <div id="parentView" class="hidden">
       <div class="notice-banner">
-        <span><strong>Weekly Update Notice:</strong> Weekly Test (Assessment + Friday Personality Development) ka score har <strong>Saturday shaam 7:00 PM</strong> notify hota hai.</span>
+        <span><strong>Weekly Update Notice:</strong> Weekly Test (Assessment + Friday Personality Development) scores are notified every <strong>Saturday at 7:00 PM</strong> notify hota hai.</span>
       </div>
 
       <div id="parentFeeBanner" class="fee-alert-banner hidden"></div>
@@ -802,7 +805,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
       <div class="panel">
         <div class="panel-header">
-          <h2>All-Class Student Comparison Table</h2>
+          <h2>Class Comparison Table</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <span class="pill pill-green">Best (≥75%)</span>
             <span class="pill pill-warn">Average (50–74%)</span>
@@ -875,7 +878,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
   <div class="modal-backdrop" id="noticeBoardModal">
     <div class="modal-box">
       <h3>📢 Send Notice to Parents</h3>
-      <p>Type karke bhejein — yeh notice turant sabhi parents ke phone par notification aur popup mein dikh jayega.</p>
+      <p>Type and send. This notice instantly reaches all parents as a notification and popup.</p>
       <div class="form-stack">
         <div>
           <label class="field-label" for="noticeTitleInput">Notice Heading</label>
@@ -883,7 +886,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         </div>
         <div>
           <label class="field-label" for="noticeMessageInput">Message</label>
-          <textarea id="noticeMessageInput" placeholder="Apna notice yahan type karein..."></textarea>
+          <textarea id="noticeMessageInput" placeholder="Type your notice here..."></textarea>
         </div>
       </div>
       <div class="modal-actions">
@@ -948,7 +951,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
   <div class="modal-backdrop" id="customModal">
     <div class="modal-box">
       <h3>Custom Fee Amount</h3>
-      <p>Tay fees <strong>₹700</strong> se kam ya zyada hone par dusre partner ki permission lagegi.</p>
+      <p>Any amount other than <strong>₹700</strong> needs your partner's approval.</p>
       <input type="number" id="modalFeeInput" placeholder="Enter Amount (₹)" min="0" />
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="modalCancel">Cancel</button>
@@ -981,7 +984,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         <div>
           <label class="field-label">Class</label>
           <select id="registerStudentClass">
-            <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+            <option value="" selected>-- Choose class --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
             <option>Class 5</option><option>Class 6</option><option>Class 7</option>
             <option>Class 8</option><option>Class 9</option><option>Class 10</option>
           </select>
@@ -997,12 +1000,12 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
   <div class="modal-backdrop" id="deleteStudentModal">
     <div class="modal-box">
       <h3>🗑️ Delete Student</h3>
-      <p>Pehle class select karein, phir us class ke sabhi students ki list dikhegi. Delete request partner ke paas approval ke liye jayegi.</p>
+      <p>Select a class to see its students. The delete request goes to your partner for approval.</p>
       <div class="form-stack">
         <div>
           <label class="field-label">Class</label>
           <select id="deleteStudentClass">
-            <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+            <option value="" selected>-- Choose class --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
             <option>Class 5</option><option>Class 6</option><option>Class 7</option>
             <option>Class 8</option><option>Class 9</option><option>Class 10</option>
           </select>
@@ -1035,7 +1038,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     <div class="modal-box">
       <h3 id="notifPopupTitle">Update</h3>
       <div class="modal-highlight" id="notifPopupBody"></div>
-      <button type="button" class="btn-primary" id="notifOkBtn" style="width:100%; margin-top:14px;">OK, Theek Hai</button>
+      <button type="button" class="btn-primary" id="notifOkBtn" style="width:100%; margin-top:14px;">OK</button>
     </div>
   </div>
 
@@ -1223,7 +1226,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       } catch (e) {
         syncDot.classList.add('offline');
         syncText.textContent = 'Offline';
-        alert('Save nahi hua: ' + (e.code || e.message));
+        alert('Could not save: ' + (e.code || e.message));
       }
     }
 
@@ -1282,7 +1285,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       changeSectionBtn.classList.toggle('hidden', !sec);
       if (sec === 'marks') renderTeacherMarks();
       if (sec === 'monthly') renderMonthlyList();
-      if (sec === 'fee' || sec === 'expense') renderTeacherFees();
+      if (sec === 'fee' || sec === 'expense' || sec === 'register' || sec === 'marks') renderTeacherFees();
     }
 
     document.getElementById('chooseFeeBtn').addEventListener('click', () => showTeacherSection('fee'));
@@ -1308,7 +1311,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const name = document.getElementById('registerStudentName').value.trim();
       const cls = document.getElementById('registerStudentClass').value;
       if (!name) { document.getElementById('registerStudentName').focus(); return; }
-      if (!cls) { alert('Pehle class chunein.'); return; }
+      if (!cls) { alert('Please choose a class.'); return; }
       let code = genCode();
       while (fees.some(x => x.code === code)) code = genCode();
       fees.unshift({ name, cls, code, amount: STANDARD_FEE, status: 'Unpaid', addedBy: session.user });
@@ -1326,7 +1329,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const cls = deleteStudentClassEl.value;
       const list = fees.filter(s => s.cls === cls);
       if (!list.length) {
-        deleteStudentSelectEl.innerHTML = `<option value="">${cls ? 'No students in ' + esc(cls) : 'Pehle class chunein'}</option>`;
+        deleteStudentSelectEl.innerHTML = `<option value="">${cls ? 'No students in ' + esc(cls) : 'Choose a class first'}</option>`;
         return;
       }
       deleteStudentSelectEl.innerHTML = `<option value="">-- Select Student (${esc(cls)}) --</option>` +
@@ -1370,7 +1373,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               </div>
               <button type="button" class="btn-del" title="Delete Notice" onclick="deleteNotice('${n.id}')">✕</button>
             </li>`).join('')
-        : '<li class="empty">Abhi koi notice bheja nahi gaya hai.</li>';
+        : '<li class="empty">No notices sent yet.</li>';
     }
 
     function renderStudentView() {
@@ -1657,7 +1660,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               const meta = perfMeta(r.combinedPct, r.tests);
               const isMe = highlightCode && r.code === highlightCode;
               return `
-                <tr class="${meta.rowCls} ${isMe ? 'row-me' : ''}">
+                <tr class="${highlightCode ? (i === 0 && r.tests ? 'top-1' : '') : meta.rowCls} ${isMe ? 'row-me' : ''}">
                   <td>#${i + 1} ${i === 0 && r.tests ? '🏆' : ''}</td>
                   <td>${esc(r.name)} ${isMe ? '<span class="pill pill-blue">Your Child</span>' : ''}</td>
                   <td>${esc(r.cls)}</td>
@@ -1961,9 +1964,9 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     document.getElementById('feeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const idx = fees.findIndex(f => f.code === byId('feeStudent').value && f.status !== 'Paid');
-      if (idx < 0) { alert('Pehle student ka naam chunein.'); return; }
+      if (idx < 0) { alert('Please select a student.'); return; }
       const first = { ...fees[idx], idx };
-      if (samePending(first) || pendingStudentDeletes.some(p => p.code === first.code)) { alert('Is student ki request pehle se pending hai.'); return; }
+      if (samePending(first) || pendingStudentDeletes.some(p => p.code === first.code)) { alert('A request for this student is already pending.'); return; }
       const amt = feeOptionEl.value === 'custom' && selectedCustomAmount !== null ? selectedCustomAmount : STANDARD_FEE;
       if (amt !== STANDARD_FEE) {
         pendingFees.unshift({ name: first.name, cls: first.cls, code: first.code, amount: amt, requestedBy: session.user });
@@ -1977,7 +1980,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const partner = session.user === 'Priyanshu Sir' ? 'Satyam Sir' : 'Priyanshu Sir';
       selectedCustomAmount = null; feeOptionEl.value = '700'; syncFeeUI();
       renderTeacherFees(); await pushState();
-      if (amt !== STANDARD_FEE && !syncDot.classList.contains('offline')) alert(`${first.name} ki ₹${amt} fee approval ke liye bheji gayi. ${partner} apne login se Approve karein.`);
+      if (amt !== STANDARD_FEE && !syncDot.classList.contains('offline')) alert(`${first.name} ki ₹${amt} fee sent for approval. ${partner} can approve it from their login.`);
     });
 
     document.getElementById('expForm').addEventListener('submit', async (e) => {
@@ -1987,7 +1990,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       e.target.reset(); selectedOtherExpense = null; expCategoryEl.value = 'Print';
       document.getElementById('expOtherOptionLabel').textContent = 'Other';
       renderTeacherFees(); await pushState();
-      if (!syncDot.classList.contains('offline')) alert(`Kharcha approval ke liye bheja gaya. ${session.user === 'Priyanshu Sir' ? 'Satyam Sir' : 'Priyanshu Sir'} ke Approve karne par hi judega.`);
+      if (!syncDot.classList.contains('offline')) alert(`Expense sent for approval. It is added only after ${session.user === 'Priyanshu Sir' ? 'Satyam Sir' : 'Priyanshu Sir'} approves it.`);
     });
 
     window.approveFee = async (i) => {
@@ -2096,6 +2099,15 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       renderTeacherFees(); renderTeacherMarks(); await pushState();
     };
 
+    function placeApprovals() {
+      const ap = byId('approvalPanel'), sec = teacherSection;
+      const host = byId({ register: 'teacherRegisterSection', marks: 'teacherMarksSection', fee: 'teacherFeeSection', expense: 'teacherFeeSection' }[sec]);
+      if (host && host.firstElementChild !== ap) host.prepend(ap);
+      let shown = 0;
+      ap.querySelectorAll('li').forEach(li => { const on = li.dataset.sec === sec; li.style.display = on ? '' : 'none'; if (on) shown++; });
+      ap.style.display = host && shown ? 'block' : 'none';
+    }
+
     function renderTeacherFees() {
       const paid = fees.map((f, idx) => ({ ...f, idx })).filter(f => f.status === 'Paid');
       const unpaid = fees.map((f, idx) => ({ ...f, idx })).filter(f => f.status !== 'Paid');
@@ -2120,32 +2132,33 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       document.getElementById('approvalList').innerHTML =
         pendingStudentDeletes.map((p, i) => {
           const appr = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
-          return `<li><div class="item-meta"><div class="item-title">Delete Student: ${esc(p.name)} (${esc(p.cls)} • ${esc(p.code)})</div><div class="item-sub">By ${esc(displayName(p.requestedBy))}</div></div>
-            <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveStudentDelete(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectStudentDelete(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectStudentDelete(${i},false)">Cancel</button>`}</div></li>`;
+          return `<li data-sec="register"><div class="item-meta"><div class="item-title">Delete Student: ${esc(p.name)} (${esc(p.cls)} • ${esc(p.code)})</div><div class="item-sub">By ${esc(displayName(p.requestedBy))}</div></div>
+            <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveStudentDelete(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectStudentDelete(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectStudentDelete(${i},false)">Undo</button>`}</div></li>`;
         }).join('') +
         pendingFees.map((p, i) => {
           const appr = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
-          return `<li><div class="item-meta"><div class="item-title">Fee: ${esc(p.name)} (${esc(p.cls)}) — ${fmt(p.amount)}</div><div class="item-sub">By ${esc(displayName(p.requestedBy))}</div></div>
-            <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveFee(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectFee(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectFee(${i},false)">Cancel</button>`}</div></li>`;
+          return `<li data-sec="fee"><div class="item-meta"><div class="item-title">Fee: ${esc(p.name)} (${esc(p.cls)}) — ${fmt(p.amount)}</div><div class="item-sub">By ${esc(displayName(p.requestedBy))}</div></div>
+            <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveFee(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectFee(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectFee(${i},false)">Undo</button>`}</div></li>`;
         }).join('') +
         pendingExpAdds.map(p => {
           const id = esc(p.id);
-          return `<li><div class="item-meta"><div class="item-title">Add Expense: ${esc(p.title)} — ${fmt(p.amount)}</div><div class="item-sub">By ${esc(displayName(p.requestedBy))} • Paid by ${esc(displayName(p.paidBy))}</div></div>
-            <div class="item-right">${session.user !== p.requestedBy ? `<button class="btn-sm btn-approve" onclick="approveExpAdd('${id}')">Approve</button><button class="btn-sm btn-reject" onclick="rejectExpAdd('${id}')">Reject</button>` : `<span class="pill pill-warn">Waiting</span><button class="btn-sm btn-reject" onclick="rejectExpAdd('${id}')">Cancel</button>`}</div></li>`;
+          return `<li data-sec="expense"><div class="item-meta"><div class="item-title">Add Expense: ${esc(p.title)} — ${fmt(p.amount)}</div><div class="item-sub">By ${esc(displayName(p.requestedBy))} • Paid by ${esc(displayName(p.paidBy))}</div></div>
+            <div class="item-right">${session.user !== p.requestedBy ? `<button class="btn-sm btn-approve" onclick="approveExpAdd('${id}')">Approve</button><button class="btn-sm btn-reject" onclick="rejectExpAdd('${id}')">Reject</button>` : `<span class="pill pill-warn">Waiting</span><button class="btn-sm btn-reject" onclick="rejectExpAdd('${id}')">Undo</button>`}</div></li>`;
         }).join('') +
         pendingExpDeletes.map((p, i) => {
           const appr = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
-          return `<li><div class="item-meta"><div class="item-title">Delete Expense: ${esc(p.title)} — ${fmt(p.amount)}</div><div class="item-sub">By ${esc(displayName(p.requestedBy))}</div></div>
-            <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveExpDelete(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectExpDelete(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectExpDelete(${i},false)">Cancel</button>`}</div></li>`;
+          return `<li data-sec="expense"><div class="item-meta"><div class="item-title">Delete Expense: ${esc(p.title)} — ${fmt(p.amount)}</div><div class="item-sub">By ${esc(displayName(p.requestedBy))}</div></div>
+            <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveExpDelete(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectExpDelete(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectExpDelete(${i},false)">Undo</button>`}</div></li>`;
         }).join('') +
         pendingMarkDeletes.map((p, i) => {
           const appr = p.requestedBy === 'Priyanshu Sir' ? 'Satyam' : 'Priyanshu Sir';
-          return `<li><div class="item-meta"><div class="item-title">Delete Marks: ${esc(p.studentName)} (${esc(p.cls)}) — ${esc(p.subject)} (${p.obtained}/${p.total})</div><div class="item-sub">By ${esc(displayName(p.requestedBy))}</div></div>
-            <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveMarkDelete(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectMarkDelete(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectMarkDelete(${i},false)">Cancel</button>`}</div></li>`;
+          return `<li data-sec="marks"><div class="item-meta"><div class="item-title">Delete Marks: ${esc(p.studentName)} (${esc(p.cls)}) — ${esc(p.subject)} (${p.obtained}/${p.total})</div><div class="item-sub">By ${esc(displayName(p.requestedBy))}</div></div>
+            <div class="item-right">${session.user === appr ? `<button class="btn-sm btn-approve" onclick="approveMarkDelete(${i})">Approve</button><button class="btn-sm btn-reject" onclick="rejectMarkDelete(${i},true)">Reject</button>` : `<button class="btn-sm btn-reject" onclick="rejectMarkDelete(${i},false)">Undo</button>`}</div></li>`;
         }).join('');
 
       const cats = {};
       expenses.forEach(e => { cats[e.category] = (cats[e.category] || 0) + Number(e.amount); });
+      placeApprovals();
       document.getElementById('catBreakdown').innerHTML = Object.entries(cats).map(([k, v]) => `<div class="chip">${esc(k)}: <strong>${fmt(v)}</strong></div>`).join('');
 
       const selectedCls = studentClassEl.value;
@@ -2153,7 +2166,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const clsPaid = paid.filter(f => f.cls === selectedCls);
 
       const stuSel = byId('feeStudent'), chosen = stuSel.value;
-      stuSel.innerHTML = `<option value="">${clsUnpaid.length ? '-- Student chunein --' : (selectedCls ? 'Is class me koi unpaid student nahi' : 'Pehle class chunein')}</option>` +
+      stuSel.innerHTML = `<option value="">${clsUnpaid.length ? '-- Select student --' : (selectedCls ? 'No unpaid students in this class' : 'Choose a class first')}</option>` +
         clsUnpaid.map(f => `<option value="${esc(f.code)}" ${samePending(f) ? 'disabled' : ''}>${esc(f.name)} (${esc(f.code)})${samePending(f) ? ' • Approval pending' : ''}</option>`).join('');
       if ([...stuSel.options].some(o => o.value === chosen && !o.disabled)) stuSel.value = chosen;
       document.getElementById('unpaidCount').textContent = clsUnpaid.length;
@@ -2170,7 +2183,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
                 <button class="btn-del" title="Request Delete Student" ${isDelPend ? 'disabled' : ''} onclick="requestDeleteStudent('${f.code}')">✕</button>
               </div></li>`;
           }).join('')
-        : `<li class="empty">${selectedCls ? `No unpaid students in ${esc(selectedCls)}.` : 'Pehle class chunein.'}</li>`;
+        : `<li class="empty">${selectedCls ? `No unpaid students in ${esc(selectedCls)}.` : 'Choose a class first.'}</li>`;
 
       document.getElementById('paidList').innerHTML = clsPaid.length
         ? clsPaid.map(f => {
@@ -2182,7 +2195,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
                 <button class="btn-del" title="Request Delete Student" ${isDelPend ? 'disabled' : ''} onclick="requestDeleteStudent('${f.code}')">✕</button>
               </div></li>`;
           }).join('')
-        : `<li class="empty">${selectedCls ? `No paid students in ${esc(selectedCls)}.` : 'Pehle class chunein.'}</li>`;
+        : `<li class="empty">${selectedCls ? `No paid students in ${esc(selectedCls)}.` : 'Choose a class first.'}</li>`;
 
       document.getElementById('expList').innerHTML = expenses.length
         ? expenses.map((e, i) => {
@@ -2202,7 +2215,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const cls = markClassEl.value;
       const list = fees.filter(s => s.cls === cls);
       if (!list.length) {
-        markStudentSelectEl.innerHTML = `<option value="">${cls ? 'No students in ' + esc(cls) : 'Pehle class chunein'}</option>`;
+        markStudentSelectEl.innerHTML = `<option value="">${cls ? 'No students in ' + esc(cls) : 'Choose a class first'}</option>`;
         return;
       }
       markStudentSelectEl.innerHTML = `<option value="">-- Select Student (${esc(cls)}) --</option>` +
@@ -2222,7 +2235,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const studentCode = markStudentSelectEl.value;
       const subject = markSubjectEl.value;
       if (!studentCode) return;
-      if (marks.some(m => m.studentCode === studentCode && m.subject === subject && m.date === byId('markDate').value)) { alert('Is date ki entry pehle se hai.'); return; }
+      if (marks.some(m => m.studentCode === studentCode && m.subject === subject && m.date === byId('markDate').value)) { alert('An entry for this date already exists.'); return; }
       const absent = byId('markPresent').value === '0';
 
       marks.unshift({
@@ -2237,8 +2250,20 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       renderTeacherMarks(); await pushState();
     });
 
+    let recentSub = '';
+    function drawSubject() {
+      document.querySelectorAll('.subj-row button').forEach(b => b.classList.toggle('on', b.dataset.sub === recentSub));
+      const rows = marks.filter(m => m.subject === recentSub && !m.absent).map(m => ({ m, s: fees.find(f => f.code === m.studentCode) })).filter(x => x.s);
+      byId('subjList').innerHTML = !recentSub ? '' : rows.length ? rows.map(x => `<div class="subj-item"><b>${esc(x.s.name)}</b><span>${esc(x.s.cls)} • ${esc(x.m.date)} • ${x.m.obtained}/${x.m.total || FIXED_WEEKLY_TOTAL}</span></div>`).join('') : `<p>No student has taken a ${esc(recentSub)} test yet.</p>`;
+      byId('tMarksList').classList.toggle('hidden', !!recentSub);
+      const days = byId('testDays'); if (days) days.classList.toggle('hidden', !!recentSub);
+    }
+    byId('recentBtn').onclick = e => e.currentTarget.setAttribute('aria-expanded', !byId('recentBox').classList.toggle('hidden'));
+    document.querySelectorAll('.subj-row button').forEach(b => b.onclick = () => { recentSub = recentSub === b.dataset.sub ? '' : b.dataset.sub; drawSubject(); });
+
     function renderTeacherMarks() {
-      const md = byId('markDate'); if (!md.value) md.value = new Date().toLocaleDateString('en-CA');
+      queueMicrotask(drawSubject);
+      const md = byId('markDate'), sat = new Date(); sat.setDate(sat.getDate() + (6 - sat.getDay() + 7) % 7); md.value = sat.toLocaleDateString('en-CA'); md.readOnly = true;
       byId('markPresent').onchange = e => ['markObtained', 'pdObtained'].forEach(id => { byId(id).disabled = e.target.value === '0'; });
       populateMarkStudentDropdown();
       document.getElementById('tLeaderboardWrap').innerHTML = buildTableHTML(computeLeaderboard());
@@ -2284,7 +2309,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const total = 50;
       const phone = document.getElementById('monthlyPhone').value.replace(/\D/g, '');
       if (!name) return;
-      if (!cls) { alert('Pehle class chunein.'); return; }
+      if (!cls) { alert('Please choose a class.'); return; }
       if (!/^[6-9]\d{9}$/.test(phone)) {
         alert('Please enter a valid 10-digit Indian mobile number (starting 6-9).');
         return;
@@ -2292,11 +2317,11 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const form = e.target, file = byId('monthlyFile').files[0], saveBtn = form.querySelector('[type=submit]');
       let copy = {};
       if (file) {
-        if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { alert('Sirf PDF file chunein.'); return; }
-        if (file.size > 5 * 1024 * 1024) { alert('PDF 5 MB se chhoti honi chahiye.'); return; }
-        saveBtn.disabled = true; saveBtn.textContent = 'Copy upload ho rahi hai...';
+        if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { alert('Please choose a PDF file.'); return; }
+        if (file.size > 5 * 1024 * 1024) { alert('The PDF must be smaller than 5 MB.'); return; }
+        saveBtn.disabled = true; saveBtn.textContent = 'Uploading copy...';
         try { copy = await uploadCopy(file); }
-        catch (err) { alert('Copy upload nahi hui: ' + (err.code || err.message) + '\nRecord save nahi hua.'); return; }
+        catch (err) { alert('Copy upload failed: ' + (err.code || err.message) + '\nThe record was not saved.'); return; }
         finally { saveBtn.disabled = false; saveBtn.textContent = 'Save Monthly Test Record'; }
       }
       const existingIdx = monthlyRecords.findIndex(r => r.phone === phone);
@@ -2368,7 +2393,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               </div>
             </li>`;
           }).join('')
-        : '<li class="empty">Abhi koi monthly test record nahi hai.</li>';
+        : '<li class="empty">No monthly test records yet.</li>';
     }
 
     function renderMonthlyResult() {
@@ -2395,37 +2420,23 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       cb.classList.toggle('hidden', !rec.copy);
       cb.onclick = () => openCopy(rec.copy, rec.parts);
 
-      const tableHTML = `
-        <table>
-          <thead>
-            <tr>
-              <th>Rank</th>
-              <th>Student</th>
-              <th>Class</th>
-              <th>Score</th>
-              <th>Percentage</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${sorted.map((r, i) => {
-              const pct = r.total ? Math.round((r.score / r.total) * 100) : 0;
-              const isMe = r.phone === rec.phone;
-              let rankCls = '';
-              let medal = '';
-              if (i === 0) { rankCls = 'top-1'; medal = '<span class="medal">🥇</span>'; }
-              else if (i === 1) { rankCls = 'top-2'; medal = '<span class="medal">🥈</span>'; }
-              else if (i === 2) { rankCls = 'top-3'; medal = '<span class="medal">🥉</span>'; }
-              return `<tr class="${rankCls} ${isMe ? 'row-me' : ''}">
-                <td>${medal}#${i + 1}</td>
-                <td>${esc(r.name)} ${isMe ? '<span class="pill pill-blue">You</span>' : ''}</td>
-                <td>${esc(r.cls)}</td>
-                <td>${r.score}/${r.total}</td>
-                <td><strong>${pct}%</strong></td>
-              </tr>`;
-            }).join('')}
-          </tbody>
-        </table>`;
-      document.getElementById('mLeaderboardWrap').innerHTML = tableHTML;
+      const avg = Math.round(sorted.reduce((t, r) => t + (r.total ? r.score / r.total * 100 : 0), 0) / sorted.length);
+      const cards = sorted.map((r, i) => {
+        const pct = r.total ? Math.round(r.score / r.total * 100) : 0;
+        const band = pct >= 75 ? 'good' : pct >= 50 ? 'mid' : pct >= 35 ? 'low' : 'weak';
+        const stu = fees.find(f => f.name.trim().toLowerCase() === r.name.trim().toLowerCase() && f.cls === r.cls);
+        const wk = stu ? marks.filter(m => m.studentCode === stu.code && !m.absent) : [];
+        const wp = wk.length ? Math.round(wk.reduce((t, m) => t + m.obtained / (m.total || FIXED_WEEKLY_TOTAL) * 100, 0) / wk.length) : null;
+        let note = pct >= 90 ? 'बहुत शानदार प्रदर्शन। बच्चे की सराहना करें और कठिन प्रश्नों का अभ्यास कराएँ।'
+          : pct >= 75 ? 'अच्छा प्रदर्शन। गलत हुए प्रश्न दोबारा हल कराएँ ताकि अंक और बढ़ें।'
+          : pct >= 50 ? 'ठीक प्रयास। रोज़ 30 मिनट दोहराव कराएँ और कमज़ोर अध्याय पर ध्यान दें।'
+          : pct >= 35 ? 'और मेहनत की ज़रूरत है। रोज़ पढ़ाई का समय तय करें और कॉपी जाँचते रहें।'
+          : 'विशेष ध्यान ज़रूरी है। कृपया शिक्षक से मिलें और रोज़ बुनियादी अभ्यास कराएँ।';
+        note += pct >= avg ? ` इस टेस्ट में प्राप्तांक सभी बच्चों के औसत (${avg}%) के बराबर या उससे ऊपर हैं।` : ` इस टेस्ट में प्राप्तांक सभी बच्चों के औसत (${avg}%) से कम हैं।`;
+        if (wp !== null) note += wp > pct + 10 ? ` साप्ताहिक टेस्ट का औसत ${wp}% है, इसलिए परीक्षा से पहले पूरा दोहराव कराएँ।` : wp < pct - 10 ? ` साप्ताहिक टेस्ट का औसत ${wp}% है, हर सप्ताह की तैयारी पर भी ध्यान दें।` : ` साप्ताहिक टेस्ट का औसत भी लगभग ${wp}% है।`;
+        return `<div class="mcard ${band} ${r.phone === rec.phone ? 'me' : ''}"><div class="mhead"><span class="mrank">${['🥇','🥈','🥉'][i] || '#' + (i + 1)}</span><div><b>${esc(r.name)}</b><small>${esc(r.cls)}${r.phone === rec.phone ? ' • Your Child' : ''}</small></div><strong>${r.score}/${r.total}<small>${pct}%</small></strong></div></div><p class="mnote" lang="hi"><b>टिप्पणी:</b> ${note}</p>`;
+      }).join('');
+      document.getElementById('mLeaderboardWrap').innerHTML = cards;
 
       let remark = '';
       if (myPct >= 90) remark = `🏆 Excellent, ${rec.name}! Aap top performers mein hain. Isse bhi behtar karte rahiye!`;
@@ -2461,7 +2472,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const lb = computeLeaderboard();
       const myRow = lb.find(r => r.code === stu.code);
       document.getElementById('pAvgPct').textContent = myRow && myRow.tests ? `${myRow.combinedPct}%` : '0%';
-      document.getElementById('pComparisonWrap').innerHTML = buildTableHTML(lb, stu.code);
+      document.getElementById('pComparisonWrap').innerHTML = buildTableHTML(computeLeaderboard().filter(r => r.cls === stu.cls), stu.code);
 
       const myMarks = marks.filter(m => m.studentCode === stu.code);
       const bySub = {};
@@ -2854,8 +2865,8 @@ const STORE=doc(db,"makeeezy","sharedState");
 const data={site:{},bank:{},quiz:{},inqSeen:{},adm:{}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const save=(n,v)=>setDoc(STORE,{["addon_"+n]:v},{merge:true}).catch(e=>alert("Save nahi hua: "+e.message));
-const remove=(n,path)=>updateDoc(STORE,{["addon_"+n+"."+path]:deleteField()}).catch(e=>alert("Delete nahi hua: "+e.message));
+const save=(n,v)=>setDoc(STORE,{["addon_"+n]:v},{merge:true}).catch(e=>alert("Could not save: "+e.message));
+const remove=(n,path)=>updateDoc(STORE,{["addon_"+n+"."+path]:deleteField()}).catch(e=>alert("Could not delete: "+e.message));
 
 function modal(html){
   const m=document.createElement("div");m.className="mx";
@@ -3101,23 +3112,23 @@ function openDoubt(st){
   m.onclose=()=>{closed=true;rec?.stop()};
 }
 async function doubtHistory(){
-  const m=modal(`<h3>🧠 AI Doubt History</h3><select id="hc"><option value="">Load ho raha hai... ▾</option></select><select id="hs" hidden></select><div id="hr"></div>`);
+  const m=modal(`<h3>🧠 AI Doubt History</h3><select id="hc"><option value="">Loading... ▾</option></select><select id="hs" hidden></select><div id="hr"></div>`);
   const hc=m.q("#hc"),hs=m.q("#hs"),out=m.q("#hr");let all=[];
   try{all=(await getDocs(collection(db,"doubts"))).docs.filter(d=>!uniHidden.has(d.id)).map(d=>d.data());all.forEach(d=>d.code=window.newCode(d.code));
     const asked=new Set(all.map(d=>String(d.code))),cl=[...new Set(students.filter(s=>asked.has(String(s.code))).map(s=>parseInt(String(s.cls).replace(/\D/g,""),10)).filter(Boolean))].sort((a,b)=>a-b);
-    hc.innerHTML=`<option value="">${cl.length?"Kaunsi class?":"Abhi kisi ne doubt nahi poochha"} ▾</option>`+cl.map(c=>`<option value="${c}">Class ${c}</option>`).join("")}catch(e){out.innerHTML="<p>History nahi khuli. Firebase me naye Rules Publish karein.</p>"}
+    hc.innerHTML=`<option value="">${cl.length?"Which class?":"No doubts asked yet"} ▾</option>`+cl.map(c=>`<option value="${c}">Class ${c}</option>`).join("")}catch(e){out.innerHTML="<p>Could not load history. Publish the new Rules in Firebase karein.</p>"}
   hc.onchange=()=>{out.innerHTML="";hs.hidden=!hc.value;const list=students.filter(s=>String(s.cls)==="Class "+hc.value&&all.some(d=>d.code===String(s.code)));
-    hs.innerHTML=`<option value="">${list.length?"Bachcha chunein":"Is class me koi bachcha nahi"} ▾</option>`+list.map(s=>`<option value="${esc(s.code)}">${esc(s.name)} (${esc(s.code)}) – ${all.filter(d=>d.code===String(s.code)).length} doubt</option>`).join("")};
+    hs.innerHTML=`<option value="">${list.length?"Select student":"No students in this class"} ▾</option>`+list.map(s=>`<option value="${esc(s.code)}">${esc(s.name)} (${esc(s.code)}) – ${all.filter(d=>d.code===String(s.code)).length} doubt</option>`).join("")};
   hs.onchange=()=>{out.innerHTML="";if(!hs.value)return;const list=all.filter(d=>d.code===hs.value).sort((a,b)=>a.at-b.at);
-    if(!list.length){out.innerHTML="<p>Is bachche ne abhi koi doubt nahi poochha.</p>";return}
+    if(!list.length){out.innerHTML="<p>This student has not asked any doubt yet.</p>";return}
     for(const d of list){const t=document.createElement("small");t.textContent=new Date(+d.at).toLocaleString("en-IN")+" · Class "+d.cls;out.append(t);bubble(out,"me",String(d.q),Date.now()-d.at<7*864e5?d.img:"");bubble(out,"ai",String(d.a))}};
 }
 
-const liveBtn=btn("","chooser-card",()=>{const on=!data.site.live;data.site={...data.site,live:on};drawLive();save("site",{live:on})});
+const liveBtn=btn("","live-toggle",()=>{const on=!data.site.live;data.site={...data.site,live:on};drawLive();save("site",{live:on})});
 const liveBar=document.createElement("div");liveBar.className="livebar hidden";liveBar.textContent="🔴 Class chal rahi hai";
 $("parentView").prepend(liveBar);
-$("teacherChooser").querySelector(".chooser-grid").prepend(liveBtn);
-function drawLive(){const on=!!data.site.live;liveBar.classList.toggle("hidden",!on);liveBtn.textContent=on?"🔴 Class Live: ON":"⚪ Class Live: OFF"}
+$("teacherChooser").querySelector(".chooser-grid").before(liveBtn);
+function drawLive(){const on=!!data.site.live;liveBar.classList.toggle("hidden",!on);liveBtn.classList.toggle("on",on);liveBtn.setAttribute("aria-pressed",on);liveBtn.innerHTML=`<i></i><span>Class Live</span><b>${on?"ON":"OFF"}</b>`}
 drawLive();
 for(const i of document.querySelectorAll('input[type="password"]')){
   const w=document.createElement("span");w.className="pw";i.before(w);
@@ -3173,7 +3184,7 @@ let inqTab=null,inqList=[],inqStop=null,inqView=null,advList=[],advStop=null;
 const paintInq=()=>{if(!inqView?.isConnected)return;
   if(inqTab===null){const ap=inqList.filter(d=>data.adm[d.id]).length;inqView.innerHTML=`<p>Pending: <b>${inqList.length-ap}</b> · Approved: <b>${ap}</b></p>`;return}
   const l=inqList.filter(d=>!!data.adm[d.id]===inqTab).sort((a,b)=>b.at-a.at);
-  inqView.innerHTML=l.length?"":"<p>Is list me abhi koi nahi hai.</p>";
+  inqView.innerHTML=l.length?"":"<p>Nothing in this list yet.</p>";
   for(const d of l){const box=document.createElement("div");box.innerHTML=inqRows([d]);
     box.append(btn(inqTab?"↩ Pending me bhejein":"✅ Admission Approve","btn-primary btn-sm",()=>{data.adm={...data.adm,[d.id]:!inqTab};save("adm",{[d.id]:!inqTab});paintInq()}));
     inqView.append(box)}
@@ -3191,7 +3202,7 @@ function inqAlert(){
   const who=me(),last=+data.inqSeen[who]||0,fresh=inqList.filter(d=>+d.at>last);
   if(!fresh.length)return;
   const top=Math.max(...fresh.map(d=>+d.at));
-  const m=modal(`<h3>🔔 Nayi Admission Inquiry (${fresh.length})</h3>${inqRows(fresh)}<button type="button" class="btn-gold" id="ok">Haan, dekh liya — OK</button>`);
+  const m=modal(`<h3>🔔 Nayi Admission Inquiry (${fresh.length})</h3>${inqRows(fresh)}<button type="button" class="btn-gold" id="ok">OK, Seen</button>`);
   m.classList.add("inqpop");m.q(".x").remove();
   m.q("#ok").onclick=()=>{data.inqSeen={...data.inqSeen,[who]:top};save("inqSeen",{[who]:top});m.remove();inqAlert();advAlert()};
 }
@@ -3201,7 +3212,7 @@ function advAlert(){
   const key=me()+"_adv",last=+data.inqSeen[key]||0,fresh=advList.filter(d=>+d.at>last);
   if(!fresh.length)return;
   const top=Math.max(...fresh.map(d=>+d.at));
-  const m=modal(`<h3>🔔 Parent Request / Advice aayi hai (${fresh.length})</h3>${advRows(fresh)}<button type="button" class="btn-gold" id="ok">Haan, dekh liya — OK</button>`);
+  const m=modal(`<h3>🔔 New Parent Request / Advice (${fresh.length})</h3>${advRows(fresh)}<button type="button" class="btn-gold" id="ok">OK, Seen</button>`);
   m.classList.add("inqpop");m.q(".x").remove();
   m.q("#ok").onclick=()=>{data.inqSeen={...data.inqSeen,[key]:top};save("inqSeen",{[key]:top});m.remove();inqAlert();advAlert()};
 }
@@ -3216,7 +3227,7 @@ function inqWatch(){
 new MutationObserver(inqWatch).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 
 /* ---------- TEACHER: buttons, fields, ideas, quiz list ---------- */
-const IDEAS=["Aaj ke chapter par 5 rapid-fire sawal poochhein.","Is hafte ke quiz topper ki taareef notice board par karein.","Ek 10-minute doubt session rakhein.","Bacchon se ek concept unke shabdon mein samjhane ko kahein.","Kal ke lesson ka ek chhota revision note button banayein.","Science ka ek ghar par ho sakne wala experiment dein.","Pichhle test ke 3 sabse zyada galat sawal dobara samjhayein.","Ek English word of the day dein.","Time-table banana sikhayein.","Ek mental maths challenge dein.","Important formulas ka button banayein.","Parents ke liye ek study tip bhejein.","Bacchon se poochhein ki kaunsa topic mushkil lag raha hai."];
+const IDEAS=["Ask 5 rapid-fire questions on today's chapter.","Praise this week's quiz topper on the notice board.","Hold a 10-minute doubt session.","Ask students to explain one concept in their own words.","Create a short revision note button for yesterday's lesson.","Give a science experiment that can be done at home.","Re-explain the 3 most missed questions from the last test.","Share an English word of the day.","Teach students to make a timetable.","Give a mental maths challenge.","Create a button for important formulas.","Send parents one study tip.","Ask students which topic feels difficult."];
 const card=(icon,title,desc,fn)=>{const b=btn("","chooser-card",fn);b.innerHTML=`<div class="chooser-icon">${icon}</div><div class="chooser-title">${title}</div><div class="chooser-desc">${desc}</div>`;return b};
 
 function manageButtons(){
@@ -3225,19 +3236,19 @@ function manageButtons(){
     m.body.innerHTML="<h3>➕ Student Buttons</h3>";
     for(const[id,s]of Object.entries(data.site.buttons||{})){
       const row=document.createElement("div");row.className="mxrow";
-      row.append(btn("✏️ "+s.name,"btn-secondary",()=>edit(id)),btn("Delete","btn-del",async()=>{if(await ask("Ye button delete karein?")){await remove("site","buttons."+id);draw()}}));
+      row.append(btn("✏️ "+s.name,"btn-secondary",()=>edit(id)),btn("Delete","btn-del",async()=>{if(await ask("Delete this button?")){await remove("site","buttons."+id);draw()}}));
       m.body.append(row);
     }
-    m.body.append(btn("➕ Naya button banayein","btn-gold",pickPlace));
+    m.body.append(btn("➕ Create new button","btn-gold",pickPlace));
   };
   const pickPlace=()=>{
-    m.body.innerHTML="<h3>📍 Step 1: Button kahan banana hai?</h3><p>Student portal me jagah chunein.</p>";
+    m.body.innerHTML="<h3>📍 Step 1: Where should the button go?</h3><p>Choose a place in the student portal.</p>";
     for(const[k,label]of Object.entries(PLACES))m.body.append(btn(label,"btn-secondary placebtn",()=>askName(k)));
-    m.body.append(btn("⬅ Peeche","btn-pill",draw));
+    m.body.append(btn("⬅ Back","btn-pill",draw));
   };
   const askName=place=>{
-    m.body.innerHTML=`<h3>✏️ Step 2: Button ka naam</h3><p>Jagah: <b>${PLACES[place]}</b></p><form><label class="field-label">Is pyaare button ka naam kya rakhein?</label><input id="bn" maxlength="30" required placeholder="Jaise: 📚 Homework"><button class="btn-gold">OK ➜</button></form>`;
-    m.q("form").onsubmit=e=>{e.preventDefault();const name=m.q("#bn").value.trim();if(name)edit("b"+Date.now(),{name,place,fields:[{l:"Jaankari / Link",v:""}]})};
+    m.body.innerHTML=`<h3>✏️ Step 2: Button name</h3><p>Place: <b>${PLACES[place]}</b></p><form><label class="field-label">What should this button be called?</label><input id="bn" maxlength="30" required placeholder="e.g. 📚 Homework"><button class="btn-gold">OK ➜</button></form>`;
+    m.q("form").onsubmit=e=>{e.preventDefault();const name=m.q("#bn").value.trim();if(name)edit("b"+Date.now(),{name,place,fields:[{l:"Details / Link",v:""}]})};
     m.q("#bn").focus();
   };
   const edit=(id,start)=>{
@@ -3252,7 +3263,7 @@ function manageButtons(){
         m.body.append(box);
       });
       const row=document.createElement("div");row.className="mxrow";
-      row.append(btn("+ Field","btn-secondary",async()=>{const l=(await ask("Field ka naam kya hai?","Jaise: Homework"))?.trim();if(l){s.fields.push({l,v:""});paint()}}),
+      row.append(btn("+ Field","btn-secondary",async()=>{const l=(await ask("Field name?","e.g. Homework"))?.trim();if(l){s.fields.push({l,v:""});paint()}}),
         btn("Save","btn-primary",async()=>{await save("site",{buttons:{[id]:s}});draw()}));
       m.body.append(row);
     };
@@ -3261,32 +3272,32 @@ function manageButtons(){
   draw();
 }
 async function quizTools(){
-  const m=modal(`<h3>📊 Daily Quiz Manager</h3><select id="mc"><option value="">Kis class ki progress? ▾</option>${regClasses().map(c=>`<option value="${c}">Class ${c}</option>`).join("")}</select><select id="ms" hidden></select><div id="mr"></div>`);
+  const m=modal(`<h3>📊 Daily Quiz Manager</h3><select id="mc"><option value="">Which class? ▾</option>${regClasses().map(c=>`<option value="${c}">Class ${c}</option>`).join("")}</select><select id="ms" hidden></select><div id="mr"></div>`);
   const mc=m.q("#mc"),ms=m.q("#ms"),out=m.q("#mr");let tries=[],board=[];
-  out.innerHTML="<p>Load ho raha hai...</p>";
+  out.innerHTML="<p>Loading...</p>";
   try{[tries,board]=await Promise.all(["quizPhones","quizBoard"].map(async n=>(await getDocs(collection(db,n))).docs.map(d=>d.data())));out.innerHTML="";tries.forEach(t=>{if(t.code)t.code=window.newCode(t.code)});tries=tries.filter(t=>!["admission","advice","usage"].includes(t.group))}
-  catch(e){out.innerHTML="<p>Data nahi khula. Firebase me naye Rules Publish karein.</p>"}
+  catch(e){out.innerHTML="<p>Could not load data. Publish the new Rules in Firebase.</p>"}
   let people=[];
   mc.onchange=()=>{
     out.innerHTML="";ms.hidden=!mc.value;if(!mc.value)return;const cls=+mc.value;
     const reg=students.filter(s=>String(s.cls)==="Class "+cls).map(s=>({label:`${s.name} (${s.code})`,list:tries.filter(t=>t.code===String(s.code).toUpperCase())}));
     const other={};tries.filter(t=>+t.cls===cls&&!t.code).forEach(t=>(other[t.phone]=other[t.phone]||{label:`${t.name} (${t.phone}, bina code)`,list:[]}).list.push(t));
     people=reg.concat(Object.values(other));
-    ms.innerHTML=`<option value="">${people.length?"Bachcha chunein":"Is class me koi bachcha nahi"} ▾</option>`+people.map((p,i)=>`<option value="${i}">${esc(p.label)} – ${p.list.length} quiz</option>`).join("");
+    ms.innerHTML=`<option value="">${people.length?"Select student":"No students in this class"} ▾</option>`+people.map((p,i)=>`<option value="${i}">${esc(p.label)} – ${p.list.length} quiz</option>`).join("");
   };
   ms.onchange=()=>{
     out.innerHTML="";if(ms.value==="")return;const p=people[+ms.value],list=[...p.list].sort((a,b)=>b.at-a.at);
-    if(!list.length){out.innerHTML="<p>Is bachche ne abhi koi quiz nahi diya. Use Daily Quiz dene ko kahein (student code ke saath).</p>";return}
+    if(!list.length){out.innerHTML="<p>This student has not taken a quiz yet. Ask them to take the Daily Quiz using their student code.</p>";return}
     const pct=(c,n)=>n?Math.round(c/n*100):0,sum=(a,k)=>a.reduce((x,y)=>x+(Number(y[k])||0),0);
     const subs={};list.forEach(t=>{const s=subs[t.sub]=subs[t.sub]||{c:0,n:0,topics:{}};s.c+=+t.score||0;s.n+=+t.total||0;
       (t.topics||[]).forEach(x=>{const k=t.ch+" → "+x.t,o=s.topics[k]=s.topics[k]||{c:0,n:0};o.c+=+x.c||0;o.n+=+x.n||0})});
     const all=pct(sum(list,"score"),sum(list,"total"));
     const ranked=Object.entries(subs).map(([k,s])=>[k,pct(s.c,s.n),s]).sort((a,b)=>a[1]-b[1]);
-    const remark=all>=80?"Bahut achha pradarshan. Ab mushkil (application) sawal aur doosre bachchon ko samjhane ka mauka dein.":all>=50?"Ausat pradarshan. Neeche wale kamzor topics ka 15 minute revision aur chhota test karayein.":"Buniyaad majboot karne ki zaroorat hai. Ek baar me ek topic lein, udaharan se samjhayein aur har chhoti pragati par shabashi dein.";
-    out.innerHTML=`<p><b>${esc(p.label)}</b><br>Kul: <b>${all}%</b> · ${list.length} quiz<br>${remark}<br>Sabse zyada dhyan: <b>${esc(ranked[0][0])}</b> (${ranked[0][1]}%)</p>`+
+    const remark=all>=80?"Very good performance. Give harder application questions and chances to explain to others.":all>=50?"Average performance. Revise the weak topics below for 15 minutes and give a short test.":"Buniyaad majboot karne ki zaroorat hai. Ek baar me ek topic lein, udaharan se samjhayein aur har chhoti pragati par shabashi dein.";
+    out.innerHTML=`<p><b>${esc(p.label)}</b><br>Overall: <b>${all}%</b> · ${list.length} quiz<br>${remark}<br>Needs most attention: <b>${esc(ranked[0][0])}</b> (${ranked[0][1]}%)</p>`+
       ranked.map(([k,v,s])=>{const weak=Object.entries(s.topics).map(([t,o])=>[t,pct(o.c,o.n)]).filter(x=>x[1]<60).sort((a,b)=>a[1]-b[1]).slice(0,6);
-        return`<div class="mxcard" style="margin-top:8px"><b>${esc(k)} – ${v}%</b><div class="mxbar"><i style="width:${v}%"></i></div>${weak.length?"Kamzor topics:<br>"+weak.map(x=>`• ${esc(x[0])} (${x[1]}%)`).join("<br>"):"Koi topic kamzor nahi ✅"}</div>`}).join("")+
-      `<h3 style="margin-top:14px">🏆 Quiz aur position</h3>`+list.map(t=>{const b=rank(board.filter(x=>x.g===t.group)),k=b.findIndex(x=>x.id===t.pid);
+        return`<div class="mxcard" style="margin-top:8px"><b>${esc(k)} – ${v}%</b><div class="mxbar"><i style="width:${v}%"></i></div>${weak.length?"Weak topics:<br>"+weak.map(x=>`• ${esc(x[0])} (${x[1]}%)`).join("<br>"):"No weak topics ✅"}</div>`}).join("")+
+      `<h3 style="margin-top:14px">🏆 Quizzes and rank</h3>`+list.map(t=>{const b=rank(board.filter(x=>x.g===t.group)),k=b.findIndex(x=>x.id===t.pid);
         return`<div class="mxvid"><span>${esc(t.sub)} · ${esc(t.ch)}<br><small>${new Date(+t.at).toLocaleDateString("en-IN")} · 📱 ${esc(t.phone)}${k>=0?` · Rank ${k+1}/${b.length} ${["🥇","🥈","🥉"][k]||""}`:""}</small></span><b>${esc(t.score)}/${esc(t.total)}</b></div>`}).join("");
   };
 }
@@ -3299,16 +3310,16 @@ async function courseSetup(){
   let loaded=true;
   try{(await getDocs(collection(db,"courseProgress"))).docs.forEach(d=>{rec[d.data().code]=d.data()})}catch(e){loaded=false}
   const report=list=>{
-    if(!loaded)return"<p>Progress nahi khuli. Internet check karein.</p>";
+    if(!loaded)return"<p>Could not load progress. Check your internet.</p>";
     const rows=students.map(s=>{const r=rec[String(s.code).toUpperCase()];if(!r)return null;
       const v=typeof r.list==="string"?(r.list===list?r:null):r.list?.[list];return v&&v.total?{s,done:Math.min(+v.done||0,+v.total),total:+v.total}:null}).filter(Boolean).sort((a,b)=>b.done/b.total-a.done/a.total);
-    return rows.length?`<small>📈 Is playlist par ${rows.length} student</small>`+rows.map(x=>`<div class="mxvid"><span>${esc(x.s.name)} (${esc(x.s.code)})</span><b>${x.done}/${x.total}</b></div><div class="mxbar"><i style="width:${Math.round(x.done/x.total*100)}%"></i></div>`).join(""):"<small>Is playlist ko abhi kisi ne shuru nahi kiya.</small>"};
+    return rows.length?`<small>📈 ${rows.length} students on this playlist</small>`+rows.map(x=>`<div class="mxvid"><span>${esc(x.s.name)} (${esc(x.s.code)})</span><b>${x.done}/${x.total}</b></div><div class="mxbar"><i style="width:${Math.round(x.done/x.total*100)}%"></i></div>`).join(""):"<small>No one has started this playlist yet.</small>"};
   const draw=()=>{box.innerHTML="";
     Object.keys(lists).sort().forEach((key,n)=>{const p=lists[key],d=document.createElement("div");d.className="inq";
-      d.innerHTML=`<div class="inqh"><b>Playlist ${n+1}</b><label class="sw"><input type="checkbox" ${p.on?"checked":""}><i></i></label></div><input class="u" placeholder="https://youtube.com/playlist?list=..." value="${p.list?"https://youtube.com/playlist?list="+esc(p.list):""}"><div class="rp">${p.on&&p.list?report(p.list):"<small>OFF hai: bachchon ko nahi dikhegi.</small>"}</div>`;
+      d.innerHTML=`<div class="inqh"><b>Playlist ${n+1}</b><label class="sw"><input type="checkbox" ${p.on?"checked":""}><i></i></label></div><input class="u" placeholder="https://youtube.com/playlist?list=..." value="${p.list?"https://youtube.com/playlist?list="+esc(p.list):""}"><div class="rp">${p.on&&p.list?report(p.list):"<small>OFF: hidden from students.</small>"}</div>`;
       const sw=d.querySelector(".sw input"),u=d.querySelector(".u");
       const commit=async()=>{const id=u.value.match(/[?&]list=([\w-]+)/)?.[1]||"";
-        if((sw.checked||u.value.trim())&&!id){sw.checked=p.on;return alert("Sahi playlist link daalein")}
+        if((sw.checked||u.value.trim())&&!id){sw.checked=p.on;return alert("Enter a valid playlist link")}
         p.list=id;p.on=sw.checked;const all={...lists};
         await save("site",{lists:all,courseOn:Object.values(all).some(x=>x.on&&x.list)});draw()};
       sw.onchange=commit;d.append(btn("Save link","btn-primary btn-sm",commit));
@@ -3349,7 +3360,7 @@ async function openCourse(st,pick){
 /* ---------- SCREEN SETUP ---------- */
 const grid=document.querySelector("#teacherChooser .chooser-grid");
 const oldAdd=$("addSectionBtn");
-const newAdd=card("➕","Naya Button Jodein","Students ke liye button aur fields",manageButtons);
+const newAdd=card("➕","Add New Button","Students ke liye button aur fields",manageButtons);
 newAdd.id="addSectionBtn";oldAdd.replaceWith(newAdd);
 grid.append(card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizTools),
   card("💻","Computer Course","Playlists, ON / OFF aur report",courseSetup),
@@ -3360,10 +3371,10 @@ grid.append(card("📱","Daily Quiz Manager","Bachchon ki quiz progress",quizToo
     const task=(title,list)=>{let n=Math.floor((Date.now()+198e5)/864e5)%list.length;
       m.body.innerHTML=`<h3>${title}</h3><div class="mxcard" id="task" style="font-size:17px;font-weight:600"></div>`;
       const show=()=>m.q("#task").textContent=list[n];show();
-      m.body.append(btn("🔄 Naya task","btn-gold",()=>{n=(n+1)%list.length;show()}),btn("⬅ Peeche","btn-pill",menu))};
+      m.body.append(btn("🔄 Naya task","btn-gold",()=>{n=(n+1)%list.length;show()}),btn("⬅ Back","btn-pill",menu))};
     menu();
   }));
-const ACTIVITIES=["Har bachcha 1 minute apna parichay aatmavishwas se de.","Group discussion: 'Mobile: dost ya dushman?'","Aaj 'Dhanyavaad' diwas: har bachcha kisi ek ko shukriya kahe.","Role play: dukaan par vinamrata se baat karna.","2 minute aankhein band karke dhyaan, phir anubhav batayein.","Kahani banao: har bachcha ek line jode.","Leadership: ek bachcha 10 minute class ka monitor bane.","Apne sapne ka poster banayein aur samjhayein.","Team game: bina bole line me height ke hisaab se khade hon.","Aaj ki ek achhi aadat chunein aur hafte bhar nibhayein.","News reading: ek khabar khade hokar padhein.","Safai abhiyan: apni jagah 5 minute me chamkayein."];
+const ACTIVITIES=["Each student gives a confident 1-minute self-introduction.","Group discussion: 'Mobile: friend or foe?'","Gratitude day: each student thanks someone.","Role play: speaking politely at a shop.","2 minutes of meditation with eyes closed, then share the experience.","Story chain: each student adds one line.","Leadership: one student is class monitor for 10 minutes.","Make and present a poster of your dream.","Team game: line up by height without speaking.","Pick one good habit today and follow it all week.","News reading: stand and read one news item.","Cleanliness drive: tidy your space in 5 minutes."];
 const hist=btn("🧠 View AI Doubt History","btn-pill hidden",doubtHistory);
 const exBtn=btn("✨ Academic Extras","btn-pill hidden",teacherExtras);
 const useBtn=btn("⏱ App Usage","btn-pill hidden",usageBoard);
@@ -3424,19 +3435,19 @@ setInterval(()=>{
   if((sinceFlush+=5)>=60)flushUsage();
 },5000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flushUsage()});
-const dur=s=>s<60?s+" sec":s<3600?Math.round(s/60)+" min":Math.floor(s/3600)+" ghanta "+Math.round(s%3600/60)+" min";
+const dur=s=>s<60?s+" sec":s<3600?Math.round(s/60)+" min":Math.floor(s/3600)+" hr "+Math.round(s%3600/60)+" min";
 async function usageBoard(){
-  const m=modal(`<h3>⏱ Aaj ka App Usage</h3><div id="ub"><p>Load ho raha hai...</p></div>`),out=m.q("#ub");
+  const m=modal(`<h3>⏱ Today's App Usage</h3><div id="ub"><p>Loading...</p></div>`),out=m.q("#ub");
   try{const start=new Date().setHours(0,0,0,0),by={};
     for(const d of(await getDocs(query(collection(db,"quizPhones"),where("at",">=",start)))).docs){const x=d.data();if(x.group!=="usage")continue;
       const r=by[x.code]=by[x.code]||{name:x.name,code:x.code,cls:x.cls,total:0,use:{}};r.total+=+x.total||0;r.use[x.sub]=(r.use[x.sub]||0)+(+x.total||0)}
     const list=Object.values(by).sort((a,b)=>b.total-a.total);
-    out.innerHTML=list.length?"<small>Naam par click karke poora hisaab dekhein</small>":"<p>Aaj abhi kisi student ne app nahi chalaya.</p>";
+    out.innerHTML=list.length?"<small>Tap a name for details</small>":"<p>No student has used the app today.</p>";
     list.forEach((r,i)=>{const d=document.createElement("details");d.className="inq";
       d.innerHTML=`<summary><b>${["🥇","🥈","🥉"][i]||(i+1)+"."} ${esc(r.name)}</b> <small>${esc(r.code)} · ${esc(r.cls)}</small><span>${dur(r.total)}</span></summary>`+
         Object.entries(r.use).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="mxvid"><span>${esc(k)}</span><b>${dur(v)}</b></div>`).join("");
       out.append(d)});
-  }catch(e){console.warn(e);out.innerHTML="<p>Usage nahi khula. Internet check karke dobara dekhein.</p>"}
+  }catch(e){console.warn(e);out.innerHTML="<p>Could not load usage. Check your internet and retry.</p>"}
 }
 /* ---------- THEME WALE POPUP (browser ka address wala box nahi) ---------- */
 function popup(title,text,ph,done){
@@ -3512,21 +3523,21 @@ new MutationObserver(m=>{if(m.some(x=>x.type==="childList"||x.target.classList.c
 setTimeout(fitTabs);
 /* ---------- STUDENT CODE: sirf CAPITAL ---------- */
 for(const id of["parentCodeInput","monthlyPhoneInput"]){const i=$(id);if(!i)continue;i.setAttribute("autocapitalize","characters");
-  i.form.addEventListener("submit",e=>{if(i.value!==i.value.toUpperCase()){e.preventDefault();e.stopImmediatePropagation();alert("Student code CAPITAL letters me likhein, jaise MM1.")}},true)}
+  i.form.addEventListener("submit",e=>{if(i.value!==i.value.toUpperCase()){e.preventDefault();e.stopImmediatePropagation();alert("Student code CAPITAL letters me likhein, jaise CC1234.")}},true)}
 
 function teacherExtras(){
-  const m=modal(`<h3>✨ Academic Extras</h3><div id="top"></div><p><b>Sirf jinke code yahan likhenge</b> unhi ko dikhega. Box khali hai to kisi ko nahi dikhega. Code CAPITAL me, comma se alag likhein.</p><div id="xl"></div>`);
+  const m=modal(`<h3>✨ Academic Extras</h3><div id="top"></div><p><b>Only the codes entered here</b> can see it. If the box is empty, no one can. Use CAPITAL codes separated by commas.</p><div id="xl"></div>`);
   m.q("#top").append(btn("📨 Parent Requests / Advice","btn-gold",adviceList));
   for(const x of [{key:"course",name:"💻 Computer Course"}]){
     const d=document.createElement("div");d.className="mxcard";
-    d.innerHTML=`<b>${esc(x.name)}</b><input placeholder="Jaise: CC1234, CC5678" value="${esc(codes(x.key).join(", "))}"><small></small>`;
+    d.innerHTML=`<b>${esc(x.name)}</b><input placeholder="e.g. CC1234, CC5678" value="${esc(codes(x.key).join(", "))}"><small></small>`;
     const i=d.querySelector("input"),note=d.querySelector("small");
     d.append(btn("Save","btn-primary btn-sm",async()=>{
       const list=i.value.split(/[\s,;]+/).filter(Boolean),bad=list.filter(c=>!students.some(s=>String(s.code).toUpperCase()===c));
-      if(bad.length)return alert("Ye code kisi student ka nahi hai: "+bad.join(", "));
-      note.textContent=" Save ho raha hai...";
-      try{await setDoc(STORE,{addon_site:{access:{[x.key]:list.join(", ")}}},{merge:true});note.textContent=list.length?` ✅ Sirf ${list.length} bachchon ke liye`:" ✅ Kisi ko nahi dikhega"}
-      catch(e){note.textContent="";alert("Save nahi hua: "+e.message)}}));
+      if(bad.length)return alert("No student has this code: "+bad.join(", "));
+      note.textContent=" Saving...";
+      try{await setDoc(STORE,{addon_site:{access:{[x.key]:list.join(", ")}}},{merge:true});note.textContent=list.length?` ✅ Visible to ${list.length} students only`:" ✅ Hidden from everyone"}
+      catch(e){note.textContent="";alert("Could not save: "+e.message)}}));
     m.q("#xl").append(d);
   }
 }
@@ -3570,10 +3581,10 @@ function openAdvice(st){
 }
 const advRows=l=>[...l].sort((a,b)=>b.at-a.at).map(d=>`<div class="inq"><div class="inqh"><b>${esc(d.name)} (${esc(d.code)})</b><span>${esc(d.cls)}</span></div><small>${esc(new Date(+d.at).toLocaleString("en-IN"))}</small><p style="white-space:pre-wrap">${esc(d.topics)}</p></div>`).join("");
 async function adviceList(){
-  const m=modal(`<h3>📨 Parent Requests / Advice</h3><div id="al"><p>Load ho raha hai...</p></div>`),out=m.q("#al");
+  const m=modal(`<h3>📨 Parent Requests / Advice</h3><div id="al"><p>Loading...</p></div>`),out=m.q("#al");
   try{const l=(await getDocs(query(collection(db,"quizPhones"),where("group","==","advice")))).docs.filter(d=>!uniHidden.has(d.id)).map(d=>d.data());
-    out.innerHTML=l.length?advRows(l):"<p>Abhi koi request nahi aayi.</p>"}
-  catch(e){out.innerHTML="<p>Request nahi khuli. Dobara login karke dekhein.</p>"}
+    out.innerHTML=l.length?advRows(l):"<p>No requests yet.</p>"}
+  catch(e){out.innerHTML="<p>Could not load requests. Please log in again.</p>"}
 }
 /* ---------- ALL STUDENTS ---------- */
 function drawAll(){
@@ -3607,7 +3618,7 @@ const regClasses=()=>[...new Set(students.map(s=>parseInt(String(s.cls).replace(
 function classSelects(){
   const list=regClasses().map(c=>"Class "+c);
   for(const id of["studentClass","markClass","monthlyClass","deleteStudentClass"]){const s=$(id);if(!s)continue;
-    const old=s.value;s.replaceChildren(new Option(list.length?"-- Class chunein --":"Koi student register nahi",""),...list.map(c=>new Option(c,c)));
+    const old=s.value;s.replaceChildren(new Option(list.length?"-- Choose class --":"No students registered",""),...list.map(c=>new Option(c,c)));
     s.value=list.includes(old)?old:"";if(s.value!==old)s.dispatchEvent(new Event("change"))}
 }
 onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];classSelects();setTimeout(drawSum);drawStudent();drawAll()},()=>{});
@@ -3643,10 +3654,10 @@ const tsum=document.createElement("div");tsum.className="dstats tsum";$("teacher
 function drawSum(){const n=new Date(),ym=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),paid=students.filter(s=>s.status==="Paid"&&(s.paidMonth||"2026-12")===ym).length;
   tsum.innerHTML="";
   const isPaid=s=>s.status==="Paid"&&(s.paidMonth||"2026-12")===ym;
-  for(const [k,icon,t,list] of [["all","👥","Students",students],["ok","✅","Fee Paid",students.filter(isPaid)],["due","⏳","Baaki",students.filter(s=>!isPaid(s))]]){
+  for(const [k,icon,t,list] of [["all","M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 7M18 15a6 6 0 014 6","Students",students],["ok","M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6","Fee Paid",students.filter(isPaid)],["due","M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2","Due",students.filter(s=>!isPaid(s))]]){
     const c=btn("",k,()=>{const l=[...list].sort((x,y)=>String(x.cls).localeCompare(String(y.cls),undefined,{numeric:true})||String(x.name).localeCompare(String(y.name)));
-      modal(`<h3>${icon} ${t} (${l.length})</h3>`+(l.map((s,i)=>`<p><b>${i+1}. ${esc(s.name)}</b><br>${esc(s.cls)} • ${esc(window.newCode(s.code))} • ${isPaid(s)?"✅ Jama":"⏳ Baaki"}</p>`).join("")||"<p>Is list me koi bachcha nahi.</p>"))});
-    c.innerHTML=`<i>${icon}</i><b>${list.length}</b><small>${t}</small><em>List dekhein ›</em>`;tsum.append(c)}
+      modal(`<h3>${t} (${l.length})</h3>`+(l.map((s,i)=>`<p><b>${i+1}. ${esc(s.name)}</b><br>${esc(s.cls)} • ${esc(window.newCode(s.code))} • ${isPaid(s)?"✅ Paid":"⏳ Due"}</p>`).join("")||"<p>No students in this list.</p>"))});
+    c.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg><b>${list.length}</b><small>${t}</small>`;tsum.append(c)}
   tsum.classList.toggle("hidden",$("teacherChooser").classList.contains("hidden")||$("teacherView").classList.contains("hidden"))}
 for(const el of[$("teacherChooser"),$("teacherView")])new MutationObserver(drawSum).observe(el,{attributes:true,attributeFilter:["class"]});
 onSnapshot(STORE,()=>setTimeout(drawSum),()=>{});
@@ -3655,33 +3666,33 @@ $("roleTabs").insertAdjacentHTML("beforebegin",'<div class="peek"><span>🤖 24/
 
 /* ---------- ATTENDANCE + CHAPTER REPORT ---------- */
 const today=()=>new Date(Date.now()+198e5).toISOString().slice(0,10);
-const denied=e=>alert(e.code==="permission-denied"?"Pehle Firebase Console me naye Firestore rules Publish karein.":"Save nahi hua: "+e.message);
+const denied=e=>alert(e.code==="permission-denied"?"Publish the new Firestore rules in Firebase Console first.":"Could not save: "+e.message);
 function openAttendance(){
-  const m=modal('<h3>🗓️ Attendance</h3><label>Date</label><input type="date" id="ad"><label>Class</label><select id="ac"><option value="">Class chunein</option></select><div id="al"></div>');
+  const m=modal('<h3>🗓️ Attendance</h3><label>Date</label><input type="date" id="ad"><label>Class</label><select id="ac"><option value="">Choose class</option></select><div id="al"></div>');
   const ad=m.q("#ad"),ac=m.q("#ac"),al=m.q("#al");ad.value=ad.max=today();
   ac.insertAdjacentHTML("beforeend",[...new Set(students.map(s=>String(s.cls)))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).map(c=>`<option>${esc(c)}</option>`).join(""));
   let run=0;
   ac.onchange=ad.onchange=async()=>{const my=++run,date=ad.value,list=students.filter(s=>String(s.cls)===ac.value&&s.code);al.innerHTML="";if(!date||!list.length)return;
-    al.innerHTML="<p>Load ho raha hai...</p>";let old;
+    al.innerHTML="<p>Loading...</p>";let old;
     try{old=await Promise.all(list.map(s=>getDoc(doc(db,"attendance",String(s.code).toUpperCase()))))}catch(e){al.innerHTML="";return denied(e)}
     if(my!==run)return;
-    al.innerHTML='<p>Jo nahi aaya, uska ✓ hata dein.</p>'+list.map((s,i)=>`<label class="att"><input type="checkbox" ${old[i].data()?.d?.[date]===0?"":"checked"}> ${esc(s.name)}</label>`).join("");
-    const save=btn("Attendance Save Karein","btn-primary",async()=>{save.disabled=true;const box=al.querySelectorAll("input");
-      try{await Promise.all(list.map((s,i)=>setDoc(doc(db,"attendance",String(s.code).toUpperCase()),{d:{[date]:box[i].checked?1:0}},{merge:true})));alert(`${[...box].filter(b=>b.checked).length}/${list.length} present save ho gaya ✅`)}catch(e){denied(e)}
+    al.innerHTML='<p>Untick the students who are absent.</p>'+list.map((s,i)=>`<label class="att"><input type="checkbox" ${old[i].data()?.d?.[date]===0?"":"checked"}> ${esc(s.name)}</label>`).join("");
+    const save=btn("Save Attendance","btn-primary",async()=>{save.disabled=true;const box=al.querySelectorAll("input");
+      try{await Promise.all(list.map((s,i)=>setDoc(doc(db,"attendance",String(s.code).toUpperCase()),{d:{[date]:box[i].checked?1:0}},{merge:true})));alert(`${[...box].filter(b=>b.checked).length}/${list.length} present saved ✅`)}catch(e){denied(e)}
       save.disabled=false});
     al.append(save)};
 }
-$("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Roz ki haazri",openAttendance));
+$("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Daily attendance",openAttendance));
 /* ---------- MANAGE & DELETE: har deletion par partner ki approval ---------- */
 let uni={},uniHidden=new Set(),uniView=null,uniSeen=new Set();
-const UNI=[["fees","👨‍🎓 Students"],["marks","📝 Weekly Test"],["monthlyRecords","📅 Monthly Test"],["attendance","🗓️ Attendance"],["notices","📢 Notice Board"],["expenses","💸 Kharche"],["admission","📥 Admission Inquiry"],["advice","💌 Request / Advice"],["doubts","🤖 Doubts"],["customSections","📌 Custom Sections"],["buttons","➕ Student Buttons"],["lists","💻 Computer Course"]];
+const UNI=[["fees","👨‍🎓 Students"],["marks","📝 Weekly Test"],["monthlyRecords","📅 Monthly Test"],["attendance","🗓️ Attendance"],["notices","📢 Notice Board"],["expenses","💸 Expenses"],["admission","📥 Admission Inquiry"],["advice","💌 Request / Advice"],["doubts","🤖 Doubts"],["customSections","📌 Custom Sections"],["buttons","➕ Student Buttons"],["lists","💻 Computer Course"]];
 const uniCat=k=>UNI.find(x=>x[0]===k)?.[1]||k;
 const uniKey=x=>String(x.id||JSON.stringify(x));
 const uniDocs=async q=>(await getDocs(q)).docs.map(d=>({id:d.id,...d.data()}));
 async function uniItems(cat){
   const who=c=>{const s=(uni.fees||[]).find(f=>f.code===c);return s?`${s.name} (${s.cls})`:c};
   const when=t=>t?new Date(+t).toLocaleDateString("en-IN"):"";
-  if(cat==="attendance"){const dates={};for(const d of await uniDocs(collection(db,"attendance")))for(const k in d.d||{})dates[k]=(dates[k]||0)+1;return Object.keys(dates).sort().reverse().map(k=>[k,`${k} — ${dates[k]} bachche`])}
+  if(cat==="attendance"){const dates={};for(const d of await uniDocs(collection(db,"attendance")))for(const k in d.d||{})dates[k]=(dates[k]||0)+1;return Object.keys(dates).sort().reverse().map(k=>[k,`${k} — ${dates[k]} students`])}
   if(cat==="admission"||cat==="advice")return(await uniDocs(query(collection(db,"quizPhones"),where("group","==",cat)))).filter(d=>!uniHidden.has(d.id)).map(d=>[d.id,`${d.name} • ${d.cls||""} • ${when(d.at)}${d.topics?" • "+String(d.topics).slice(0,60):""}`]);
   if(cat==="doubts")return(await uniDocs(collection(db,"doubts"))).filter(d=>!uniHidden.has(d.id)).map(d=>[d.id,`${d.name} • ${when(d.at)} • ${String(d.q).slice(0,60)}`]);
   if(cat==="buttons")return Object.entries(data.site.buttons||{}).map(([k,v])=>[k,v.name]);
@@ -3705,31 +3716,31 @@ async function uniApply(r){
     t.update(STORE,out);
   });
 }
-const uniFail=e=>alert("Nahi ho paya: "+(e.code||e.message));
+const uniFail=e=>alert("Failed: "+(e.code||e.message));
 function uniPending(box){
   const l=uni.uniDel||[];box.innerHTML=l.length?"<p><b>⏳ Approval pending</b></p>":"";
   for(const r of l){const c=document.createElement("div");c.className="mxcard";c.style.marginTop="8px";
     c.innerHTML=`<b>${esc(uniCat(r.cat))}</b><br>${esc(r.label)}<br><small>Request: ${esc(r.by)}</small><br>`;
     const drop=()=>runTransaction(db,async t=>{const s=(await t.get(STORE)).data()||{};t.update(STORE,{uniDel:(s.uniDel||[]).filter(x=>x.id!==r.id)})}).catch(uniFail);
-    if(r.by!==me()){const ok=btn("✅ Approve","btn-primary btn-sm",()=>{ok.disabled=true;uniApply(r).then(()=>{box.closest(".mx")?.remove();const d=document.createElement("div");d.textContent="✅ Delete ho gaya";d.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:4000;background:#0e9a6e;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700";document.body.append(d);setTimeout(()=>d.remove(),2500);if((uni.uniDel||[]).some(x=>x.id!==r.id&&x.by!==me()))openManage()}).catch(e=>{ok.disabled=false;uniFail(e)})});c.append(ok," ",btn("Reject","btn-del btn-sm",drop))}
-    else c.append(btn("Request wapas lein","btn-secondary btn-sm",drop));
+    if(r.by!==me()){const ok=btn("✅ Approve","btn-primary btn-sm",()=>{ok.disabled=true;uniApply(r).then(()=>{box.closest(".mx")?.remove();const d=document.createElement("div");d.textContent="✅ Deleted";d.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:4000;background:#0e9a6e;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700";document.body.append(d);setTimeout(()=>d.remove(),2500);if((uni.uniDel||[]).some(x=>x.id!==r.id&&x.by!==me()))openManage()}).catch(e=>{ok.disabled=false;uniFail(e)})});c.append(ok," ",btn("Reject","btn-del btn-sm",drop))}
+    else c.append(btn("Undo Request","btn-secondary btn-sm",drop));
     box.append(c)}
 }
 function openManage(){
-  const m=modal(`<h3>🗂️ Manage & Delete</h3><p>Yahan se delete karne par partner ki approval zaroori hai.</p><div id="up"></div><div id="uc" class="chips"></div><div id="ui"></div>`);
+  const m=modal(`<h3>🗂️ Manage & Delete</h3><p>Deleting here needs your partner's approval.</p><div id="up"></div><div id="uc" class="chips"></div><div id="ui"></div>`);
   uniView=m.q("#up");uniPending(uniView);const box=m.q("#ui");let now;
   for(const[cat,label]of UNI)m.q("#uc").append(btn(label,"",async e=>{
-    now=cat;const chip=e.currentTarget;m.reload=()=>chip.click();box.innerHTML="<p>Load ho raha hai...</p>";
-    try{const items=await uniItems(cat);if(now!==cat)return;box.innerHTML=items.length?`<p><b>${label} (${items.length})</b></p>`:"<p>Yahan abhi kuch nahi hai.</p>";
+    now=cat;const chip=e.currentTarget;m.reload=()=>chip.click();box.innerHTML="<p>Loading...</p>";
+    try{const items=await uniItems(cat);if(now!==cat)return;box.innerHTML=items.length?`<p><b>${label} (${items.length})</b></p>`:"<p>Nothing here yet.</p>";
       for(const[key,text]of items){const p=document.createElement("p");p.textContent=text+" ";
         const asked=(uni.uniDel||[]).some(r=>r.cat===cat&&r.key===key);
         const b=btn(asked?"Approval pending":"🗑 Delete","btn-del btn-sm",async()=>{
-          if(!confirm(`"${text}" delete karne ki request bhejein?`))return;b.disabled=true;
+          if(!confirm(`"${text}" : send a delete request?`))return;b.disabled=true;
           try{await runTransaction(db,async t=>{const s=(await t.get(STORE)).data()||{},l=s.uniDel||[];
             if(!l.some(r=>r.cat===cat&&r.key===key))t.update(STORE,{uniDel:[...l,{id:crypto.randomUUID(),cat,key,label:text,by:me(),at:Date.now()}]})});b.textContent="Approval pending"}
           catch(e){b.disabled=false;uniFail(e)}});
         b.disabled=asked;p.append(document.createElement("br"),b);box.append(p)}
-    }catch(e){box.innerHTML="<p>List nahi khuli. Dobara login karke dekhein.</p>"}
+    }catch(e){box.innerHTML="<p>Could not load the list. Please log in again.</p>"}
   }));
 }
 const uniCard=card("🗂️","Manage & Delete","Sab sections ek jagah",openManage);
@@ -3772,6 +3783,23 @@ onSnapshot(STORE,()=>setTimeout(watchMine),()=>{});
 .tsum button.ok{background:linear-gradient(145deg,#12b981,#06614a)}.tsum button.due{background:linear-gradient(145deg,#ef5a5f,#8f161b)}
 .tsum button:active{transform:scale(.95)}
 .tsum button i{font-style:normal;font-size:20px}.tsum button b{font-size:26px;line-height:1.1;color:#fff}.tsum button small{font-weight:700;color:#fff}.tsum button em{font-style:normal;font-size:10.5px;opacity:.85}
+</style>
+<style>
+.topbar{position:sticky;top:0;z-index:900;background:#fff;border:1px solid #a9bdf0;border-bottom:3px solid #0bb4d3;border-radius:0 0 16px 16px;padding:10px 16px;margin-bottom:10px;box-shadow:0 6px 16px rgba(17,26,48,.12)}
+.live-toggle{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 14px;padding:10px 22px;border-radius:99px;border:1.5px solid #cbd5f5;background:#fff;color:#111a30;font-weight:700;box-shadow:0 6px 16px rgba(17,26,48,.1)}
+.live-toggle i{width:10px;height:10px;border-radius:50%;background:#94a3b8}.live-toggle b{font-size:11px;padding:3px 10px;border-radius:99px;background:#e2e8f0}
+.live-toggle.on{border-color:#dc2626}.live-toggle.on i{background:#dc2626;box-shadow:0 0 0 4px rgba(220,38,38,.2)}.live-toggle.on b{background:#dc2626;color:#fff}
+.allstu ol{list-style:none;padding:6px 12px 12px!important;counter-reset:st}
+.allstu li{counter-increment:st;margin-top:10px;padding:12px 16px!important;border:1px solid #dbe4fb!important;border-left:4px solid #2962e8!important;border-radius:12px;background:#f8faff;line-height:1.5}
+.allstu li b::before{content:counter(st) ". "}.allstu li span{margin-top:3px}
+.subj-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.subj-row button{padding:9px 2px;border:1px solid #a9bdf0;border-radius:10px;background:#fff;color:#1e3a8a;font-weight:700}.subj-row button.on{background:#1e3a8a;color:#fff}
+.subj-item{display:flex;flex-direction:column;padding:10px 14px;margin-bottom:8px;border:1px solid #dbe4fb;border-radius:12px}.subj-item span{font-size:12px;color:#64748b}
+.mcard{border-radius:14px;padding:12px 14px;border:1.5px solid;margin-top:14px}.mcard.good{background:#e7f7f1;border-color:#0e9a6e}.mcard.mid{background:#eaf1ff;border-color:#2962e8}.mcard.low{background:#fff6e0;border-color:#f59e0b}.mcard.weak{background:#fdecec;border-color:#dc2626}
+.mcard.me{box-shadow:0 0 0 3px #111a30}.mhead{display:flex;align-items:center;gap:10px;text-align:left}.mhead div{flex:1}.mhead small{display:block;font-size:12px;color:#475569}.mhead strong{text-align:right;font-size:18px}.mrank{font-size:18px;font-weight:800}
+.mnote{margin:6px 4px 0;font-size:13.5px;line-height:1.7;text-align:left;color:#111a30}
+.tsum button{padding:7px 4px!important;gap:0!important;border-radius:12px!important;display:grid!important;grid-template-columns:auto auto;justify-content:center;column-gap:6px!important;align-items:center}
+.tsum button svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tsum button b{font-size:19px!important}.tsum button small{grid-column:1/-1;font-size:11px}
 </style>
 </body>
 </html>
