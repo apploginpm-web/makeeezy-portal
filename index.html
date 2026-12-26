@@ -561,8 +561,8 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <div>
                 <label class="field-label">Class</label>
                 <select id="studentClass">
-                  <option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
-                  <option selected>Class 5</option><option>Class 6</option><option>Class 7</option>
+                  <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+                  <option>Class 5</option><option>Class 6</option><option>Class 7</option>
                   <option>Class 8</option><option>Class 9</option><option>Class 10</option>
                 </select>
               </div>
@@ -649,8 +649,8 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <div>
                 <label class="field-label">Class</label>
                 <select id="markClass">
-                  <option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
-                  <option selected>Class 5</option><option>Class 6</option><option>Class 7</option>
+                  <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+                  <option>Class 5</option><option>Class 6</option><option>Class 7</option>
                   <option>Class 8</option><option>Class 9</option><option>Class 10</option>
                 </select>
               </div>
@@ -737,8 +737,8 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <div>
                 <label class="field-label">Class</label>
                 <select id="monthlyClass">
-                  <option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
-                  <option selected>Class 5</option><option>Class 6</option><option>Class 7</option>
+                  <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+                  <option>Class 5</option><option>Class 6</option><option>Class 7</option>
                   <option>Class 8</option><option>Class 9</option><option>Class 10</option>
                 </select>
               </div>
@@ -977,8 +977,8 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         <div>
           <label class="field-label">Class</label>
           <select id="registerStudentClass">
-            <option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
-            <option selected>Class 5</option><option>Class 6</option><option>Class 7</option>
+            <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+            <option>Class 5</option><option>Class 6</option><option>Class 7</option>
             <option>Class 8</option><option>Class 9</option><option>Class 10</option>
           </select>
         </div>
@@ -998,8 +998,8 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         <div>
           <label class="field-label">Class</label>
           <select id="deleteStudentClass">
-            <option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
-            <option selected>Class 5</option><option>Class 6</option><option>Class 7</option>
+            <option value="" selected>-- Class chunein --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
+            <option>Class 5</option><option>Class 6</option><option>Class 7</option>
             <option>Class 8</option><option>Class 9</option><option>Class 10</option>
           </select>
         </div>
@@ -1304,10 +1304,12 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const name = document.getElementById('registerStudentName').value.trim();
       const cls = document.getElementById('registerStudentClass').value;
       if (!name) { document.getElementById('registerStudentName').focus(); return; }
+      if (!cls) { alert('Pehle class chunein.'); return; }
       let code = genCode();
       while (fees.some(x => x.code === code)) code = genCode();
       fees.unshift({ name, cls, code, amount: STANDARD_FEE, status: 'Unpaid', addedBy: session.user });
       registerStudentModal.classList.remove('open');
+      document.getElementById('registerStudentClass').value = '';
       renderTeacherFees(); renderTeacherMarks();
       await pushState();
     });
@@ -1320,7 +1322,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const cls = deleteStudentClassEl.value;
       const list = fees.filter(s => s.cls === cls);
       if (!list.length) {
-        deleteStudentSelectEl.innerHTML = `<option value="">No students in ${esc(cls)}</option>`;
+        deleteStudentSelectEl.innerHTML = `<option value="">${cls ? 'No students in ' + esc(cls) : 'Pehle class chunein'}</option>`;
         return;
       }
       deleteStudentSelectEl.innerHTML = `<option value="">-- Select Student (${esc(cls)}) --</option>` +
@@ -2147,7 +2149,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const clsPaid = paid.filter(f => f.cls === selectedCls);
 
       const stuSel = byId('feeStudent'), chosen = stuSel.value;
-      stuSel.innerHTML = `<option value="">${clsUnpaid.length ? '-- Student chunein --' : 'Is class me koi unpaid student nahi'}</option>` +
+      stuSel.innerHTML = `<option value="">${clsUnpaid.length ? '-- Student chunein --' : (selectedCls ? 'Is class me koi unpaid student nahi' : 'Pehle class chunein')}</option>` +
         clsUnpaid.map(f => `<option value="${esc(f.code)}" ${samePending(f) ? 'disabled' : ''}>${esc(f.name)} (${esc(f.code)})${samePending(f) ? ' • Approval pending' : ''}</option>`).join('');
       if ([...stuSel.options].some(o => o.value === chosen && !o.disabled)) stuSel.value = chosen;
       document.getElementById('unpaidCount').textContent = clsUnpaid.length;
@@ -2164,7 +2166,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
                 <button class="btn-del" title="Request Delete Student" ${isDelPend ? 'disabled' : ''} onclick="requestDeleteStudent('${f.code}')">✕</button>
               </div></li>`;
           }).join('')
-        : `<li class="empty">No unpaid students in ${esc(selectedCls)}.</li>`;
+        : `<li class="empty">${selectedCls ? `No unpaid students in ${esc(selectedCls)}.` : 'Pehle class chunein.'}</li>`;
 
       document.getElementById('paidList').innerHTML = clsPaid.length
         ? clsPaid.map(f => {
@@ -2176,7 +2178,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
                 <button class="btn-del" title="Request Delete Student" ${isDelPend ? 'disabled' : ''} onclick="requestDeleteStudent('${f.code}')">✕</button>
               </div></li>`;
           }).join('')
-        : `<li class="empty">No paid students in ${esc(selectedCls)}.</li>`;
+        : `<li class="empty">${selectedCls ? `No paid students in ${esc(selectedCls)}.` : 'Pehle class chunein.'}</li>`;
 
       document.getElementById('expList').innerHTML = expenses.length
         ? expenses.map((e, i) => {
@@ -2196,12 +2198,12 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const cls = markClassEl.value;
       const list = fees.filter(s => s.cls === cls);
       if (!list.length) {
-        markStudentSelectEl.innerHTML = `<option value="">No students in ${esc(cls)}</option>`;
+        markStudentSelectEl.innerHTML = `<option value="">${cls ? 'No students in ' + esc(cls) : 'Pehle class chunein'}</option>`;
         return;
       }
       markStudentSelectEl.innerHTML = `<option value="">-- Select Student (${esc(cls)}) --</option>` +
         list.map(s => {
-          const alreadyUploaded = marks.some(m => m.studentCode === s.code && m.subject === subject);
+          const alreadyUploaded = marks.some(m => m.studentCode === s.code && m.subject === subject && m.date === document.getElementById('markDate').value);
           return `<option value="${s.code}" ${alreadyUploaded ? 'disabled' : ''}>${esc(s.name)} (${esc(s.cls)} • ${s.code})${alreadyUploaded ? ' — Uploaded ✓' : ''}</option>`;
         }).join('');
       if (selVal) markStudentSelectEl.value = selVal;
@@ -2209,6 +2211,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
     markSubjectEl.addEventListener('change', () => populateMarkStudentDropdown());
     markClassEl.addEventListener('change', () => populateMarkStudentDropdown());
+    document.getElementById('markDate').addEventListener('change', () => populateMarkStudentDropdown());
 
     document.getElementById('addMarksForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2277,6 +2280,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const total = 50;
       const phone = document.getElementById('monthlyPhone').value.replace(/\D/g, '');
       if (!name) return;
+      if (!cls) { alert('Pehle class chunein.'); return; }
       if (!/^[6-9]\d{9}$/.test(phone)) {
         alert('Please enter a valid 10-digit Indian mobile number (starting 6-9).');
         return;
@@ -3557,8 +3561,8 @@ const regClasses=()=>[...new Set(students.map(s=>parseInt(String(s.cls).replace(
 function classSelects(){
   const list=regClasses().map(c=>"Class "+c);
   for(const id of["studentClass","markClass","monthlyClass","deleteStudentClass"]){const s=$(id);if(!s)continue;
-    const old=s.value;s.replaceChildren(...(list.length?list:[""]).map(c=>new Option(c||"Koi student register nahi",c)));
-    s.value=list.includes(old)?old:(list[0]||"");if(s.value!==old)s.dispatchEvent(new Event("change"))}
+    const old=s.value;s.replaceChildren(new Option(list.length?"-- Class chunein --":"Koi student register nahi",""),...list.map(c=>new Option(c,c)));
+    s.value=list.includes(old)?old:"";if(s.value!==old)s.dispatchEvent(new Event("change"))}
 }
 onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];classSelects();drawStudent();drawAll()},()=>{});
 drawStudent();
