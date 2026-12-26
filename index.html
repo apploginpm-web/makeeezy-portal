@@ -2801,7 +2801,7 @@ body:has(#payModal.open) .bnav{display:none!important}
 </style>
 <script type="module">
 import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,onSnapshot,collection,addDoc,getDocs,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,runTransaction,onSnapshot,collection,addDoc,getDocs,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const db=getFirestore(getApp());
 const STORE=doc(db,"makeeezy","sharedState");
@@ -3057,7 +3057,7 @@ function openDoubt(st){
 async function doubtHistory(){
   const m=modal(`<h3>🧠 AI Doubt History</h3><select id="hc"><option value="">Load ho raha hai... ▾</option></select><select id="hs" hidden></select><div id="hr"></div>`);
   const hc=m.q("#hc"),hs=m.q("#hs"),out=m.q("#hr");let all=[];
-  try{all=(await getDocs(collection(db,"doubts"))).docs.map(d=>d.data());all.forEach(d=>d.code=window.newCode(d.code));
+  try{all=(await getDocs(collection(db,"doubts"))).docs.filter(d=>!uniHidden.has(d.id)).map(d=>d.data());all.forEach(d=>d.code=window.newCode(d.code));
     const asked=new Set(all.map(d=>String(d.code))),cl=[...new Set(students.filter(s=>asked.has(String(s.code))).map(s=>parseInt(String(s.cls).replace(/\D/g,""),10)).filter(Boolean))].sort((a,b)=>a-b);
     hc.innerHTML=`<option value="">${cl.length?"Kaunsi class?":"Abhi kisi ne doubt nahi poochha"} ▾</option>`+cl.map(c=>`<option value="${c}">Class ${c}</option>`).join("")}catch(e){out.innerHTML="<p>History nahi khuli. Firebase me naye Rules Publish karein.</p>"}
   hc.onchange=()=>{out.innerHTML="";hs.hidden=!hc.value;const list=students.filter(s=>String(s.cls)==="Class "+hc.value&&all.some(d=>d.code===String(s.code)));
@@ -3161,10 +3161,10 @@ function advAlert(){
 }
 function inqWatch(){
   const on=!$("teacherView").classList.contains("hidden");
-  if(on&&!advStop)advStop=onSnapshot(query(collection(db,"quizPhones"),where("group","==","advice")),s=>{advList=s.docs.map(d=>d.data());advAlert()},e=>console.warn("advice",e));
+  if(on&&!advStop)advStop=onSnapshot(query(collection(db,"quizPhones"),where("group","==","advice")),s=>{advList=s.docs.filter(d=>!uniHidden.has(d.id)).map(d=>d.data());advAlert()},e=>console.warn("advice",e));
   else if(!on&&advStop){advStop();advStop=null;advList=[]}
   inqBtn.classList.toggle("hidden",!on);
-  if(on&&!inqStop)inqStop=onSnapshot(inqQuery(),s=>{inqList=s.docs.map(d=>({...d.data(),id:d.id}));paintInq();inqAlert()},e=>console.warn("inquiry",e));
+  if(on&&!inqStop)inqStop=onSnapshot(inqQuery(),s=>{inqList=s.docs.map(d=>({...d.data(),id:d.id})).filter(d=>!uniHidden.has(d.id));paintInq();inqAlert()},e=>console.warn("inquiry",e));
   else if(!on&&inqStop){inqStop();inqStop=null;inqList=[];document.querySelector(".inqpop")?.remove()}
 }
 new MutationObserver(inqWatch).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
@@ -3525,7 +3525,7 @@ function openAdvice(st){
 const advRows=l=>[...l].sort((a,b)=>b.at-a.at).map(d=>`<div class="inq"><div class="inqh"><b>${esc(d.name)} (${esc(d.code)})</b><span>${esc(d.cls)}</span></div><small>${esc(new Date(+d.at).toLocaleString("en-IN"))}</small><p style="white-space:pre-wrap">${esc(d.topics)}</p></div>`).join("");
 async function adviceList(){
   const m=modal(`<h3>📨 Parent Requests / Advice</h3><div id="al"><p>Load ho raha hai...</p></div>`),out=m.q("#al");
-  try{const l=(await getDocs(query(collection(db,"quizPhones"),where("group","==","advice")))).docs.map(d=>d.data());
+  try{const l=(await getDocs(query(collection(db,"quizPhones"),where("group","==","advice")))).docs.filter(d=>!uniHidden.has(d.id)).map(d=>d.data());
     out.innerHTML=l.length?advRows(l):"<p>Abhi koi request nahi aayi.</p>"}
   catch(e){out.innerHTML="<p>Request nahi khuli. Dobara login karke dekhein.</p>"}
 }
@@ -3626,6 +3626,78 @@ function openAttendance(){
     al.append(save)};
 }
 $("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Roz ki haazri",openAttendance));
+/* ---------- MANAGE & DELETE: har deletion par partner ki approval ---------- */
+let uni={},uniHidden=new Set(),uniView=null,uniSeen=new Set();
+const UNI=[["fees","👨‍🎓 Students"],["marks","📝 Weekly Test"],["monthlyRecords","📅 Monthly Test"],["attendance","🗓️ Attendance"],["notices","📢 Notice Board"],["expenses","💸 Kharche"],["admission","📥 Admission Inquiry"],["advice","💌 Request / Advice"],["doubts","🤖 Doubts"],["customSections","📌 Custom Sections"],["buttons","➕ Student Buttons"],["lists","💻 Computer Course"]];
+const uniCat=k=>UNI.find(x=>x[0]===k)?.[1]||k;
+const uniKey=x=>String(x.id||JSON.stringify(x));
+const uniDocs=async q=>(await getDocs(q)).docs.map(d=>({id:d.id,...d.data()}));
+async function uniItems(cat){
+  const who=c=>{const s=(uni.fees||[]).find(f=>f.code===c);return s?`${s.name} (${s.cls})`:c};
+  const when=t=>t?new Date(+t).toLocaleDateString("en-IN"):"";
+  if(cat==="attendance"){const dates={};for(const d of await uniDocs(collection(db,"attendance")))for(const k in d.d||{})dates[k]=(dates[k]||0)+1;return Object.keys(dates).sort().reverse().map(k=>[k,`${k} — ${dates[k]} bachche`])}
+  if(cat==="admission"||cat==="advice")return(await uniDocs(query(collection(db,"quizPhones"),where("group","==",cat)))).filter(d=>!uniHidden.has(d.id)).map(d=>[d.id,`${d.name} • ${d.cls||""} • ${when(d.at)}${d.topics?" • "+String(d.topics).slice(0,60):""}`]);
+  if(cat==="doubts")return(await uniDocs(collection(db,"doubts"))).filter(d=>!uniHidden.has(d.id)).map(d=>[d.id,`${d.name} • ${when(d.at)} • ${String(d.q).slice(0,60)}`]);
+  if(cat==="buttons")return Object.entries(data.site.buttons||{}).map(([k,v])=>[k,v.name]);
+  if(cat==="lists")return Object.entries(playlists()).map(([k,v],i)=>[k,v.name||v.title||`Playlist ${i+1}`]);
+  return(uni[cat]||[]).map(x=>[cat==="fees"?x.code:uniKey(x),
+    cat==="fees"?`${x.name} • ${x.cls} • ${x.code}`:cat==="marks"?`${who(x.studentCode)} • ${x.subject} • ${x.date}`:cat==="monthlyRecords"?`${x.name} • ${x.cls} • ${x.score}/${x.total}`:cat==="expenses"?`${x.title} • ₹${x.amount}`:String(x.title||x.text||x.message||x.body||"Item")]);
+}
+async function uniApply(r){
+  if(r.cat==="attendance"){for(const d of await uniDocs(collection(db,"attendance")))if(d.d&&r.key in d.d)await updateDoc(doc(db,"attendance",d.id),{["d."+r.key]:deleteField()})}
+  await runTransaction(db,async t=>{
+    const s=(await t.get(STORE)).data()||{},list=s.uniDel||[];
+    if(!list.some(x=>x.id===r.id))return;
+    const out={uniDel:list.filter(x=>x.id!==r.id)};
+    if(["admission","advice","doubts"].includes(r.cat))out.uniHidden=[...(s.uniHidden||[]),r.key];
+    else if(r.cat==="fees"){
+      out.fees=(s.fees||[]).filter(f=>f.code!==r.key);
+      out.marks=(s.marks||[]).filter(m=>m.studentCode!==r.key);
+      for(const k of["pendingFees","pendingStudentDeletes"])out[k]=(s[k]||[]).filter(p=>p.code!==r.key);
+    }else if(["marks","monthlyRecords","notices","expenses","customSections"].includes(r.cat))out[r.cat]=(s[r.cat]||[]).filter(x=>uniKey(x)!==r.key);
+    if(r.cat==="buttons"||r.cat==="lists")out["addon_site."+r.cat+"."+r.key]=deleteField();
+    t.update(STORE,out);
+  });
+}
+const uniFail=e=>alert("Nahi ho paya: "+(e.code||e.message));
+function uniPending(box){
+  const l=uni.uniDel||[];box.innerHTML=l.length?"<p><b>⏳ Approval pending</b></p>":"";
+  for(const r of l){const c=document.createElement("div");c.className="mxcard";c.style.marginTop="8px";
+    c.innerHTML=`<b>${esc(uniCat(r.cat))}</b><br>${esc(r.label)}<br><small>Request: ${esc(r.by)}</small><br>`;
+    const drop=()=>runTransaction(db,async t=>{const s=(await t.get(STORE)).data()||{};t.update(STORE,{uniDel:(s.uniDel||[]).filter(x=>x.id!==r.id)})}).catch(uniFail);
+    if(r.by!==me()){const ok=btn("✅ Approve","btn-primary btn-sm",()=>{ok.disabled=true;uniApply(r).catch(e=>{ok.disabled=false;uniFail(e)})});c.append(ok," ",btn("Reject","btn-del btn-sm",drop))}
+    else c.append(btn("Request wapas lein","btn-secondary btn-sm",drop));
+    box.append(c)}
+}
+function openManage(){
+  const m=modal(`<h3>🗂️ Manage & Delete</h3><p>Yahan se delete karne par partner ki approval zaroori hai.</p><div id="up"></div><div id="uc" class="chips"></div><div id="ui"></div>`);
+  uniView=m.q("#up");uniPending(uniView);const box=m.q("#ui");let now;
+  for(const[cat,label]of UNI)m.q("#uc").append(btn(label,"",async()=>{
+    now=cat;box.innerHTML="<p>Load ho raha hai...</p>";
+    try{const items=await uniItems(cat);if(now!==cat)return;box.innerHTML=items.length?`<p><b>${label} (${items.length})</b></p>`:"<p>Yahan abhi kuch nahi hai.</p>";
+      for(const[key,text]of items){const p=document.createElement("p");p.textContent=text+" ";
+        const asked=(uni.uniDel||[]).some(r=>r.cat===cat&&r.key===key);
+        const b=btn(asked?"Approval pending":"🗑 Delete","btn-del btn-sm",async()=>{
+          if(!confirm(`"${text}" delete karne ki request bhejein?`))return;b.disabled=true;
+          try{await runTransaction(db,async t=>{const s=(await t.get(STORE)).data()||{},l=s.uniDel||[];
+            if(!l.some(r=>r.cat===cat&&r.key===key))t.update(STORE,{uniDel:[...l,{id:crypto.randomUUID(),cat,key,label:text,by:me(),at:Date.now()}]})});b.textContent="Approval pending"}
+          catch(e){b.disabled=false;uniFail(e)}});
+        b.disabled=asked;p.append(document.createElement("br"),b);box.append(p)}
+    }catch(e){box.innerHTML="<p>List nahi khuli. Dobara login karke dekhein.</p>"}
+  }));
+}
+const uniCard=card("🗂️","Manage & Delete","Sab sections ek jagah",openManage);
+$("teacherChooser").querySelector(".chooser-card").parentElement.append(uniCard);
+function uniNotify(){
+  if($("teacherView").classList.contains("hidden"))return;
+  const fresh=(uni.uniDel||[]).filter(r=>r.by!==me()&&!uniSeen.has(r.id));
+  if(!fresh.length||uniView?.isConnected)return;
+  fresh.forEach(r=>uniSeen.add(r.id));openManage();
+}
+onSnapshot(STORE,s=>{uni=s.data()||{};uniHidden=new Set(uni.uniHidden||[]);
+  const n=(uni.uniDel||[]).length;uniCard.querySelector(".chooser-desc").textContent=n?`⏳ ${n} approval pending`:"Sab sections ek jagah";
+  if(uniView?.isConnected)uniPending(uniView);uniNotify()},()=>{});
+new MutationObserver(uniNotify).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 const mine=document.createElement("div");let mineCode="",stops=[],att={},rep_={};
 function paintMine(){
   const d=att,keys=Object.keys(d).filter(k=>k.startsWith(today().slice(0,7))),p=keys.filter(k=>d[k]).length,t=d[today()];
