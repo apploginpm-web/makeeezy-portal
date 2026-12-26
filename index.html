@@ -2564,7 +2564,9 @@
 .role-tabs{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:1fr}
 #teacherChooser .chooser-grid{display:flex;flex-wrap:wrap}
 #teacherChooser .chooser-grid>*{flex:1 1 280px}
-#payModal>div{width:min(94vw,360px)!important;max-height:96vh!important;max-height:96dvh!important;padding:10px!important;overflow:hidden!important}
+#payModal>div{width:min(94vw,360px)!important;max-height:none!important;flex:none;padding:10px 12px!important;overflow:hidden!important}
+#payModal [lang=hi]{font-size:13px!important;line-height:1.4!important;padding:8px 10px!important;margin:6px 0!important}
+#payModal [lang=hi] p{margin-top:4px!important}
 #payModal h3{font-size:16px;margin:0!important}
 #payModal p{font-size:12px!important;margin:3px 0!important}
 #payModal div[lang=hi]{font-size:12px!important;line-height:1.4!important;padding:7px 9px!important;margin:5px 0!important}
@@ -3572,6 +3574,9 @@ function watchMine(){
 for(const id of["userBadge","pStuClass"])new MutationObserver(watchMine).observe($(id),{childList:true,characterData:true,subtree:true});
 onSnapshot(STORE,()=>setTimeout(watchMine),()=>{});
 
+</script>
+<script>
+(()=>{const m=document.getElementById('payModal'),b=m.firstElementChild;const fit=()=>{if(b.offsetHeight)b.style.transform='scale('+Math.min(1,(innerHeight-16)/b.offsetHeight)+')'};new ResizeObserver(fit).observe(b);addEventListener('resize',fit)})();
 </script>
 </body>
 </html>
