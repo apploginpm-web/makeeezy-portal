@@ -2564,7 +2564,8 @@
 .role-tabs{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:1fr}
 #teacherChooser .chooser-grid{display:flex;flex-wrap:wrap}
 #teacherChooser .chooser-grid>*{flex:1 1 280px}
-#payModal>div{width:min(94vw,360px)!important;max-height:none!important;flex:none;padding:10px 12px!important;overflow:hidden!important}
+#payModal{grid-template-rows:100%;grid-template-columns:100%;padding:0!important;overflow:hidden}
+#payModal>div{width:min(94vw,360px)!important;max-height:none!important;flex:none;padding:10px 12px!important;overflow:hidden!important;place-self:unsafe center}
 #payModal [lang=hi]{font-size:13px!important;line-height:1.4!important;padding:8px 10px!important;margin:6px 0!important}
 #payModal [lang=hi] p{margin-top:4px!important}
 #payModal h3{font-size:16px;margin:0!important}
