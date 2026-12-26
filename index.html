@@ -380,7 +380,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     <div class="lock-card">
       <div class="brand-icon">M</div>
       <h2>Makeeezy Academy</h2>
-      <p>The best coaching institute in Prayagraj</p>
+      <p class="tagline">The Best Coaching Institute in Prayagraj</p>
 
       <div class="role-tabs" id="roleTabs">
         <button type="button" class="role-tab active" id="tabParent">Student Login</button>
@@ -405,7 +405,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         <div><label class="field-label" for="teacherPass">Password</label><input type="password" id="teacherPass" autocomplete="current-password" required /></div>
         <div class="err-box" id="teacherErr"></div>
         <button type="submit" class="btn-primary" id="teacherSubmitBtn">Login</button>
-        <button type="button" class="btn-secondary btn-sm" id="teacherForgot">Password bhool gaye?</button>
+        <button type="button" class="btn-secondary btn-sm forgot" id="teacherForgot">Forgot Password?</button>
       </form>
 
       <form id="monthlyLoginForm" class="form-stack hidden">
@@ -1519,13 +1519,13 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         teacherSection = null;
         byId('teacherPass').value = '';
         applySession();
-      } catch (err) { show('Login nahi hua. Email aur password check karein. (' + (err.code || 'error') + ')'); }
+      } catch (err) { show('Login failed. Please check your email and password. (' + (err.code || 'error') + ')'); }
     });
     byId('teacherForgot').addEventListener('click', async () => {
       const email = byId('teacherEmail').value.trim();
-      if (!email) return alert('Pehle apna email likhein.');
-      try { await sendPasswordResetEmail(auth, email); alert('Agar account hai to reset link email par bhej diya gaya hai.'); }
-      catch (err) { alert('Link nahi bheja ja saka.'); }
+      if (!email) return alert('Please enter your email first.');
+      try { await sendPasswordResetEmail(auth, email); alert('If an account exists, a password reset link has been sent to your email.'); }
+      catch (err) { alert('The reset link could not be sent. Please try again.'); }
     });
 
     parentLoginForm.addEventListener('submit', (e) => {
@@ -1540,7 +1540,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const stu = fees.find(f => newCode(cleanCode(f.code)) === newCode(code));
       if (!stu) {
         recordFail(lockKey);
-        pe.textContent = 'Student code not found! Please ask Priyanshu Sir or Satyam Sir.';
+        pe.textContent = 'Student code not found! Please ask Priyanshu Sir or Satyam Sir for help.';
         pe.style.display = 'block'; return;
       }
       clearAttempts(lockKey);
@@ -2253,10 +2253,18 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     let recentSub = '';
     function drawSubject() {
       document.querySelectorAll('.subj-row button').forEach(b => b.classList.toggle('on', b.dataset.sub === recentSub));
-      const rows = marks.filter(m => m.subject === recentSub && !m.absent).map(m => ({ m, s: fees.find(f => f.code === m.studentCode) })).filter(x => x.s);
-      byId('subjList').innerHTML = !recentSub ? '' : rows.length ? rows.map(x => `<div class="subj-item"><b>${esc(x.s.name)}</b><span>${esc(x.s.cls)} • ${esc(x.m.date)} • ${x.m.obtained}/${x.m.total || FIXED_WEEKLY_TOTAL}</span></div>`).join('') : `<p>No student has taken a ${esc(recentSub)} test yet.</p>`;
-      byId('tMarksList').classList.toggle('hidden', !!recentSub);
-      const days = byId('testDays'); if (days) days.classList.toggle('hidden', !!recentSub);
+      const list = byId('subjList');
+      byId('tMarksList').classList.add('hidden');
+      const old = byId('testDays'); if (old) old.remove();
+      const open = new Set([...list.querySelectorAll('details[open]')].map(d => d.dataset.code));
+      const studs = fees.filter(f => marks.some(m => m.studentCode === f.code && m.subject === recentSub));
+      list.innerHTML = !recentSub ? '' : !studs.length ? `<p>No student has taken a ${esc(recentSub)} test yet.</p>` : studs.map(f => {
+        const all = marks.filter(m => m.studentCode === f.code).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+        return `<details class="stu-tests" data-code="${esc(f.code)}" ${open.has(f.code) ? 'open' : ''}><summary><b>${esc(f.name)}</b><span>${esc(f.cls)} • ${all.length} test${all.length > 1 ? 's' : ''}</span></summary>` + all.map(m => {
+          const pend = pendingMarkDeletes.some(p => p.markId === m.id);
+          return `<div class="st-row"><div><b>${esc(m.subject)}</b><small>${esc(m.date)} • ${m.absent ? 'Absent' : `Test ${m.obtained}/${m.total || FIXED_WEEKLY_TOTAL} • PD ${m.pdObtained || 0}/${m.pdTotal || FIXED_PD_TOTAL}`} • By ${esc(m.addedBy)}${m.remark ? ' • ' + esc(m.remark) : ''}</small></div><button type="button" class="btn-sm btn-reject" ${pend ? 'disabled' : ''} onclick="requestDeleteMark('${esc(m.id)}')">${pend ? 'Pending' : 'Request Delete'}</button></div>`;
+        }).join('') + '</details>';
+      }).join('');
     }
     byId('recentBtn').onclick = e => e.currentTarget.setAttribute('aria-expanded', !byId('recentBox').classList.toggle('hidden'));
     document.querySelectorAll('.subj-row button').forEach(b => b.onclick = () => { recentSub = recentSub === b.dataset.sub ? '' : b.dataset.sub; drawSubject(); });
@@ -2268,11 +2276,6 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       populateMarkStudentDropdown();
       document.getElementById('tLeaderboardWrap').innerHTML = buildTableHTML(computeLeaderboard());
 
-      const days = {};
-      marks.forEach(m => { const st = fees.find(f => f.code === m.studentCode); if (!st) return; const k = `${m.date} • ${m.subject} • ${st.cls}`; (days[k] = days[k] || [[], []])[m.absent ? 1 : 0].push(st.name); });
-      let sum = byId('testDays');
-      if (!sum) { sum = make('div', '', ''); sum.id = 'testDays'; byId('tMarksList').before(sum); }
-      sum.innerHTML = Object.keys(days).sort().reverse().map(k => `<details style="margin-bottom:8px"><summary><b>📅 ${esc(k)}</b> — ${days[k][0].length} present, ${days[k][1].length} absent</summary><div>✅ Present: ${esc(days[k][0].join(', ') || '-')}</div><div>❌ Absent: ${esc(days[k][1].join(', ') || '-')}</div></details>`).join('');
 
       document.getElementById('tMarksList').innerHTML = marks.length
         ? marks.map(m => {
@@ -2953,51 +2956,51 @@ async function getSet(cls,sub,ch){
 function openQuiz(who){
   const me0=who&&who.code?who:{};
   const m=modal(`<h3>📝 Daily Quiz</h3>
-   <label class="field-label">Medium<select id="qMed"><option value="h">हिंदी मीडियम</option><option value="e">English Medium</option></select></label><div id="qArea">
-   <select id="qc"><option value="">आप किस क्लास में हैं? ▾</option>${classList().map(c=>`<option value="${c}">Class ${c}</option>`).join("")}</select>
+   <label class="field-label">Medium<select id="qMed"><option value="">Choose Medium ▾</option><option value="h">Hindi Medium</option><option value="e">English Medium</option></select></label><div id="qArea">
+   <select id="qc"><option value="">Choose Class ▾</option>${classList().map(c=>`<option value="${c}">Class ${c}</option>`).join("")}</select>
    <select id="qs" hidden></select><select id="qh" hidden></select><div id="qm"></div></div>`);
   const area=m.q("#qArea"),med=m.q("#qMed"),qc=m.q("#qc"),qs=m.q("#qs"),qh=m.q("#qh"),msg=m.q("#qm");
-  let repaint=()=>{};med.onchange=()=>repaint();
+  let repaint=()=>{};med.onchange=()=>{if(med.value)repaint()};
   const options=(title,list)=>`<option value="">${title} ▾</option>`+list.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
-  const failed=(retry,e)=>{msg.innerHTML=`<p style="white-space:pre-wrap">Abhi load nahi ho paya.\n${esc(why(e))}</p>`;msg.append(btn("🔄 Dobara koshish","btn-primary",retry))};
-  qc.onchange=()=>{qh.hidden=true;msg.innerHTML="";qs.hidden=!qc.value;qs.innerHTML=options("कौन सा सब्जेक्ट?",SUB(+qc.value))};
+  const failed=(retry,e)=>{msg.innerHTML=`<p style="white-space:pre-wrap">Could not load right now.\n${esc(why(e))}</p>`;msg.append(btn("🔄 Try Again","btn-primary",retry))};
+  qc.onchange=()=>{if(qc.value&&!med.value){alert("Please choose a medium first.");qc.value="";return}qh.hidden=true;msg.innerHTML="";qs.hidden=!qc.value;qs.innerHTML=options("Choose Subject",SUB(+qc.value))};
   qs.onchange=async()=>{qh.hidden=true;msg.innerHTML="";if(!qs.value)return;
-    const c=qc.value,s=qs.value;msg.innerHTML="<p>⏳ NCERT chapters load ho rahe hain...</p>";
-    try{const list=await getChapters(+c,s);if(qc.value!==c||qs.value!==s)return;msg.innerHTML="";qh.hidden=false;qh.innerHTML=options("कौन सा चैप्टर?",list)}
+    const c=qc.value,s=qs.value;msg.innerHTML="<p>⏳ Loading NCERT chapters...</p>";
+    try{const list=await getChapters(+c,s);if(qc.value!==c||qs.value!==s)return;msg.innerHTML="";qh.hidden=false;qh.innerHTML=options("Choose Chapter",list)}
     catch(e){console.warn(e);failed(qs.onchange,e)}};
   qh.onchange=()=>{msg.innerHTML="";if(!qh.value)return;
-    msg.innerHTML=`<input id="nm" maxlength="30" placeholder="अपना नाम"><input id="ph" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"><input id="cd" maxlength="12" placeholder="Student code (agar mila hai)">`;
+    msg.innerHTML=`<input id="nm" maxlength="30" placeholder="Your name"><input id="ph" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"><input id="cd" maxlength="12" placeholder="Student code (if you have one)">`;
     m.q("#nm").value=me0.name||"";m.q("#cd").value=me0.code||"";
-    const go=btn("▶ Quiz Start Karein","btn-gold",async()=>{
+    const go=btn("▶ Start Quiz","btn-gold",async()=>{
       const name=m.q("#nm").value.trim(),phone=m.q("#ph").value.trim(),code=m.q("#cd").value.trim();
-      if(code!==code.toUpperCase())return alert("Student code CAPITAL letters me likhein, jaise CC1234.");
-      if(!name||!/^[6-9]\d{9}$/.test(phone))return alert("Naam aur sahi 10-digit number daalein");
-      if(code&&!students.some(x=>String(x.code).toUpperCase()===code))return alert("Student code sahi nahi hai");
-      const cls=+qc.value,sub=qs.value,ch=qh.value;go.disabled=true;go.textContent="⏳ 10 sawal ban rahe hain...";
+      if(code!==code.toUpperCase())return alert("Enter the student code in CAPITAL letters, e.g. CC1234.");
+      if(!name||!/^[6-9]\d{9}$/.test(phone))return alert("Enter your name and a valid 10-digit mobile number.");
+      if(code&&!students.some(x=>String(x.code).toUpperCase()===code))return alert("The student code is not valid.");
+      const cls=+qc.value,sub=qs.value,ch=qh.value;go.disabled=true;go.textContent="⏳ Preparing 10 questions...";
       try{const set=await getSet(cls,sub,ch);if(m.isConnected)run(set,{cls,sub,ch,name,phone,code})}
-      catch(e){console.warn(e);go.disabled=false;go.textContent="▶ Quiz Start Karein";alert("Quiz load nahi ho paya.\n\n"+why(e))}
+      catch(e){console.warn(e);go.disabled=false;go.textContent="▶ Start Quiz";alert("The quiz could not be loaded.\n\n"+why(e))}
     });msg.append(go)};
   function run(set,who){
     const{cls,sub,ch,name,phone,code}=who,ans=[];let i=0;
     const finish=async()=>{
       const left=set.length-ans.filter(x=>x!==undefined).length;
-      if(left&&!confirm(left+" sawal baaki hain. Fir bhi submit karein?"))return;
+      if(left&&!confirm(left+" question(s) unanswered. Submit anyway?"))return;
       const score=set.filter((q,k)=>ans[k]===q.a).length,at=Date.now(),group=[cls,sub,ch,week(),10].join("_");
       let id=localStorage.getItem("mk_q_"+phone);if(!id){id=crypto.randomUUID();localStorage.setItem("mk_q_"+phone,id)}
       const pub={g:group,id,name,tail:phone.slice(-3),score,at};
       const stat={};set.forEach((q,k)=>{const x=stat[q.t]=stat[q.t]||{t:q.t,c:0,n:0};x.n++;if(ans[k]===q.a)x.c++});
-      area.innerHTML="<p>Result ban raha hai...</p>";repaint=()=>{};med.disabled=true;
+      area.innerHTML="<p>Preparing your result...</p>";repaint=()=>{};med.disabled=true;
       let rows=[pub];
       try{
         await addDoc(collection(db,"quizBoard"),pub);
         await addDoc(collection(db,"quizPhones"),{name,phone,code,cls,sub,ch,score,total:set.length,at,group,pid:id,topics:Object.values(stat)});
         if(code)setDoc(doc(db,"chapterReport",String(code).toUpperCase()),{t:{[`${sub} · ${ch}`.replace(/[.~*\/\[\]]/g," ")]:{s:Math.round(score/set.length*100),at}}},{merge:true}).catch(e=>console.warn("report",e));
         rows=(await getDocs(query(collection(db,"quizBoard"),where("g","==",group)))).docs.map(d=>d.data());
-      }catch(e){console.warn(e);alert("Result save nahi hua. Teacher ko batayein.")}
+      }catch(e){console.warn(e);alert("Your result was not saved. Please tell your teacher.")}
       const board=rank(rows),pos=board.findIndex(x=>x.id===id),p=score/set.length;
-      const note=p>=.8?"🌟 Shaandaar! Aap kamaal kar rahe hain.":p>=.5?"👏 Bahut achha! Thodi aur practice se aap top par honge.":"💪 Achhi shuruaat! Har koshish aapko behtar banati hai.";
+      const note=p>=.8?"🌟 Excellent! You are doing brilliantly.":p>=.5?"👏 Very good! A little more practice will take you to the top.":"💪 Good start! Every attempt makes you better.";
       const badge=["🥇 Gold","🥈 Silver","🥉 Bronze"];
-      area.innerHTML=`<p><b style="font-size:22px">🎯 ${score} / ${set.length}</b><br>${note}<br>Aapki position <b>${pos+1}</b> / ${board.length} bachchon me</p><h3>🏆 Leaderboard</h3>`+
+      area.innerHTML=`<p><b style="font-size:22px">🎯 ${score} / ${set.length}</b><br>${note}<br>Your position: <b>${pos+1}</b> of ${board.length} students</p><h3>🏆 Leaderboard</h3>`+
         board.map((x,k)=>k<10||k===pos?`<div class="mxvid" ${k===pos?'style="border:2px solid #2962e8"':""}><span>${badge[k]||"#"+(k+1)} · ${esc(x.name)} (••${esc(x.tail)})</span><b>${esc(x.score)}</b></div>`:"").join("");
     };
     repaint=()=>{
@@ -3005,7 +3008,7 @@ function openQuiz(who){
       area.innerHTML=`<p>Question ${i+1} / ${set.length}</p><div class="mxbar"><i style="width:${(i+1)*100/set.length}%"></i></div><p><b>${esc(v[0])}</b></p>`;
       v.slice(1).forEach((o,k)=>area.append(btn(o,"opt"+(ans[i]===k?" on":""),()=>{ans[i]=k;repaint()})));
       const row=document.createElement("div");row.className="mxrow";
-      if(i)row.append(btn("⬅ Pichla","btn-secondary",()=>{i--;repaint()}));
+      if(i)row.append(btn("⬅ Previous","btn-secondary",()=>{i--;repaint()}));
       if(i<set.length-1)row.append(btn("Next ➜","btn-primary",()=>{i++;repaint()}));
       if(i===set.length-1||ans.filter(x=>x!==undefined).length===set.length)row.append(btn("✔ Done","btn-gold",finish));
       area.append(row);
@@ -3132,7 +3135,8 @@ function drawLive(){const on=!!data.site.live;liveBar.classList.toggle("hidden",
 drawLive();
 for(const i of document.querySelectorAll('input[type="password"]')){
   const w=document.createElement("span");w.className="pw";i.before(w);
-  w.append(i,btn("👁","",()=>{i.type=i.type==="password"?"text":"password"}));
+  const E='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',b=btn("","",()=>{const show=i.type==="password";i.type=show?"text":"password";b.innerHTML=E+(show?'<path d="M4 4l16 16"/>':'')+'</svg>';b.setAttribute("aria-label",show?"Hide password":"Show password")});
+  b.innerHTML=E+'</svg>';b.setAttribute("aria-label","Show password");w.append(i,b);
 }
 const tab=btn("Daily Quiz","role-tab",()=>openQuiz());$("roleTabs").append(tab);
 
@@ -3380,7 +3384,8 @@ const exBtn=btn("✨ Academic Extras","btn-pill hidden",teacherExtras);
 const useBtn=btn("⏱ App Usage","btn-pill hidden",usageBoard);
 document.querySelector(".header-actions").prepend(hist,inqBtn,exBtn,useBtn);
 new MutationObserver(()=>{const off=$("teacherView").classList.contains("hidden");hist.classList.toggle("hidden",off);exBtn.classList.toggle("hidden",off);useBtn.classList.toggle("hidden",off);if(!off)cleanPhotos()}).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
-document.querySelector(".header-actions").prepend(btn("⟳ Refresh","btn-pill",()=>{location.reload()}));
+const rf=btn("","",()=>location.reload());rf.id="rfBtn";rf.setAttribute("aria-label","Refresh");rf.title="Refresh";
+rf.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2 6M20 4v7h-7"/></svg>';document.querySelector(".header-actions").prepend(rf);
 
 const boxes=["parentView","studentView"].map(id=>{const d=document.createElement("div");d.className="panel";$(id).prepend(d);return d});
 /* Har extra ek jagah: key, naam, kholne ka tareeka */
@@ -3522,7 +3527,7 @@ new MutationObserver(m=>{if(m.some(x=>x.type==="childList"||x.target.classList.c
 setTimeout(fitTabs);
 /* ---------- STUDENT CODE: sirf CAPITAL ---------- */
 for(const id of["parentCodeInput","monthlyPhoneInput"]){const i=$(id);if(!i)continue;i.setAttribute("autocapitalize","characters");
-  i.form.addEventListener("submit",e=>{if(i.value!==i.value.toUpperCase()){e.preventDefault();e.stopImmediatePropagation();alert("Student code CAPITAL letters me likhein, jaise CC1234.")}},true)}
+  i.form.addEventListener("submit",e=>{if(i.value!==i.value.toUpperCase()){e.preventDefault();e.stopImmediatePropagation();alert("Enter the student code in CAPITAL letters, e.g. CC1234.")}},true)}
 
 function teacherExtras(){
   const m=modal(`<h3>✨ Academic Extras</h3><div id="top"></div><p><b>Only the codes entered here</b> can see it. If the box is empty, no one can. Use CAPITAL codes separated by commas.</p><div id="xl"></div>`);
@@ -3660,8 +3665,7 @@ function drawSum(){const n=new Date(),ym=n.getFullYear()+"-"+String(n.getMonth()
   tsum.classList.toggle("hidden",$("teacherChooser").classList.contains("hidden")||$("teacherView").classList.contains("hidden"))}
 for(const el of[$("teacherChooser"),$("teacherView")])new MutationObserver(drawSum).observe(el,{attributes:true,attributeFilter:["class"]});
 onSnapshot(STORE,()=>setTimeout(drawSum),()=>{});
-/* Login page: andar kya hai, uski jhalak */
-$("roleTabs").insertAdjacentHTML("beforebegin",'<div class="peek"><span>🤖 24/7 Doubt</span><span>🔐 Roz ek Raaz</span><span>🔥 Streak</span><span>📊 Parent Report</span></div>');
+
 
 /* ---------- ATTENDANCE + CHAPTER REPORT ---------- */
 const today=()=>new Date(Date.now()+198e5).toISOString().slice(0,10);
@@ -3879,7 +3883,7 @@ const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelecto
 more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
-  for(const[label,icon,c,fn]of[["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Refresh","refresh",R,()=>location.reload()]]){
+  for(const[label,icon,c,fn]of[["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()]]){
     const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>{m.remove();fn()};box.append(b)}
   document.body.append(m);
 };
@@ -3894,6 +3898,50 @@ const K={Print:["print",B],Notes:["doc",V],Chalk:["pen",A],Marker:["pen",R],Rent
 const chips=()=>{for(const id of["expCategory","expPaidBy"]){const sel=$(id),row=[sel.previousElementSibling,sel.nextElementSibling,...sel.parentElement.children].find(e=>e?.classList.contains("chips"));if(!row)continue;row.classList.add("xchips");
   for(const b of row.children){const k=K[b.textContent.trim()];if(!k||b.dataset.k)continue;b.dataset.k=1;b.dataset.t=1;const i=document.createElement("i");i.append(svg(...k));const sp=document.createElement("span");sp.textContent=b.textContent.trim();b.replaceChildren(i,sp)}}};
 chips();new MutationObserver(chips).observe($("appShell"),{childList:true,subtree:true});
+})();
+</script>
+<style>
+.lock-screen{display:flex!important;flex-direction:column;align-items:center;overflow-y:auto;overscroll-behavior:contain;padding:14px!important}
+.lock-screen.hidden{display:none!important}
+.lock-screen>.lock-card{margin:auto 0;flex:none;box-sizing:border-box}
+.lock-screen>.blob{flex:none}
+.modal-backdrop:not(#payModal){overflow-y:auto}
+.modal-backdrop:not(#payModal)>div{max-height:92dvh;overflow-y:auto}
+#payModal>div{max-height:100dvh!important;overflow-y:auto!important}
+.lock-card p.tagline{font-weight:700;font-style:italic;color:#1e3a8a;font-size:13.5px;line-height:1.45;text-wrap:balance}
+.lock-card .forgot{background:#fdecec!important;color:#b91c1c!important;border:1px solid #f3b4b4!important;font-weight:700}
+.pw button{margin:0!important;display:grid;place-items:center;border:0;cursor:pointer}
+.pw svg,#rfBtn svg{width:20px;height:20px;fill:none;stroke:#1e3a8a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mx .x{position:absolute!important;top:10px!important;right:10px!important;left:auto!important;width:32px!important;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;display:grid!important;place-items:center;border-radius:50%!important;font-size:15px!important;line-height:1!important;transform:none!important}
+.mx section>h3:first-child{padding-right:56px!important;min-height:52px;box-sizing:border-box}
+.header-actions{position:relative}
+#rfBtn{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%;background:#eef3ff;border:1px solid #cbd8fb;cursor:pointer}
+body.teach .header-actions>#userBadge{padding:9px 48px!important;border-radius:16px;font-size:16px;line-height:1.3}
+body.teach .header-actions>#userBadge::before{content:"CURRENTLY SIGNED IN";display:block;font-size:10px;font-weight:600;letter-spacing:.14em;opacity:.8}
+body.teach .header-actions>#rfBtn{display:grid!important;position:absolute;top:8px;right:8px;width:34px;height:34px;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.45)}
+body.teach #rfBtn svg{stroke:#fff}
+.stu-tests{border:1px solid #cbd8fb;border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}
+.stu-tests summary{cursor:pointer}.stu-tests summary span{float:right;font-size:12px;color:#475569}
+.st-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #e0e7ff;padding-top:8px;margin-top:8px}
+.st-row small{display:block;color:#475569}.st-row button{flex:none}
+</style>
+<script>
+/* Phone Back: close the top layer instead of leaving the app */
+(()=>{
+const $=i=>document.getElementById(i),shown=e=>e&&e.offsetParent!==null;
+const arm=()=>{if(!history.state?.mk)history.pushState({mk:1},"")};
+function back(){
+  const v=document.querySelector(".mx.vfull .vexit");if(v){v.click();return true}
+  const mx=[...document.querySelectorAll(".mx")].pop();if(mx){mx.querySelector(".x")?.click();return true}
+  if($("payModal")?.classList.contains("open"))return true;
+  const md=[...document.querySelectorAll(".modal-backdrop.open")].pop();if(md){md.classList.remove("open");return true}
+  if(shown($("recentBox"))){$("recentBtn").click();return true}
+  for(const id of ["monthlyDbBackBtn","changeSectionBtn"])if(shown($(id))&&!shown($("teacherChooser"))){$(id).click();return true}
+  if(shown($("tabParent"))&&!$("tabParent").classList.contains("active")){$("tabParent").click();return true}
+  return false;
+}
+addEventListener("click",arm,true);
+addEventListener("popstate",()=>{if(back())arm()});
 })();
 </script>
 </body>
