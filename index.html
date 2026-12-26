@@ -361,7 +361,7 @@
 
       <div class="role-tabs" id="roleTabs">
         <button type="button" class="role-tab active" id="tabParent">Student Login</button>
-        <button type="button" class="role-tab" id="tabTeacher">Teacher Login</button>
+        <button type="button" class="role-tab hidden" id="tabTeacher">Teacher Login</button>
         <button type="button" class="role-tab hidden" id="tabMonthly">Monthly Test</button>
       </div>
 
@@ -2564,7 +2564,8 @@
 .role-tabs{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:1fr}
 #teacherChooser .chooser-grid{display:flex;flex-wrap:wrap}
 #teacherChooser .chooser-grid>*{flex:1 1 280px}
-#payModal>div{width:min(88vw,320px)!important;max-height:94vh!important;padding:14px!important;overflow:hidden!important}
+#payModal>div{width:min(92vw,360px)!important;max-height:94dvh!important;padding:14px!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+#payModal #payQrImg{max-width:200px;margin-left:auto;margin-right:auto}
 #payQrImg{width:auto!important;max-width:100%;max-height:46vh;object-fit:contain;display:block;margin:0 auto}
 .mx{position:fixed;inset:0;background:rgba(17,26,48,.62);backdrop-filter:blur(8px);display:grid;place-items:center;padding:14px;z-index:3000;animation:mxf .2s}
 .mx>div{position:relative;background:linear-gradient(165deg,#f7f9ff,#e8eeff);border:1px solid #67d3e6;border-radius:20px;width:100%;max-width:520px;max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(17,26,48,.35);animation:mxu .25s}
@@ -2725,6 +2726,18 @@ li{border-radius:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .att{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e6eaf8}.att input{width:22px;height:22px}.chrow{display:flex;justify-content:space-between;gap:10px}.chrow b{color:#0e9a6e;white-space:nowrap}.chrow b.weak{color:#c62c30}
 body:has(#payModal.open) .bnav{display:none!important}
+#hub{position:fixed;inset:0;z-index:2500;overflow-y:auto;padding:14px 16px 28px;background:linear-gradient(160deg,#fff,#eef3ff 60%,#eefbf6)}#hub[hidden]{display:none}#hub>*{max-width:480px;margin-left:auto;margin-right:auto}
+body.hub{overflow:hidden}body.hub .modal-backdrop,body.hub .bnav{display:none!important}
+#hub header{display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#1e3a8a,#111a30);margin-bottom:10px}#hub header img{width:44px;height:44px;border-radius:12px;background:#fff}#hub header b{font-size:18px}#hub header small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.staff{display:block;margin:0 0 12px auto!important;border:1px solid #a9bdf0;background:#fff;color:#1e3a8a;font-weight:700;border-radius:99px;padding:8px 14px;margin-right:max(0px,calc(50% - 240px))!important}
+.vgrid{display:grid;gap:12px;margin-bottom:14px}.vc{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:18px;border:0;border-radius:22px;color:#fff;cursor:pointer;box-shadow:0 10px 24px rgba(17,26,48,.16)}.vc i{font-style:normal;font-size:32px}.vc b{display:block;font-size:17px}.vc small{opacity:.9}
+.vc.ac{background:linear-gradient(135deg,#2962e8,#1e3a8a)}.vc.fin{background:linear-gradient(135deg,#0e9a6e,#065f46)}.vc.law,.vc.oth{background:linear-gradient(135deg,#c62c30,#7f1d1d)}.vc.re{background:linear-gradient(135deg,#0891b2,#155e75)}
+.by{text-align:center;font-size:12px;color:#475569;margin-top:14px;line-height:1.6}
+.back{display:block;width:100%;margin:10px auto 0;border:0;background:none;color:#2962e8;font-weight:700;padding:10px;cursor:pointer}
+#hub .panel{margin-bottom:10px;padding:16px;background:#fff}#hub .form-stack{margin-bottom:14px}#hub>.btn-secondary{display:block;width:100%}.join{display:block;width:100%;text-align:center;text-decoration:none;padding:13px}.pre{white-space:pre-wrap}
+.ftabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.ftabs button{flex:none;border:1px solid #cdd9fb;background:#fff;border-radius:99px;padding:8px 13px;font-weight:700}.ftabs .on{background:#065f46;color:#fff}
+.fanim{height:80dvh;display:flex;flex-direction:column;align-items:center;justify-content:center}.bars{display:flex;align-items:flex-end;gap:10px;height:130px}.bars i{width:22px;border-radius:6px;background:linear-gradient(#34d399,#065f46);animation:grow .8s both;height:30%}.bars i:nth-child(2){height:48%;animation-delay:.15s}.bars i:nth-child(3){height:42%;animation-delay:.3s}.bars i:nth-child(4){height:70%;animation-delay:.45s}.bars i:nth-child(5){height:100%;animation-delay:.6s}
+.coin{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:800;background:#fbbf24;color:#78350f;margin-top:16px;animation:flip 1.4s .5s both}@keyframes grow{from{height:0}}@keyframes flip{from{transform:translateY(-120px) rotateY(720deg);opacity:0}}
 @keyframes mxf{from{opacity:0}} @keyframes mxu{from{transform:translateY(16px);opacity:0}}
 .mxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
@@ -3566,6 +3579,109 @@ function watchMine(){
 }
 for(const id of["userBadge","pStuClass"])new MutationObserver(watchMine).observe($(id),{childList:true,characterData:true,subtree:true});
 onSnapshot(STORE,()=>setTimeout(watchMine),()=>{});
+
+/* ---------- MAKEEEZY VENTURES: hub + Finance ---------- */
+const hub=document.createElement("div");hub.id="hub";document.body.append(hub);document.body.classList.add("hub");
+const logo=()=>document.querySelector(".brand-icon img")?.src||"assets/icon-192.png";
+const by='<div class="by">🇮🇳 Designed by <b>Satyam Kushwaha Sir</b> (Founder) &amp; <b>Priyanshu Maurya Sir</b> (Director)</div>';
+const teacherOn=()=>{try{return JSON.parse(localStorage.getItem("mk_all_session"))?.role==="teacher"}catch{return false}};
+const leave=()=>{document.body.classList.remove("hub");hub.hidden=true;scrollTo(0,0)};
+const show=html=>{document.body.classList.add("hub");hub.hidden=false;hub.innerHTML=html;hub.scrollTop=0};
+const head=title=>`<header><img src="${logo()}" alt=""><b>${title}</b></header>`;
+const tile=(k,i,t,d)=>`<button type="button" class="vc ${k}" data-k="${k}"><i>${i}</i><span><b>${t}</b><small>${d}</small></span></button>`;
+const wire=map=>hub.querySelectorAll("[data-k]").forEach(b=>b.onclick=map[b.dataset.k]);
+function home(){
+  show(`${head("Makeeezy Ventures<small>Online Ventures</small>")}<button type="button" class="staff" data-k="staff">👨‍🏫 Staff Login</button>
+  <div class="vgrid">${tile("ac","🎓","Makeeezy Academy","Coaching Classes 1 to 12")}${tile("fin","📈","Makeeezy Finance","Finance Classes")}${tile("law","⚖️","Makeeezy Law (Legal)","Legal Services · Coming Soon")}${tile("re","🏠","Makeeezy Real Estate","Coming Soon")}</div>${by}`);
+  wire({staff:staffLogin,ac:leave,fin:finIntro,law:poster,re:soon});
+}
+function poster(){const m=modal('<img src="assets/law.jpg" alt="Makeeezy Law (Legal) - Coming Soon" style="width:100%;border-radius:14px">');m.body.append(btn("OK","btn-primary join",()=>m.remove()))}
+function soon(){const m=modal("<h3>🏠 Makeeezy Real Estate</h3><p>Hamari yeh seva jald hi shuru hogi.</p>");m.body.append(btn("OK","btn-primary join",()=>m.remove()))}
+function staffLogin(){
+  if(teacherOn())return staffHome();
+  const m=modal(`<h3>👨‍🏫 Staff Login</h3><form class="form-stack"><input type="email" id="se" placeholder="Teacher Email" autocomplete="username" required><input type="password" id="sp" placeholder="Password" autocomplete="current-password" required><div id="sm" role="status"></div><button class="btn-primary" type="submit">Login</button></form>${by}`);
+  m.q("form").onsubmit=e=>{e.preventDefault();
+    $("teacherEmail").value=m.q("#se").value;$("teacherPass").value=m.q("#sp").value;$("teacherErr").textContent="";$("teacherLoginForm").requestSubmit();
+    m.q("#sm").textContent="Login ho raha hai...";let n=0;
+    const t=setInterval(()=>{const err=$("teacherErr").textContent.trim();
+      if(teacherOn()){clearInterval(t);m.remove();staffHome()}
+      else if(err||++n>75){clearInterval(t);m.q("#sm").textContent=err||"Login nahi hua. Dobara koshish karein."}},200)};
+}
+function staffHome(){
+  show(`${head("Staff Portal<small>Aap kis section me kaam karenge?</small>")}<div class="vgrid">${tile("ac","🎓","Academy","Students, fees, marks")}${tile("fin","📈","Finance","Live class, notes, students")}${tile("oth","⚖️","Law &amp; Real Estate","Coming Soon")}</div><button type="button" class="back" data-k="back">← Ventures Home</button>`);
+  wire({ac:leave,fin:finTeacher,oth:()=>alert("Yeh section jald shuru hoga."),back:home});
+}
+/* Finance */
+let fin={},finView=null,finLoaded=false;
+onSnapshot(STORE,s=>{fin=s.data()?.addon_fin||{};finLoaded=true;if(!hub.hidden&&finView)finView()},e=>console.warn("finance",e));
+const ym=()=>today().slice(0,7);
+const link=u=>/^https:\/\/[^\s"'<>]+$/.test(u||"")?u:"";
+const items=(o,empty,del)=>Object.entries(o||{}).sort((a,b)=>b[0]-a[0]).map(([id,x])=>`<p class="chrow"><a href="${esc(link(x.u))}" target="_blank" rel="noopener">${esc(x.t)}</a>${del?`<button type="button" data-del="${esc(id)}">✕</button>`:""}</p>`).join("")||`<p>${empty}</p>`;
+function finIntro(){
+  show(`<div class="fanim"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><div class="coin">₹</div><h2>Makeeezy Finance</h2><p>Seekho · Samjho · Badho</p></div>`);
+  setTimeout(()=>{if(hub.querySelector(".fanim"))finLogin()},2200);
+}
+function finLogin(){
+  finView=null;
+  const saved=localStorage.getItem("mk_fin");
+  if(saved&&fin.students?.[saved])return finStudent(saved);
+  show(`${head("Makeeezy Finance<small>Finance Classes</small>")}<div class="panel"><h3>Student Login</h3><form class="form-stack"><input id="fc" placeholder="Finance Code, e.g. FN1234" autocapitalize="characters" required><div id="fm" role="status"></div><button class="btn-primary" type="submit">Login</button></form></div><button type="button" class="btn-secondary" data-k="t">👨‍🏫 Teacher Login</button><button type="button" class="back" data-k="back">← Ventures Home</button>${by}`);
+  hub.querySelector("form").onsubmit=e=>{e.preventDefault();const c=hub.querySelector("#fc").value.trim().toUpperCase();
+    if(!fin.students?.[c]){hub.querySelector("#fm").textContent=finLoaded?"Code sahi nahi hai. Teacher se poochhein.":"Data load ho raha hai, ek second baad dobara dabayein.";return}
+    localStorage.setItem("mk_fin",c);finStudent(c)};
+  wire({t:()=>teacherOn()?finTeacher():staffLogin(),back:home});
+}
+let finTab="live";
+const tabs=list=>`<div class="ftabs">${list.map(([k,t])=>`<button type="button" data-tab="${k}" class="${finTab===k?"on":""}">${t}</button>`).join("")}</div>`;
+const wireTabs=()=>hub.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{finTab=b.dataset.tab;finView()});
+function finStudent(code){
+  finView=()=>{
+    const s=fin.students?.[code];if(!s){localStorage.removeItem("mk_fin");return finLogin()}
+    const live=fin.live?.on&&link(fin.live.u),paid=s.paid===ym();
+    const body={
+      live:(live?`<p><b class="weak">🔴 Class abhi LIVE hai</b></p><a class="btn-primary join" href="${esc(live)}" target="_blank" rel="noopener">Live Class Join Karein</a>`:"<p>Abhi koi live class nahi hai. Recordings dekhein.</p>")+`<h3>🗓️ Schedule</h3><p class="pre">${esc(fin.schedule||"Schedule jald aayega.")}</p>`,
+      rec:items(fin.rec,"Abhi koi recording nahi hai."),
+      notes:items(fin.notes,"Abhi koi notes nahi hain."),
+      fee:`<p><b>${paid?"✅ Is mahine ki fee jama hai":"⏳ Is mahine ki fee baaki hai"}</b></p>${paid?"":`<img alt="Fee QR" style="width:200px;display:block;margin:auto" src="${esc($("payQrImg").getAttribute("src")||"")}"><p>Payment ke baad screenshot teacher ko bhejein.</p>`}`,
+      calc:'<input id="ci" type="number" min="1" placeholder="Har mahine bachat (₹)"><input id="cr" type="number" min="0" max="30" placeholder="Maana hua saalana return %"><input id="cy" type="number" min="1" max="50" placeholder="Kitne saal"><p id="co"></p><small>Sirf samajhne ke liye andaza. Return ki koi guarantee nahi.</small>'
+    }[finTab];
+    show(`${head(`${esc(s.name)}<small>Finance · ${esc(code)}</small>`)}${tabs([["live","🔴 Live"],["rec","🎬 Recordings"],["notes","📝 Notes"],["fee","₹ Fee"],["calc","🧮 SIP"]])}<div class="panel">${body}</div><button type="button" class="back" data-k="out">Logout</button><button type="button" class="back" data-k="back">← Ventures Home</button>`);
+    wireTabs();wire({out:()=>{localStorage.removeItem("mk_fin");finLogin()},back:()=>{finView=null;home()}});
+    if(finTab==="calc")hub.querySelector(".panel").oninput=()=>{const [p,r,y]=["#ci","#cr","#cy"].map(i=>+hub.querySelector(i).value),n=Math.min(y,50)*12,i=r/1200,v=i?p*((1+i)**n-1)/i*(1+i):p*n;
+      hub.querySelector("#co").innerHTML=p>0&&n>0?`<b>Jama: ₹${Math.round(p*n).toLocaleString("en-IN")}<br>Andaza value: ₹${Math.round(v).toLocaleString("en-IN")}</b>`:""};
+  };
+  finView();
+}
+function finTeacher(){
+  if(!teacherOn())return staffLogin();
+  if(!["live","rec","notes","stu"].includes(finTab))finTab="live";
+  finView=()=>{
+    if(hub.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+    const add=k=>`<form data-add="${k}" class="form-stack"><input name="t" placeholder="Title" maxlength="100" required><input name="u" type="url" placeholder="https:// link (YouTube / Drive)" required><button class="btn-primary" type="submit">Add Karein</button></form>`;
+    const body={
+      live:`<form id="lf" class="form-stack"><input name="u" type="url" placeholder="YouTube Live / Meet ka https link" value="${esc(fin.live?.u||"")}" required><button class="btn-primary" type="submit">${fin.live?.on?"⏹ Live Band Karein":"🔴 Go Live"}</button></form><form id="sf" class="form-stack"><textarea name="s" rows="4" maxlength="1500" placeholder="Class schedule likhein">${esc(fin.schedule||"")}</textarea><button class="btn-secondary" type="submit">Schedule Save Karein</button></form>`,
+      rec:add("rec")+items(fin.rec,"Koi recording nahi.",true),
+      notes:add("notes")+items(fin.notes,"Koi notes nahi.",true),
+      stu:`<form id="nf" class="form-stack"><input name="n" placeholder="Student ka naam" maxlength="60" required><button class="btn-primary" type="submit">Code Banayein</button></form>`+(Object.entries(fin.students||{}).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([c,s])=>`<p class="chrow"><span>${esc(s.name)} · <b>${esc(c)}</b></span><span><button type="button" data-pay="${esc(c)}">${s.paid===ym()?"✅ Paid":"Fee Baaki"}</button> <button type="button" data-rm="${esc(c)}">✕</button></span></p>`).join("")||"<p>Koi finance student nahi.</p>")
+    }[finTab];
+    show(`${head("Finance · Teacher<small>Makeeezy Finance</small>")}${tabs([["live","🔴 Live"],["rec","🎬 Recordings"],["notes","📝 Notes"],["stu","👥 Students"]])}<div class="panel">${body}</div><button type="button" class="back" data-k="back">← Staff Portal</button>`);
+    wireTabs();wire({back:()=>{finView=null;staffHome()}});
+    const done=()=>{document.activeElement?.blur();finView()};
+    const on=(sel,fn)=>hub.querySelectorAll(sel).forEach(f=>f.onsubmit=e=>{e.preventDefault();fn(f,f.elements);done()});
+    on("#lf",(f,x)=>{if(!link(x.u.value))return alert("https wala link daalein.");save("fin",{live:{u:x.u.value,on:!fin.live?.on}})});
+    on("#sf",(f,x)=>{save("fin",{schedule:x.s.value});alert("Schedule save ho gaya ✅")});
+    on("[data-add]",(f,x)=>{if(!link(x.u.value))return alert("https wala link daalein.");save("fin",{[f.dataset.add]:{[Date.now()]:{t:x.t.value.trim(),u:x.u.value}}})});
+    on("#nf",(f,x)=>{let c;do c="FN"+(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);while(fin.students?.[c]);save("fin",{students:{[c]:{name:x.n.value.trim()}}});alert(`${x.n.value.trim()} ka Finance Code: ${c}`)});
+    hub.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{const c=b.dataset.pay;if(confirm("Fee status badlein?"))save("fin",{students:{[c]:{paid:fin.students[c].paid===ym()?"":ym()}}})});
+    hub.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{if(confirm("Student hatayein?"))remove("fin","students."+b.dataset.rm)});
+    hub.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("Hata dein?"))remove("fin",finTab+"."+b.dataset.del)});
+  };
+  finView();
+}
+const homeBtn=()=>btn("⌂ Makeeezy Ventures","back",()=>{finView=null;home()});
+document.querySelector(".lock-card").prepend(homeBtn());
+$("appShell").append(homeBtn());
+home();
 
 </script>
 </body>
