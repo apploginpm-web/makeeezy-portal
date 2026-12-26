@@ -757,6 +757,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <label class="field-label">Phone Number (10-digit — student login password)</label>
               <input type="tel" id="monthlyPhone" inputmode="numeric" maxlength="10" placeholder="Enter 10-digit mobile number" required />
             </div>
+            <div>
+              <label class="field-label" for="monthlyFile">📎 Upload File — Bachche ki copy (PDF, 5 MB tak)</label>
+              <input type="file" id="monthlyFile" accept="application/pdf" />
+            </div>
             <button type="submit" class="btn-primary">Save Monthly Test Record</button>
           </form>
         </div>
@@ -2285,10 +2289,20 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         alert('Please enter a valid 10-digit Indian mobile number (starting 6-9).');
         return;
       }
+      const form = e.target, file = byId('monthlyFile').files[0], saveBtn = form.querySelector('[type=submit]');
+      let copy = {};
+      if (file) {
+        if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { alert('Sirf PDF file chunein.'); return; }
+        if (file.size > 5 * 1024 * 1024) { alert('PDF 5 MB se chhoti honi chahiye.'); return; }
+        saveBtn.disabled = true; saveBtn.textContent = 'Copy upload ho rahi hai...';
+        try { copy = await uploadCopy(file); }
+        catch (err) { alert('Copy upload nahi hui: ' + (err.code || err.message) + '\nRecord save nahi hua.'); return; }
+        finally { saveBtn.disabled = false; saveBtn.textContent = 'Save Monthly Test Record'; }
+      }
       const existingIdx = monthlyRecords.findIndex(r => r.phone === phone);
       const rec = {
         id: 'MT' + Date.now(),
-        name, cls, score, total, phone,
+        name, cls, score, total, phone, ...copy,
         addedBy: displayName(session.user),
         date: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
       };
@@ -2308,6 +2322,33 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       await pushState();
     };
 
+    async function uploadCopy(file) {
+      const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
+      const data = url.slice(url.indexOf(',') + 1), id = crypto.randomUUID(), size = 900000, parts = Math.ceil(data.length / size);
+      for (let i = 0; i < parts; i++) await setDoc(doc(db, 'testCopies', id + '_' + i), { data: data.slice(i * size, (i + 1) * size) });
+      return { copy: id, parts };
+    }
+    window.openCopy = async (id, parts) => {
+      const box = make('div', '', ''), close = make('button', 'btn-secondary', '✕ Band karein'), pages = make('div', '', 'Copy khul rahi hai...');
+      box.style.cssText = 'position:fixed;inset:0;z-index:15000;background:#111a30;color:#fff;overflow:auto;padding:12px;text-align:center';
+      close.style.cssText = 'position:sticky;top:0;margin-bottom:10px'; close.onclick = () => box.remove();
+      box.append(close, pages); document.body.append(box);
+      try {
+        const got = await Promise.all(Array.from({ length: parts }, (_, i) => getDoc(doc(db, 'testCopies', id + '_' + i))));
+        const bytes = Uint8Array.from(atob(got.map(g => g.data().data).join('')), c => c.charCodeAt(0));
+        const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+        if (!window.pdfjsLib) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = base + 'pdf.min.js'; t.onload = ok; t.onerror = no; document.head.append(t); });
+        pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+        const pdf = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+        pages.textContent = '';
+        for (let n = 1; n <= pdf.numPages && box.isConnected; n++) {
+          const page = await pdf.getPage(n), view = page.getViewport({ scale: 1400 / page.getViewport({ scale: 1 }).width }), c = document.createElement('canvas');
+          c.width = view.width; c.height = view.height; c.style.cssText = 'width:100%;max-width:800px;display:block;margin:0 auto 10px;background:#fff';
+          pages.append(c); await page.render({ canvasContext: c.getContext('2d'), viewport: view }).promise;
+        }
+      } catch (e) { console.warn('copy', e); pages.textContent = 'Copy nahi khul payi. Internet check karke dobara koshish karein.'; }
+    };
+
     function renderMonthlyList() {
       const countEl = document.getElementById('monthlyCount');
       const listEl = document.getElementById('monthlyList');
@@ -2322,6 +2363,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
                 <div class="item-sub">📱 ${esc(r.phone)} • By ${esc(r.addedBy)} • ${esc(r.date)}</div>
               </div>
               <div class="item-right">
+                ${r.copy ? `<button class="btn-sm btn-secondary" onclick="openCopy('${esc(r.copy)}',${Number(r.parts)})">📄 Copy</button>` : ''}
                 <button class="btn-del" title="Delete Record" onclick="deleteMonthlyRecord('${r.id}')">✕</button>
               </div>
             </li>`;
@@ -2348,6 +2390,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const myPct = rec.total ? Math.round((rec.score / rec.total) * 100) : 0;
 
       document.getElementById('mRank').textContent = `#${myRank} / ${sorted.length}`;
+      let cb = byId('mCopyBtn');
+      if (!cb) { cb = make('button', 'btn-primary', '📄 Meri Checked Copy Dekhein'); cb.id = 'mCopyBtn'; cb.type = 'button'; cb.style.cssText = 'width:100%;margin:10px 0'; byId('mRank').parentElement.parentElement.after(cb); }
+      cb.classList.toggle('hidden', !rec.copy);
+      cb.onclick = () => openCopy(rec.copy, rec.parts);
 
       const tableHTML = `
         <table>
@@ -3665,15 +3711,15 @@ function uniPending(box){
   for(const r of l){const c=document.createElement("div");c.className="mxcard";c.style.marginTop="8px";
     c.innerHTML=`<b>${esc(uniCat(r.cat))}</b><br>${esc(r.label)}<br><small>Request: ${esc(r.by)}</small><br>`;
     const drop=()=>runTransaction(db,async t=>{const s=(await t.get(STORE)).data()||{};t.update(STORE,{uniDel:(s.uniDel||[]).filter(x=>x.id!==r.id)})}).catch(uniFail);
-    if(r.by!==me()){const ok=btn("✅ Approve","btn-primary btn-sm",()=>{ok.disabled=true;uniApply(r).catch(e=>{ok.disabled=false;uniFail(e)})});c.append(ok," ",btn("Reject","btn-del btn-sm",drop))}
+    if(r.by!==me()){const ok=btn("✅ Approve","btn-primary btn-sm",()=>{ok.disabled=true;uniApply(r).then(()=>{box.closest(".mx")?.remove();const d=document.createElement("div");d.textContent="✅ Delete ho gaya";d.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:4000;background:#0e9a6e;color:#fff;padding:10px 18px;border-radius:99px;font-weight:700";document.body.append(d);setTimeout(()=>d.remove(),2500);if((uni.uniDel||[]).some(x=>x.id!==r.id&&x.by!==me()))openManage()}).catch(e=>{ok.disabled=false;uniFail(e)})});c.append(ok," ",btn("Reject","btn-del btn-sm",drop))}
     else c.append(btn("Request wapas lein","btn-secondary btn-sm",drop));
     box.append(c)}
 }
 function openManage(){
   const m=modal(`<h3>🗂️ Manage & Delete</h3><p>Yahan se delete karne par partner ki approval zaroori hai.</p><div id="up"></div><div id="uc" class="chips"></div><div id="ui"></div>`);
   uniView=m.q("#up");uniPending(uniView);const box=m.q("#ui");let now;
-  for(const[cat,label]of UNI)m.q("#uc").append(btn(label,"",async()=>{
-    now=cat;box.innerHTML="<p>Load ho raha hai...</p>";
+  for(const[cat,label]of UNI)m.q("#uc").append(btn(label,"",async e=>{
+    now=cat;const chip=e.currentTarget;m.reload=()=>chip.click();box.innerHTML="<p>Load ho raha hai...</p>";
     try{const items=await uniItems(cat);if(now!==cat)return;box.innerHTML=items.length?`<p><b>${label} (${items.length})</b></p>`:"<p>Yahan abhi kuch nahi hai.</p>";
       for(const[key,text]of items){const p=document.createElement("p");p.textContent=text+" ";
         const asked=(uni.uniDel||[]).some(r=>r.cat===cat&&r.key===key);
@@ -3694,9 +3740,9 @@ function uniNotify(){
   if(!fresh.length||uniView?.isConnected)return;
   fresh.forEach(r=>uniSeen.add(r.id));openManage();
 }
-onSnapshot(STORE,s=>{uni=s.data()||{};uniHidden=new Set(uni.uniHidden||[]);
+onSnapshot(STORE,s=>{const before=JSON.stringify(uni.uniDel||[]);uni=s.data()||{};uniHidden=new Set(uni.uniHidden||[]);
   const n=(uni.uniDel||[]).length;uniCard.querySelector(".chooser-desc").textContent=n?`⏳ ${n} approval pending`:"Sab sections ek jagah";
-  if(uniView?.isConnected)uniPending(uniView);uniNotify()},()=>{});
+  if(uniView?.isConnected){uniPending(uniView);if(before!==JSON.stringify(uni.uniDel||[]))uniView.closest(".mx").reload?.()}uniNotify()},()=>{});
 new MutationObserver(uniNotify).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 const mine=document.createElement("div");let mineCode="",stops=[],att={},rep_={};
 function paintMine(){

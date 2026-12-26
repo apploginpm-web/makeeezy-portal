@@ -9,6 +9,11 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if isTeacher();
     }
+    // Monthly test ki checked copy (PDF ke tukde).
+    match /testCopies/{id} {
+      allow get: if true;
+      allow create, update, delete: if isTeacher();
+    }
     match /quizBoard/{id} {
       allow read: if true;
       allow create: if request.resource.data.keys().hasOnly(['g','id','name','tail','score','at'])
