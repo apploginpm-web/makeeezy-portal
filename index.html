@@ -3809,7 +3809,7 @@ body:has(#appShell:not(.locked)){padding-top:0!important}
 body.teach .header-actions{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
 body.teach .header-actions>*{display:none!important}
 body.teach .header-actions>#userBadge{display:block!important;grid-column:1/-1;order:1;text-align:center;background:linear-gradient(135deg,#2962e8,#1e3a8a);color:#fff;border:0;padding:8px}
-body.teach .header-actions>#exBtn,body.teach .header-actions>#openNoticeBoardBtn,body.teach .header-actions>#logoutBtn{display:flex!important;order:2;justify-content:center;align-items:center;gap:4px;margin:0;padding:8px 2px;font-size:12px;width:100%}
+body.teach .header-actions>#inqTop,body.teach .header-actions>#openNoticeBoardBtn,body.teach .header-actions>#logoutBtn{display:flex!important;order:2;justify-content:center;align-items:center;gap:4px;margin:0;padding:8px 2px;font-size:12px;width:100%}
 body.teach .header-actions>#moreBtn{display:block!important;order:3;grid-column:1/-1;padding:8px}
 body.teach .titlebar{padding:10px}
 #teacherChooser .chooser-grid,#teacherRegisterSection .chooser-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}
@@ -3879,11 +3879,11 @@ const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelecto
 more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
-  for(const[label,icon,c,fn]of[["Admission Inquiry","inbox",B,()=>find("Admission")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Refresh","refresh",R,()=>location.reload()]]){
+  for(const[label,icon,c,fn]of[["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Refresh","refresh",R,()=>location.reload()]]){
     const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>{m.remove();fn()};box.append(b)}
   document.body.append(m);
 };
-const role=()=>{const ex=find("Extras");if(ex&&ex.id!=="exBtn")ex.id="exBtn";document.body.classList.toggle("teach",!$("teacherView").classList.contains("hidden")&&!$("appShell").classList.contains("locked"))};
+const role=()=>{const iq=find("Admission");if(iq&&iq.id!=="inqTop")iq.id="inqTop";document.body.classList.toggle("teach",!$("teacherView").classList.contains("hidden")&&!$("appShell").classList.contains("locked"))};
 for(const e of[$("teacherView"),$("appShell")])new MutationObserver(role).observe(e,{attributes:true,attributeFilter:["class"]});new MutationObserver(role).observe(acts,{childList:true});role();
 /* Partners' share */
 const grid=document.querySelector(".split-grid"),sh=document.createElement("button");sh.type="button";sh.id="shareBtn";sh.className="btn-secondary only-exp";sh.textContent="Partners' Share";grid.before(sh);
