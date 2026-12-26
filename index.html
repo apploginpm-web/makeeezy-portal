@@ -3564,7 +3564,7 @@ function classSelects(){
     const old=s.value;s.replaceChildren(new Option(list.length?"-- Class chunein --":"Koi student register nahi",""),...list.map(c=>new Option(c,c)));
     s.value=list.includes(old)?old:"";if(s.value!==old)s.dispatchEvent(new Event("change"))}
 }
-onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];classSelects();drawStudent();drawAll()},()=>{});
+onSnapshot(doc(db,"makeeezy","sharedState"),s=>{legacy=s.data()?.customSections||[];students=s.data()?.fees||[];classSelects();setTimeout(drawSum);drawStudent();drawAll()},()=>{});
 drawStudent();
 onSnapshot(STORE,s=>{for(const n of Object.keys(data))data[n]=s.data()?.["addon_"+n]||{};drawLive();paintInq();drawStudent();inqSeenReady=true;inqAlert();advAlert()},e=>console.error("addon",e));
 if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
@@ -3595,7 +3595,12 @@ drawDaily();
 /* Teacher ke liye ek nazar me hisaab */
 const tsum=document.createElement("div");tsum.className="dstats tsum";$("teacherChooser").before(tsum);
 function drawSum(){const n=new Date(),ym=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),paid=students.filter(s=>s.status==="Paid"&&(s.paidMonth||"2026-12")===ym).length;
-  tsum.innerHTML=[["Students",students.length],["Fee Paid",paid],["Baaki",students.length-paid]].map(([t,v])=>`<div><b>${v}</b><small>${t}</small></div>`).join("");
+  tsum.innerHTML="";
+  const isPaid=s=>s.status==="Paid"&&(s.paidMonth||"2026-12")===ym;
+  for(const [k,icon,t,list] of [["all","👥","Students",students],["ok","✅","Fee Paid",students.filter(isPaid)],["due","⏳","Baaki",students.filter(s=>!isPaid(s))]]){
+    const c=btn("",k,()=>{const l=[...list].sort((x,y)=>String(x.cls).localeCompare(String(y.cls),undefined,{numeric:true})||String(x.name).localeCompare(String(y.name)));
+      modal(`<h3>${icon} ${t} (${l.length})</h3>`+(l.map((s,i)=>`<p><b>${i+1}. ${esc(s.name)}</b><br>${esc(s.cls)} • ${esc(window.newCode(s.code))} • ${isPaid(s)?"✅ Jama":"⏳ Baaki"}</p>`).join("")||"<p>Is list me koi bachcha nahi.</p>"))});
+    c.innerHTML=`<i>${icon}</i><b>${list.length}</b><small>${t}</small><em>List dekhein ›</em>`;tsum.append(c)}
   tsum.classList.toggle("hidden",$("teacherChooser").classList.contains("hidden")||$("teacherView").classList.contains("hidden"))}
 for(const el of[$("teacherChooser"),$("teacherView")])new MutationObserver(drawSum).observe(el,{attributes:true,attributeFilter:["class"]});
 onSnapshot(STORE,()=>setTimeout(drawSum),()=>{});
@@ -3642,5 +3647,13 @@ onSnapshot(STORE,()=>setTimeout(watchMine),()=>{});
 <script>
 (()=>{const m=document.getElementById('payModal'),b=m.firstElementChild;const fit=()=>{if(b.offsetHeight)b.style.transform='scale('+Math.min(1,(innerHeight-16)/b.offsetHeight)+')'};new ResizeObserver(fit).observe(b);addEventListener('resize',fit)})();
 </script>
+<style>
+.dstats.tsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:none;border:0;box-shadow:none;padding:0}
+.dstats.tsum.hidden{display:none}
+.tsum button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border:0;border-radius:18px;color:#fff;background:linear-gradient(145deg,#2962e8,#111a30);box-shadow:0 8px 20px rgba(17,26,48,.22);cursor:pointer;transition:transform .15s}
+.tsum button.ok{background:linear-gradient(145deg,#12b981,#06614a)}.tsum button.due{background:linear-gradient(145deg,#ef5a5f,#8f161b)}
+.tsum button:active{transform:scale(.95)}
+.tsum button i{font-style:normal;font-size:20px}.tsum button b{font-size:26px;line-height:1.1;color:#fff}.tsum button small{font-weight:700;color:#fff}.tsum button em{font-style:normal;font-size:10.5px;opacity:.85}
+</style>
 </body>
 </html>
