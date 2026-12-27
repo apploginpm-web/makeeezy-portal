@@ -29,6 +29,8 @@ public class MainActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false);
 
+    if (Build.VERSION.SDK_INT >= 29) web.addJavascriptInterface(new Saver(), "MkApp");
+
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
         if (url.startsWith(HOME)) return false;
@@ -86,6 +88,21 @@ public class MainActivity extends Activity {
     NoticeJob.schedule(this);
     if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
     web.loadUrl(HOME);
+  }
+
+  // Receipt aur backup ko Downloads folder me save karta hai (sirf PNG/CSV).
+  public class Saver {
+    @JavascriptInterface public boolean save(String base64, String name, String mime) {
+      if (base64 == null || base64.length() > 8000000 || !("image/png".equals(mime) || "text/csv".equals(mime))) return false;
+      try {
+        ContentValues v = new ContentValues();
+        v.put("_display_name", name.replaceAll("[^A-Za-z0-9._-]", "_"));
+        v.put("mime_type", mime);
+        Uri u = getContentResolver().insert(Uri.parse("content://media/external/downloads"), v);
+        try (java.io.OutputStream o = getContentResolver().openOutputStream(u)) { o.write(android.util.Base64.decode(base64, 0)); }
+        return true;
+      } catch (Exception e) { android.util.Log.w("save", e); return false; }
+    }
   }
 
   private void grantMic(PermissionRequest r) { r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); }

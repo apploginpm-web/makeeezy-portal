@@ -73,7 +73,29 @@ public class NoticeJob extends JobService {
     return false;
   }
 
+  // Naya APK aaya ho to din me ek baar batata hai.
+  static void update(Context c) throws Exception {
+    SharedPreferences p = c.getSharedPreferences("n", MODE_PRIVATE);
+    String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+    if (today.equals(p.getString("upd", ""))) return;
+    HttpURLConnection h = (HttpURLConnection) new URL(MainActivity.HOME + "version.json?d=" + today).openConnection();
+    h.setConnectTimeout(10000);
+    h.setReadTimeout(10000);
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try (InputStream in = h.getInputStream()) {
+      byte[] b = new byte[512];
+      for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+    } finally { h.disconnect(); }
+    p.edit().putString("upd", today).apply();
+    if (new JSONObject(out.toString("UTF-8")).optInt("code") <= c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode) return;
+    PendingIntent open = PendingIntent.getActivity(c, 2, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(MainActivity.HOME + "apk/MakeeezyAcademy.apk")), 0x04000000);
+    ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(9, builder(c)
+        .setSmallIcon(R.drawable.ic_stat).setContentTitle("App update available").setContentText("Tap to download the new version.")
+        .setContentIntent(open).setAutoCancel(true).build());
+  }
+
   static synchronized void check(Context c) throws Exception {
+    try { update(c); } catch (Exception e) { android.util.Log.w("update", e); }
     HttpURLConnection h = (HttpURLConnection) new URL(URL_).openConnection();
     h.setConnectTimeout(15000);
     h.setReadTimeout(15000);
