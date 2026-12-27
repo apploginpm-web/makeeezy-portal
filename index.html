@@ -346,6 +346,12 @@
 @keyframes spin-in{from{opacity:0;transform:scale(.4) rotate(-25deg)}}@keyframes spf{50%{transform:translateY(-8px)}}
 @keyframes spu{from{opacity:0;transform:translateY(16px)}}@keyframes spb{from{transform:translateX(-100%)}to{transform:translateX(230%)}}
 </style>
+<style>
+.live-dot:not(.offline){animation:dotblink 1s ease-in-out infinite}
+@keyframes dotblink{50%{opacity:.15;box-shadow:0 0 0 7px rgba(16,185,129,0)}}
+.livebar:not(.on){background:#64748b}.livebar.on{animation:livepulse 1.2s ease-in-out infinite}
+@keyframes livepulse{50%{box-shadow:0 0 0 7px rgba(185,28,28,.25)}}
+</style>
 </head>
 <body>
 <style>
@@ -720,7 +726,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         <div class="panel">
           <button type="button" class="btn-primary" id="recentBtn" aria-expanded="false" style="width:100%">Recent Test Records</button>
           <div id="recentBox" class="hidden" style="margin-top:12px">
-            <div class="subj-row"><button type="button" data-sub="Maths">Maths</button><button type="button" data-sub="Science">Science</button><button type="button" data-sub="English">English</button><button type="button" data-sub="SST">SST</button></div>
+            <select id="recentCls"></select>
             <div id="subjList"></div>
             <ul id="tMarksList"></ul>
           </div>
@@ -737,19 +743,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
             Enter name, class, score and 10-digit phone number. The phone number works as the student's login password.
           </p>
           <form id="monthlyDbForm" class="form-stack">
-            <div class="row-2">
-              <div>
-                <label class="field-label">Student Name</label>
-                <input type="text" id="monthlyName" placeholder="Enter Student Name" required />
-              </div>
-              <div>
-                <label class="field-label">Class</label>
-                <select id="monthlyClass">
-                  <option value="" selected>-- Choose class --</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option>
-                  <option>Class 5</option><option>Class 6</option><option>Class 7</option>
-                  <option>Class 8</option><option>Class 9</option><option>Class 10</option>
-                </select>
-              </div>
+            <div>
+              <label class="field-label" for="monthlyCode">Student Code</label>
+              <input type="text" id="monthlyCode" placeholder="CC1234" autocomplete="off" autocapitalize="characters" required />
+              <div class="remark-box" id="monthlyWho">Enter the student code (CC...)</div>
             </div>
             <div class="row-2">
               <div>
@@ -761,12 +758,9 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
                 <input type="number" id="monthlyTotal" value="50" readonly disabled />
               </div>
             </div>
+            
             <div>
-              <label class="field-label">Phone Number (10-digit — student login password)</label>
-              <input type="tel" id="monthlyPhone" inputmode="numeric" maxlength="10" placeholder="Enter 10-digit mobile number" required />
-            </div>
-            <div>
-              <label class="field-label" for="monthlyFile">📎 Upload File — Student's answer copy (PDF, up to 5 MB)</label>
+              <label class="field-label" for="monthlyFile">📎 Upload File — Student's answer copy (PDF, up to 10 MB)</label>
               <input type="file" id="monthlyFile" accept="application/pdf" />
             </div>
             <button type="submit" class="btn-primary">Save Monthly Test Record</button>
@@ -1575,7 +1569,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       }
       let rec = null;
       if (digits.length === 10) {
-        rec = monthlyRecords.find(r => r.phone === digits);
+        rec = monthlyRecords.find(r => r.phone === digits || r.mobile === digits);
       } else {
         const code = cleanCode(val);
         rec = monthlyRecords.find(r => cleanCode(r.phone) === code);
@@ -2277,24 +2271,24 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       renderTeacherMarks(); await pushState();
     });
 
-    let recentSub = '';
     function drawSubject() {
-      document.querySelectorAll('.subj-row button').forEach(b => b.classList.toggle('on', b.dataset.sub === recentSub));
-      const list = byId('subjList');
+      const sel = byId('recentCls'), list = byId('subjList'), cur = sel.value;
       byId('tMarksList').classList.add('hidden');
-      const old = byId('testDays'); if (old) old.remove();
+      const classes = [...new Set(fees.map(f => String(f.cls)))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+      sel.innerHTML = '<option value="">Which class? ▾</option>' + classes.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
       const open = new Set([...list.querySelectorAll('details[open]')].map(d => d.dataset.code));
-      const studs = fees.filter(f => marks.some(m => m.studentCode === f.code && m.subject === recentSub));
-      list.innerHTML = !recentSub ? '' : !studs.length ? `<p>No student has taken a ${esc(recentSub)} test yet.</p>` : studs.map(f => {
+      const studs = fees.filter(f => String(f.cls) === sel.value).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      list.innerHTML = studs.map(f => {
         const all = marks.filter(m => m.studentCode === f.code).sort((x, y) => String(y.date).localeCompare(String(x.date)));
-        return `<details class="stu-tests" data-code="${esc(f.code)}" ${open.has(f.code) ? 'open' : ''}><summary><b>${esc(f.name)}</b><span>${esc(f.cls)} • ${all.length} test${all.length > 1 ? 's' : ''}</span></summary>` + all.map(m => {
+        const given = all.filter(m => !m.absent).length;
+        return `<details class="stu-tests" data-code="${esc(f.code)}" ${open.has(f.code) ? 'open' : ''}><summary><b>${esc(f.name)}</b><span>${esc(f.code)}</span></summary><p><b>Total tests given: ${given}</b></p>` + all.map(m => {
           const pend = pendingMarkDeletes.some(p => p.markId === m.id);
           return `<div class="st-row"><div><b>${esc(m.subject)}</b><small>${esc(m.date)} • ${m.absent ? 'Absent' : `Test ${m.obtained}/${m.total || FIXED_WEEKLY_TOTAL} • PD ${m.pdObtained || 0}/${m.pdTotal || FIXED_PD_TOTAL}`} • By ${esc(m.addedBy)}${m.remark ? ' • ' + esc(m.remark) : ''}</small></div><button type="button" class="btn-sm btn-reject" ${pend ? 'disabled' : ''} onclick="requestDeleteMark('${esc(m.id)}')">${pend ? 'Pending' : 'Request Delete'}</button></div>`;
         }).join('') + '</details>';
       }).join('');
     }
-    byId('recentBtn').onclick = e => e.currentTarget.setAttribute('aria-expanded', !byId('recentBox').classList.toggle('hidden'));
-    document.querySelectorAll('.subj-row button').forEach(b => b.onclick = () => { recentSub = recentSub === b.dataset.sub ? '' : b.dataset.sub; drawSubject(); });
+    byId('recentBtn').onclick = e => { e.currentTarget.setAttribute('aria-expanded', !byId('recentBox').classList.toggle('hidden')); drawSubject(); };
+    byId('recentCls').onchange = drawSubject;
 
     function renderTeacherMarks() {
       queueMicrotask(drawSubject);
@@ -2333,31 +2327,26 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
     document.getElementById('monthlyDbForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = document.getElementById('monthlyName').value.trim();
-      const cls = document.getElementById('monthlyClass').value;
+      const stu = monthlyStudent();
       const score = Number(document.getElementById('monthlyScore').value);
       const total = 50;
-      const phone = document.getElementById('monthlyPhone').value.replace(/\D/g, '');
-      if (!name) return;
-      if (!cls) { alert('Please choose a class.'); return; }
-      if (!/^[6-9]\d{9}$/.test(phone)) {
-        alert('Please enter a valid 10-digit Indian mobile number (starting 6-9).');
-        return;
-      }
+      if (!stu) { alert('No student found with this code.'); return; }
+      const name = stu.name, cls = stu.cls, code = stu.code;
       const form = e.target, file = byId('monthlyFile').files[0], saveBtn = form.querySelector('[type=submit]');
       let copy = {};
       if (file) {
         if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { alert('Please choose a PDF file.'); return; }
-        if (file.size > 5 * 1024 * 1024) { alert('The PDF must be smaller than 5 MB.'); return; }
+        if (file.size > 10 * 1024 * 1024) { alert('The PDF must be smaller than 10 MB.'); return; }
         saveBtn.disabled = true; saveBtn.textContent = 'Uploading copy...';
-        try { copy = await uploadCopy(file); }
+        try { copy = await uploadCopy(file, (i, n) => saveBtn.textContent = `Uploading copy... ${i}/${n}`); }
         catch (err) { alert('Copy upload failed: ' + (err.code || err.message) + '\nThe record was not saved.'); return; }
         finally { saveBtn.disabled = false; saveBtn.textContent = 'Save Monthly Test Record'; }
       }
-      const existingIdx = monthlyRecords.findIndex(r => r.phone === phone);
+      const existingIdx = monthlyRecords.findIndex(r => r.code === code || cleanCode(r.phone) === cleanCode(code) || (r.name.trim().toLowerCase() === name.trim().toLowerCase() && r.cls === cls));
+      const old = monthlyRecords[existingIdx], mobile = old ? (old.mobile || (/^\d{10}$/.test(old.phone) ? old.phone : '')) : '';
       const rec = {
         id: 'MT' + Date.now(),
-        name, cls, score, total, phone, ...copy,
+        name, cls, score, total, code, phone: code, mobile, ...copy,
         addedBy: displayName(session.user),
         date: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
       };
@@ -2366,10 +2355,19 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       } else {
         monthlyRecords.unshift(rec);
       }
-      e.target.reset();
+      e.target.reset(); monthlyStudent();
       renderMonthlyList();
       await pushState();
     });
+
+    function monthlyStudent() {
+      let c = cleanCode(byId('monthlyCode').value);
+      if (/^\d{4}$/.test(c)) c = 'CC' + c;
+      const stu = c && fees.find(f => cleanCode(f.code) === newCode(c));
+      byId('monthlyWho').textContent = stu ? `✅ ${stu.name} • ${stu.cls} • ${stu.code}` : c ? 'No student found with this code.' : 'Enter the student code (CC...)';
+      return stu;
+    }
+    byId('monthlyCode').addEventListener('input', monthlyStudent);
 
     window.deleteMonthlyRecord = async (id) => {
       monthlyRecords = monthlyRecords.filter(r => r.id !== id);
@@ -2377,10 +2375,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       await pushState();
     };
 
-    async function uploadCopy(file) {
+    async function uploadCopy(file, progress) {
       const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
       const data = url.slice(url.indexOf(',') + 1), id = crypto.randomUUID(), size = 900000, parts = Math.ceil(data.length / size);
-      for (let i = 0; i < parts; i++) await setDoc(doc(db, 'testCopies', id + '_' + i), { data: data.slice(i * size, (i + 1) * size) });
+      for (let i = 0; i < parts; i++) progress(i + 1, parts), await setDoc(doc(db, 'testCopies', id + '_' + i), { data: data.slice(i * size, (i + 1) * size) });
       return { copy: id, parts };
     }
     window.openCopy = async (id, parts) => {
@@ -2389,19 +2387,26 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       close.style.cssText = 'position:sticky;top:0;margin-bottom:10px'; close.onclick = () => box.remove();
       box.append(close, pages); document.body.append(box);
       try {
-        const got = await Promise.all(Array.from({ length: parts }, (_, i) => getDoc(doc(db, 'testCopies', id + '_' + i))));
-        const bytes = Uint8Array.from(atob(got.map(g => g.data().data).join('')), c => c.charCodeAt(0));
-        const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-        if (!window.pdfjsLib) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = base + 'pdf.min.js'; t.onload = ok; t.onerror = no; document.head.append(t); });
-        pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+        const got = [];
+        for (let i = 0; i < parts && box.isConnected; i++) {
+          pages.textContent = `Downloading the copy... ${i + 1}/${parts}`;
+          const g = await getDoc(doc(db, 'testCopies', id + '_' + i));
+          if (!g.exists()) throw new Error('File incomplete. Ask your teacher to upload it again.');
+          got.push(g.data().data);
+        }
+        if (!box.isConnected) return;
+        const bytes = Uint8Array.from(atob(got.join('')), c => c.charCodeAt(0));
+        pages.textContent = 'Opening the copy...';
+        if (!window.pdfjsLib) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'assets/pdf.min.js'; t.onload = ok; t.onerror = () => { t.remove(); no(new Error('Viewer did not load')); }; document.head.append(t); });
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/pdf.worker.min.js';
         const pdf = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
         pages.textContent = '';
         for (let n = 1; n <= pdf.numPages && box.isConnected; n++) {
-          const page = await pdf.getPage(n), view = page.getViewport({ scale: 1400 / page.getViewport({ scale: 1 }).width }), c = document.createElement('canvas');
+          const page = await pdf.getPage(n), view = page.getViewport({ scale: 1100 / page.getViewport({ scale: 1 }).width }), c = document.createElement('canvas');
           c.width = view.width; c.height = view.height; c.style.cssText = 'width:100%;max-width:800px;display:block;margin:0 auto 10px;background:#fff';
           pages.append(c); await page.render({ canvasContext: c.getContext('2d'), viewport: view }).promise;
         }
-      } catch (e) { console.warn('copy', e); pages.textContent = 'The copy could not be opened. Check your internet and try again.'; }
+      } catch (e) { console.warn('copy', e); pages.textContent = 'The copy could not be opened. (' + (e.code || e.message) + ')'; }
     };
 
     function renderMonthlyList() {
@@ -2415,7 +2420,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
             return `<li>
               <div class="item-meta">
                 <div class="item-title">${esc(r.name)} <span class="pill pill-blue">${esc(r.cls)}</span> <span class="pill pill-green">${r.score}/${r.total} (${pct}%)</span></div>
-                <div class="item-sub">📱 ${esc(r.phone)} • By ${esc(r.addedBy)} • ${esc(r.date)}</div>
+                <div class="item-sub">🆔 ${esc(r.code || r.phone)} • By ${esc(r.addedBy)} • ${esc(r.date)}</div>
               </div>
               <div class="item-right">
                 ${r.copy ? `<button class="btn-sm btn-secondary" onclick="openCopy('${esc(r.copy)}',${Number(r.parts)})">📄 Copy</button>` : ''}
@@ -2428,7 +2433,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
     function renderMonthlyResult() {
       if (!cloudReady) return;
-      const rec = monthlyRecords.find(r => r.phone === session.phone);
+      const rec = monthlyRecords.find(r => r.phone === session.phone || r.mobile === session.phone);
       if (!rec) {
         session = null;
         localStorage.removeItem('mk_all_session');
@@ -2441,7 +2446,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
       const dueRec = r => { const f = fees.filter(x => x.name.trim().toLowerCase() === r.name.trim().toLowerCase() && x.cls === r.cls); return f.length > 0 && !f.some(feePaid); };
       const sorted = monthlyRecords.filter(r => !dueRec(r)).sort((a, b) => (b.score / b.total) - (a.score / a.total) || b.score - a.score);
-      const myIdx = sorted.findIndex(r => r.phone === rec.phone);
+      const myIdx = sorted.findIndex(r => r.id === rec.id);
       const myRank = myIdx + 1;
       const myPct = rec.total ? Math.round((rec.score / rec.total) * 100) : 0;
 
@@ -3257,10 +3262,17 @@ async function doubtHistory(){
 }
 
 const liveBtn=btn("","live-toggle",()=>{const on=!data.site.live;data.site={...data.site,live:on};drawLive();save("site",{live:on})});
-const liveBar=document.createElement("div");liveBar.className="livebar hidden";liveBar.textContent="🔴 Class is live";
-$("parentView").prepend(liveBar);
+const liveBar=document.createElement("div");liveBar.className="livebar hidden";const liveBar2=liveBar.cloneNode();
+function liveAlert(){
+  let role;try{role=JSON.parse(localStorage.getItem("mk_all_session")).role}catch(e){}
+  if(!data.site.live){sessionStorage.removeItem("mk_live");return}
+  if(!["parent","monthly"].includes(role)||sessionStorage.getItem("mk_live"))return;
+  sessionStorage.setItem("mk_live","1");navigator.vibrate?.(300);
+  modal("<h3>🔴 Class is live</h3><p>Please join your class now.</p>");
+  window.mkShade("🔴 Class is live","Please join your class now.","live");
+}
 $("teacherChooser").querySelector(".chooser-grid").before(liveBtn);
-function drawLive(){const on=!!data.site.live;liveBar.classList.toggle("hidden",!on);liveBtn.classList.toggle("on",on);liveBtn.setAttribute("aria-pressed",on);liveBtn.innerHTML=`<i></i><span>Class Live</span><b>${on?"ON":"OFF"}</b>`}
+function drawLive(){const on=!!data.site.live;for(const b of[liveBar,liveBar2]){b.classList.toggle("on",on);b.textContent=on?"🔴 Class is live":"⚪ Class is off"}liveAlert();liveBtn.classList.toggle("on",on);liveBtn.setAttribute("aria-pressed",on);liveBtn.innerHTML=`<i></i><span>Class Live</span><b>${on?"ON":"OFF"}</b>`}
 drawLive();
 for(const i of document.querySelectorAll('input[type="password"]')){
   const w=document.createElement("span");w.className="pw";i.before(w);
@@ -3438,18 +3450,11 @@ async function quizTools(){
 const playlists=()=>{const l=data.site.lists||{};return Object.keys(l).length?l:data.site.list?{p1:{list:data.site.list,on:!!data.site.courseOn}}:{}};
 const liveLists=()=>Object.entries(playlists()).filter(([,p])=>p.on&&p.list).sort(([a],[b])=>a.localeCompare(b)).map(([,p])=>p);
 async function courseSetup(){
-  const m=modal(`<h3>💻 Computer Course</h3><div id="pl"></div>`),box=m.q("#pl"),rec={};
+  const m=modal(`<h3>💻 Computer Course</h3><div id="pl"></div>`),box=m.q("#pl");
   const lists=structuredClone(playlists());if(!Object.keys(lists).length)lists.p1={list:"",on:false};
-  let loaded=true;
-  try{(await getDocs(collection(db,"courseProgress"))).docs.forEach(d=>{rec[d.data().code]=d.data()})}catch(e){loaded=false}
-  const report=list=>{
-    if(!loaded)return"<p>Could not load progress. Check your internet.</p>";
-    const rows=students.map(s=>{const r=rec[String(s.code).toUpperCase()];if(!r)return null;
-      const v=typeof r.list==="string"?(r.list===list?r:null):r.list?.[list];return v&&v.total?{s,done:Math.min(+v.done||0,+v.total),total:+v.total}:null}).filter(Boolean).sort((a,b)=>b.done/b.total-a.done/a.total);
-    return rows.length?`<small>📈 ${rows.length} students on this playlist</small>`+rows.map(x=>`<div class="mxvid"><span>${esc(x.s.name)} (${esc(x.s.code)})</span><b>${x.done}/${x.total}</b></div><div class="mxbar"><i style="width:${Math.round(x.done/x.total*100)}%"></i></div>`).join(""):"<small>No one has started this playlist yet.</small>"};
   const draw=()=>{box.innerHTML="";
     Object.keys(lists).sort().forEach((key,n)=>{const p=lists[key],d=document.createElement("div");d.className="inq";
-      d.innerHTML=`<div class="inqh"><b>Playlist ${n+1}</b><label class="sw"><input type="checkbox" ${p.on?"checked":""}><i></i></label></div><input class="u" placeholder="https://youtube.com/playlist?list=..." value="${p.list?"https://youtube.com/playlist?list="+esc(p.list):""}"><div class="rp">${p.on&&p.list?report(p.list):"<small>OFF: hidden from students.</small>"}</div>`;
+      d.innerHTML=`<div class="inqh"><b>Playlist ${n+1}</b><label class="sw"><input type="checkbox" ${p.on?"checked":""}><i></i></label></div><input class="u" placeholder="https://youtube.com/playlist?list=..." value="${p.list?"https://youtube.com/playlist?list="+esc(p.list):""}"><small>${p.on&&p.list?"ON: visible to students.":"OFF: hidden from students."}</small>`;
       const sw=d.querySelector(".sw input"),u=d.querySelector(".u");
       const commit=async()=>{const id=u.value.match(/[?&]list=([\w-]+)/)?.[1]||"";
         if((sw.checked||u.value.trim())&&!id){sw.checked=p.on;return alert("Enter a valid playlist link")}
@@ -3810,27 +3815,61 @@ function openAttendance(){
     if(my!==run)return;
     al.innerHTML=list.map((s,i)=>`<label class="att"><input type="checkbox" ${old[i].data()?.d?.[date]===1?"checked":""}> ${esc(s.name)}</label>`).join("");
     const save=btn("Save Attendance","btn-primary",async()=>{save.disabled=true;const box=al.querySelectorAll("input");
-      try{await Promise.all(list.map((s,i)=>setDoc(doc(db,"attendance",String(s.code).toUpperCase()),{d:{[date]:box[i].checked?1:0}},{merge:true})));alert(`${[...box].filter(b=>b.checked).length}/${list.length} present saved ✅`)}catch(e){denied(e)}
+      try{await Promise.all(list.map((s,i)=>setDoc(doc(db,"attendance",String(s.code).toUpperCase()),{d:{[date]:box[i].checked?1:0},...(box[i].checked&&old[i].data()?.d?.[date]!==1&&date===today()?{t:{[date]:Date.now()}}:{})},{merge:true})));alert(`${[...box].filter(b=>b.checked).length}/${list.length} present saved ✅`)}catch(e){denied(e)}
       save.disabled=false});
     al.append(save)};
 }
 $("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Daily attendance",openAttendance));
+const weekday=d=>new Date(d+"T12:00:00+05:30").toLocaleDateString("en-IN",{weekday:"long",timeZone:"Asia/Kolkata"});
+const clockTime=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"Time not recorded";
+/* The tablet saves only Present; the server's last-write time of that record is the arrival time. Keep it in t.<date>. */
+async function saveTimes(){
+  const u=auth.currentUser;if(!u)return;
+  const token=await u.getIdToken(),base=`https://firestore.googleapis.com/v1/projects/${db.app.options.projectId}/databases/(default)/documents/attendance?pageSize=300`;
+  let page="";
+  do{const r=await(await fetch(base+page,{headers:{Authorization:"Bearer "+token}})).json();
+    for(const x of r.documents||[]){const at=Date.parse(x.updateTime),date=new Date(at+198e5).toISOString().slice(0,10),f=x.fields||{};
+      if(f.d?.mapValue?.fields?.[date]?.integerValue==="1"&&!f.t?.mapValue?.fields?.[date])
+        await updateDoc(doc(db,"attendance",x.name.split("/").pop()),{["t."+date]:at})}
+    page=r.nextPageToken?"&pageToken="+encodeURIComponent(r.nextPageToken):""}while(page);
+}
+let timesRun=0;
+const timesSoon=()=>{if(!$("teacherView").classList.contains("hidden")&&Date.now()-timesRun>6e4){timesRun=Date.now();saveTimes().catch(e=>console.warn("times",e))}};
+new MutationObserver(timesSoon).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setInterval(timesSoon,3e5);
 window.mkToday=()=>{
+  timesRun=0;saveTimes().catch(e=>console.warn("times",e));
   const m=modal(`<h3>✅ Today's Attendance</h3><input type="date" id="td"><div id="tl"></div>`),td=m.q("#td"),tl=m.q("#tl");
   td.value=td.max=today();let docs=null;
   const draw=()=>{const date=td.value,here=(docs||[]).filter(x=>x.d[date]===1);
     if(!docs)return void(tl.innerHTML="<p>Loading...</p>");
-    const rows=here.map(x=>({id:x.id,s:students.find(s=>String(s.code).toUpperCase()===x.id)||{name:x.id,cls:"-"}}))
+    const rows=here.map(x=>({id:x.id,t:x.t[date],s:students.find(s=>String(s.code).toUpperCase()===x.id)||{name:x.id,cls:"-"}}))
       .sort((a,b)=>String(a.s.cls).localeCompare(String(b.s.cls),"en",{numeric:true})||String(a.s.name).localeCompare(String(b.s.name)));
-    tl.innerHTML=`<div class="attsum"><span>Present</span><b>${rows.length}</b></div>`+(rows.length?"":"<p>No student is present on this date.</p>");
-    for(const r of rows){const row=document.createElement("div");row.className="reg";row.innerHTML=`<span>${esc(r.s.name)}<br><small>Class ${esc(r.s.cls)} • ${esc(r.id)}</small></span>`;
+    tl.innerHTML=`<p><b>📅 ${weekday(date)}, ${date.split("-").reverse().join("-")}</b></p><div class="attsum"><span>Present</span><b>${rows.length}</b></div>`+(rows.length?"":"<p>No student is present on this date.</p>");
+    for(const r of rows){const row=document.createElement("div");row.className="reg";row.innerHTML=`<span>${esc(r.s.name)}<br><small>${esc(r.s.cls)} • ${esc(r.id)}<br>🕒 ${clockTime(r.t)} • ${weekday(date)}</small></span>`;
       row.append(btn("🗑️ Delete","btn-secondary btn-sm",async()=>{if(!confirm(`Delete attendance of ${r.s.name} for ${date}?`))return;
-        try{await updateDoc(doc(db,"attendance",r.id),{["d."+date]:deleteField()})}catch(e){denied(e)}}));
+        try{await updateDoc(doc(db,"attendance",r.id),{["d."+date]:deleteField(),["t."+date]:deleteField()})}catch(e){denied(e)}}));
       tl.append(row)}};
   td.onchange=draw;draw();
-  const stop=onSnapshot(collection(db,"attendance"),q=>{docs=q.docs.map(d=>({id:d.id,d:d.data().d||{}}));if(tl.isConnected)draw();else stop()},e=>{tl.textContent="Could not load attendance: "+e.message});
+  const stop=onSnapshot(collection(db,"attendance"),q=>{docs=q.docs.map(d=>({id:d.id,d:d.data().d||{},t:d.data().t||{}}));if(tl.isConnected)draw();else stop()},e=>{tl.textContent="Could not load attendance: "+e.message});
   const watch=new MutationObserver(()=>{if(!tl.isConnected){stop();watch.disconnect()}});watch.observe(document.body,{childList:true,subtree:true});
 };
+window.mkShade=async(title,body,tag)=>{
+  try{if(!("Notification" in window))return;
+    if(Notification.permission==="default")await Notification.requestPermission();
+    if(Notification.permission!=="granted")return;
+    const r=await navigator.serviceWorker.ready;await r.showNotification(title,{body,tag,icon:"assets/icon-192.png",vibrate:[200,100,200]})}catch(e){console.warn("notify",e)}
+};
+let delShared={},delUni=[];
+function delAlert(){
+  if($("teacherView").classList.contains("hidden")||!me())return;
+  const all=[...["pendingExpDeletes","pendingMarkDeletes","pendingStudentDeletes"].flatMap(k=>(delShared[k]||[]).map(x=>({by:x.requestedBy,text:x.name||x.studentName||x.title||"record",key:k+(x.id||x.markId||x.code||x.title||x.name)}))),
+    ...delUni.map(x=>({by:x.by,text:x.label,key:x.id}))].filter(x=>x.by&&x.by!==me());
+  let seen=[];try{seen=JSON.parse(localStorage.getItem("mk_delseen"))||[]}catch(e){}
+  for(const x of all)if(!seen.includes(x.key))window.mkShade("🗑️ Delete request from "+x.by,String(x.text),x.key);
+  localStorage.setItem("mk_delseen",JSON.stringify(all.map(x=>x.key)));
+}
+onSnapshot(doc(db,"makeeezy","sharedState"),s=>{delShared=s.data()||{};delAlert()},()=>{});
+new MutationObserver(delAlert).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 /* ---------- MANAGE & DELETE: har deletion par partner ki approval ---------- */
 let uni={},uniHidden=new Set(),uniView=null,uniSeen=new Set();
 const UNI=[["fees","👨‍🎓 Students"],["marks","📝 Weekly Test"],["monthlyRecords","📅 Monthly Test"],["attendance","🗓️ Attendance"],["notices","📢 Notice Board"],["expenses","💸 Expenses"],["admission","📥 Admission Inquiry"],["advice","💌 Request / Advice"],["doubts","🤖 Doubts"],["customSections","📌 Custom Sections"],["buttons","➕ Student Buttons"],["lists","💻 Computer Course"]];
@@ -3901,7 +3940,7 @@ function uniNotify(){
 }
 onSnapshot(STORE,s=>{const before=JSON.stringify(uni.uniDel||[]);uni=s.data()||{};uniHidden=new Set(uni.uniHidden||[]);
   const n=(uni.uniDel||[]).length;uniCard.classList.toggle("has-pending",n>0);uniCard.querySelector(".chooser-desc").textContent=n?`⏳ ${n} approval pending`:"Sab sections ek jagah";
-  if(uniView?.isConnected){uniPending(uniView);if(before!==JSON.stringify(uni.uniDel||[]))uniView.closest(".mx").reload?.()}uniNotify()},()=>{});
+  if(uniView?.isConnected){uniPending(uniView);if(before!==JSON.stringify(uni.uniDel||[]))uniView.closest(".mx").reload?.()}uniNotify();delUni=uni.uniDel||[];delAlert()},()=>{});
 new MutationObserver(uniNotify).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});
 const mine=document.createElement("div");let mineCode="",stops=[],att={},rep_={};
 /* Attendance: thin card for parents, register for teachers */
@@ -3911,6 +3950,8 @@ const yearOptions=()=>{const y=+today().slice(0,4);return[y,y-1,y-2].map(v=>`<op
 const dayText=k=>k.split("-").reverse().join("-");
 const attCard=document.createElement("button");attCard.type="button";attCard.id="attCard";attCard.innerHTML="<b>🗓️ <span>Attendance</span></b><small></small>";
 $("parentView").prepend(attCard);
+$("parentView").prepend(liveBar);$("monthlyView").prepend(liveBar2);
+for(const e of[$("parentView"),$("monthlyView")])new MutationObserver(liveAlert).observe(e,{attributes:true,attributeFilter:["class"]});
 attCard.onclick=()=>{
   const m=modal(`<h3>🗓️ Attendance</h3><div class="attpick"><select id="yy">${yearOptions()}</select><select id="mm">${monthOptions(localStorage.getItem("mk_lang")==="hi"?"hi":"en")}</select></div><div id="al"></div>`);
   const draw=()=>{const al=m.q("#al"),mm=m.q("#mm").value;if(!mm){al.innerHTML="";return}
@@ -4164,7 +4205,12 @@ document.addEventListener("click",e=>{const c=e.target.closest(".chips>button");
 (()=>{
 const HI=new Map([["Attendance","उपस्थिति"],["Present","उपस्थित"],["Absent","अनुपस्थित"],["Choose Month","महीना चुनें"],["No attendance marked for this month.","इस महीने की उपस्थिति दर्ज नहीं है।"],["Today: Present","आज: उपस्थित"],["Today: Absent","आज: अनुपस्थित"],["App Language","ऐप की भाषा"],["Weekly Update Notice:", "साप्ताहिक सूचना:"], ["Weekly Test (Assessment + Friday Personality Development) scores are notified every", "साप्ताहिक टेस्ट (मूल्यांकन + शुक्रवार व्यक्तित्व विकास) के अंक हर"], ["Saturday at 7:00 PM", "शनिवार शाम 7:00 बजे"], ["gets notified.", "को बताए जाते हैं।"], ["Refresh", "रीफ़्रेश"], ["Logout", "लॉग आउट"], ["Back / Logout", "वापस / लॉग आउट"], ["Notice History", "सूचना इतिहास"], ["All notices sent by teachers:", "शिक्षकों द्वारा भेजी गई सभी सूचनाएँ:"], ["No notices yet.", "अभी कोई सूचना नहीं है।"], ["Notice", "सूचना"], ["Close", "बंद करें"], ["OK", "ठीक है"], ["OK, Got It", "ठीक है, समझ गया"], ["Fee Receipts", "फ़ीस रसीदें"], ["Fee Receipt", "फ़ीस रसीद"], ["Download Receipt", "रसीद डाउनलोड करें"], ["No receipts yet. A receipt appears here after the fee is recorded as paid.", "अभी कोई रसीद नहीं है। फ़ीस जमा दर्ज होने के बाद रसीद यहाँ दिखेगी।"], ["Send Payment Proof", "भुगतान का प्रमाण भेजें"], ["Choose the screenshot or receipt of your payment.", "अपने भुगतान का स्क्रीनशॉट या रसीद चुनें।"], ["Send to Teacher", "शिक्षक को भेजें"], ["Please choose a photo first.", "पहले फ़ोटो चुनें।"], ["Sent. Your teacher will verify it.", "भेज दिया गया। शिक्षक जाँच करेंगे।"], ["Student", "विद्यार्थी"], ["Overall Avg (Test + PD)", "कुल औसत (टेस्ट + व्यक्तित्व)"], ["Fee Status (₹700/mo)", "फ़ीस स्थिति (₹700/माह)"], ["Paid ✓", "जमा ✓"], ["Unpaid", "बाकी"], ["Class Comparison Table", "कक्षा तुलना तालिका"], ["Best (≥75%)", "सर्वश्रेष्ठ (≥75%)"], ["Average (50–74%)", "औसत (50–74%)"], ["Needs Work (<50%)", "सुधार ज़रूरी (<50%)"], ["Subject-wise Progress", "विषयवार प्रगति"], ["Weekly Test & Personality Development History", "साप्ताहिक टेस्ट और व्यक्तित्व विकास इतिहास"], ["No subject progress yet.", "अभी विषय की प्रगति उपलब्ध नहीं है।"], ["No test results yet.", "अभी कोई टेस्ट परिणाम नहीं है।"], ["Absent", "अनुपस्थित"], ["Present", "उपस्थित"], ["Welcome Student!", "स्वागत है!"], ["Makeeezy Academy Student Portal — you have signed in with your code.", "मेकीज़ी एकेडमी स्टूडेंट पोर्टल — आप अपने कोड से लॉगिन हैं।"], ["Student Portal", "स्टूडेंट पोर्टल"], ["Latest Academy Notices", "एकेडमी की नई सूचनाएँ"], ["Monthly Test Result", "मासिक टेस्ट परिणाम"], ["— your result and leaderboard position are shown below.", "— आपका परिणाम और स्थान नीचे है।"], ["Your Score", "आपके अंक"], ["Your Rank", "आपका स्थान"], ["Monthly Test Leaderboard", "मासिक टेस्ट लीडरबोर्ड"], ["Fee Due", "फ़ीस बाकी"], ["Academy Extras", "एकेडमी की अन्य सुविधाएँ"], ["Daily Quiz", "दैनिक क्विज़"], ["Doubt Solver", "डाउट सॉल्वर"], ["24/7 Doubt Solver", "24/7 डाउट सॉल्वर"], ["Request / Advice", "अनुरोध / सुझाव"], ["Computer Course", "कंप्यूटर कोर्स"], ["Today's Task", "आज का काम"], ["Academic Task", "पढ़ाई का काम"], ["Personality Development Task", "व्यक्तित्व विकास का काम"], ["New task", "नया काम"], ["App Usage", "ऐप उपयोग"], ["Today's App Usage", "आज का ऐप उपयोग"], ["Loading...", "लोड हो रहा है..."], ["Medium", "माध्यम"], ["Choose Medium ▾", "माध्यम चुनें ▾"], ["Hindi Medium", "हिंदी माध्यम"], ["English Medium", "अंग्रेज़ी माध्यम"], ["Choose Class ▾", "कक्षा चुनें ▾"], ["Choose Subject", "विषय चुनें"], ["Choose Chapter", "अध्याय चुनें"], ["Your name", "आपका नाम"], ["10-digit mobile number", "10 अंकों का मोबाइल नंबर"], ["Student code (if you have one)", "स्टूडेंट कोड (यदि हो)"], ["Start Quiz", "क्विज़ शुरू करें"], ["Loading NCERT chapters...", "NCERT अध्याय लोड हो रहे हैं..."], ["Preparing 10 questions...", "10 प्रश्न तैयार हो रहे हैं..."], ["Preparing your result...", "परिणाम तैयार हो रहा है..."], ["Previous", "पिछला"], ["Next ➜", "अगला ➜"], ["Done", "पूरा हुआ"], ["Leaderboard", "लीडरबोर्ड"], ["Try Again", "दोबारा कोशिश करें"], ["Could not load right now.", "अभी लोड नहीं हो पाया।"], ["Makeeezy Doubt Solver", "मेकीज़ी डाउट सॉल्वर"], ["Online · 24/7", "ऑनलाइन · 24/7"], ["Class ▾", "कक्षा ▾"], ["Hello! What would you like to understand today?", "नमस्ते! आज क्या समझना है?"], ["Type, speak or send a photo of your question.", "अपना प्रश्न लिखें, बोलें या फ़ोटो भेजें।"], ["What is photosynthesis?", "प्रकाश संश्लेषण क्या है?"], ["How do I add fractions?", "भिन्न कैसे जोड़ते हैं?"], ["Explain Newton's laws", "न्यूटन के नियम समझाइए"], ["Type your question...", "अपना प्रश्न लिखें..."], ["AI can make mistakes. Confirm important points with your teacher.", "AI से गलती हो सकती है। ज़रूरी बात शिक्षक से पूछें।"], ["Upload photo", "फ़ोटो जोड़ें"], ["Send", "भेजें"], ["Photo attached", "फ़ोटो जुड़ गई"], ["Choose your class first", "पहले कक्षा चुनें"], ["Listening... tap again to send", "सुन रहा हूँ... भेजने के लिए दोबारा दबाएँ"], ["Write your request or advice here...", "अपना अनुरोध या सुझाव यहाँ लिखें..."], ["Speak to type", "बोलकर लिखें"], ["Tap to stop", "रोकने के लिए दबाएँ"], ["Writing...", "लिखा जा रहा है..."], ["No videos are available yet.", "अभी कोई वीडियो उपलब्ध नहीं है।"], ["Course", "कोर्स"], ["Landscape / Full screen", "पूरी स्क्रीन"]]);
 const EN=new Map([["फ़ीस जमा करें","Pay Your Fee"],["भुगतान दर्ज होते ही सभी जानकारी फिर खुल जाएगी।","All details reopen as soon as the payment is recorded."]]);
-const RULES=[[/^Parent: /,"अभिभावक: "],[/^Receipt /,"रसीद "],[/^Test: /,"टेस्ट: "],[/^Personality Dev: /,"व्यक्तित्व विकास: "],[/^By /,"द्वारा "],[/• By /,"• द्वारा "],[/Remark: /,"टिप्पणी: "],[/^Class (\d+)/,"कक्षा $1"],
+const RULES=[[/^Excellent, (.*)! You are among the top performers\. Keep it up!$/,"बहुत बढ़िया, $1! आप सबसे आगे रहने वाले विद्यार्थियों में हैं। ऐसे ही मेहनत करते रहिए!"],
+ [/^Very good, (.*)! A little more effort can take you into the top 3\.$/,"बहुत अच्छा, $1! थोड़ी और मेहनत से आप शीर्ष 3 में पहुँच सकते हैं।"],
+ [/^Good effort, (.*)! You are above average\. More practice will help\.$/,"अच्छा प्रयास, $1! आप औसत से ऊपर हैं। और अभ्यास करने से मदद मिलेगी।"],
+ [/^Keep working, (.*)! You are improving; a little more focus is needed\.$/,"मेहनत जारी रखिए, $1! आप सुधर रहे हैं, बस थोड़ा और ध्यान देने की ज़रूरत है।"],
+ [/^(.*), this result was a little weak\. Practise regularly and the next one will be better!$/,"$1, इस बार परिणाम थोड़ा कमज़ोर रहा। रोज़ अभ्यास कीजिए, अगली बार ज़रूर बेहतर होगा!"],
+ [/^Class is live$/,"कक्षा लाइव चल रही है"],[/^Class is off$/,"अभी कक्षा बंद है"],[/^Please join your class now\.$/,"कृपया अभी अपनी कक्षा में आइए।"],[/^Parent: /,"अभिभावक: "],[/^Receipt /,"रसीद "],[/^Test: /,"टेस्ट: "],[/^Personality Dev: /,"व्यक्तित्व विकास: "],[/^By /,"द्वारा "],[/• By /,"• द्वारा "],[/Remark: /,"टिप्पणी: "],[/^Class (\d+)/,"कक्षा $1"],
  [/^(.*) ji, aapki baat hamare liye zaroori hai\. Likhiye ya bolkar likhwaiye\.$/,"$1 जी, आपकी बात हमारे लिए ज़रूरी है। लिखिए या बोलकर लिखवाइए।","$1, your message matters to us. Type it or speak it."]];
 const seen=new WeakMap();let lang=localStorage.getItem("mk_lang")==="hi"?"hi":"en";
 const student=()=>{try{return["parent","monthly"].includes(JSON.parse(localStorage.getItem("mk_all_session")).role)}catch(e){return false}};
