@@ -3815,6 +3815,22 @@ function openAttendance(){
     al.append(save)};
 }
 $("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Daily attendance",openAttendance));
+window.mkToday=()=>{
+  const m=modal(`<h3>✅ Today's Attendance</h3><input type="date" id="td"><div id="tl"></div>`),td=m.q("#td"),tl=m.q("#tl");
+  td.value=td.max=today();let docs=null;
+  const draw=()=>{const date=td.value,here=(docs||[]).filter(x=>x.d[date]===1);
+    if(!docs)return void(tl.innerHTML="<p>Loading...</p>");
+    const rows=here.map(x=>({id:x.id,s:students.find(s=>String(s.code).toUpperCase()===x.id)||{name:x.id,cls:"-"}}))
+      .sort((a,b)=>String(a.s.cls).localeCompare(String(b.s.cls),"en",{numeric:true})||String(a.s.name).localeCompare(String(b.s.name)));
+    tl.innerHTML=`<div class="attsum"><span>Present</span><b>${rows.length}</b></div>`+(rows.length?"":"<p>No student is present on this date.</p>");
+    for(const r of rows){const row=document.createElement("div");row.className="reg";row.innerHTML=`<span>${esc(r.s.name)}<br><small>Class ${esc(r.s.cls)} • ${esc(r.id)}</small></span>`;
+      row.append(btn("🗑️ Delete","btn-secondary btn-sm",async()=>{if(!confirm(`Delete attendance of ${r.s.name} for ${date}?`))return;
+        try{await updateDoc(doc(db,"attendance",r.id),{["d."+date]:deleteField()})}catch(e){denied(e)}}));
+      tl.append(row)}};
+  td.onchange=draw;draw();
+  const stop=onSnapshot(collection(db,"attendance"),q=>{docs=q.docs.map(d=>({id:d.id,d:d.data().d||{}}));if(tl.isConnected)draw();else stop()},e=>{tl.textContent="Could not load attendance: "+e.message});
+  const watch=new MutationObserver(()=>{if(!tl.isConnected){stop();watch.disconnect()}});watch.observe(document.body,{childList:true,subtree:true});
+};
 /* ---------- MANAGE & DELETE: har deletion par partner ki approval ---------- */
 let uni={},uniHidden=new Set(),uniView=null,uniSeen=new Set();
 const UNI=[["fees","👨‍🎓 Students"],["marks","📝 Weekly Test"],["monthlyRecords","📅 Monthly Test"],["attendance","🗓️ Attendance"],["notices","📢 Notice Board"],["expenses","💸 Expenses"],["admission","📥 Admission Inquiry"],["advice","💌 Request / Advice"],["doubts","🤖 Doubts"],["customSections","📌 Custom Sections"],["buttons","➕ Student Buttons"],["lists","💻 Computer Course"]];
@@ -4042,7 +4058,7 @@ const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelecto
 more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
-  for(const[label,icon,c,fn]of[["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
+  for(const[label,icon,c,fn]of[["Today's Attendance","clock",G,()=>window.mkToday()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
     const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>{m.remove();fn()};box.append(b)}
   document.body.append(m);
 };
