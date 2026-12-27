@@ -420,6 +420,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
           <label class="field-label" for="monthlyPhoneInput">Mobile Number / Student Code</label>
           <input type="text" id="monthlyPhoneInput" class="placeholder-light" placeholder="Enter mobile number / student code" required />
         </div>
+        <div><label class="field-label" for="monthlyPin">PIN</label><input type="password" inputmode="numeric" maxlength="4" id="monthlyPin" placeholder="4-digit PIN" autocomplete="off" required /></div>
         <div class="err-box" id="monthlyErr"></div>
         <button type="submit" class="btn-primary">View Monthly Test Result</button>
       </form>
@@ -762,6 +763,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
             <div>
               <label class="field-label" for="monthlyFile">📎 Upload File — Student's answer copy (PDF, up to 10 MB)</label>
               <input type="file" id="monthlyFile" accept="application/pdf" />
+            </div>
+            <div>
+              <label class="field-label" for="monthlyFeedback">Remark for the student (from the checked copy)</label>
+              <textarea id="monthlyFeedback" rows="3" maxlength="500" placeholder="What was good and what to improve"></textarea>
             </div>
             <button type="submit" class="btn-primary">Save Monthly Test Record</button>
           </form>
@@ -1558,7 +1563,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       applySession(true);
     });
 
-    monthlyLoginForm.addEventListener('submit', (e) => {
+    monthlyLoginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const val = document.getElementById('monthlyPhoneInput').value.trim();
       const digits = val.replace(/\D/g, '');
@@ -1581,9 +1586,20 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         err.style.display = 'block';
         return;
       }
+      const stu = fees.find(f => newCode(cleanCode(f.code)) === newCode(cleanCode(rec.code || rec.phone))) || fees.find(f => f.name.trim().toLowerCase() === rec.name.trim().toLowerCase() && f.cls === rec.cls);
+      if (!stu || !stu.pinHash) {
+        err.textContent = 'Your PIN is not set yet. Please ask your teacher.';
+        err.style.display = 'block'; return;
+      }
+      if (await pinHash(stu.code, byId('monthlyPin').value.trim()) !== stu.pinHash) {
+        recordFail(lockKey);
+        err.textContent = 'Wrong PIN. Please ask your teacher if you have forgotten it.';
+        err.style.display = 'block'; return;
+      }
+      byId('monthlyPin').value = '';
       clearAttempts(lockKey);
       err.style.display = 'none';
-      session = { role: 'monthly', phone: rec.phone };
+      session = { role: 'monthly', phone: rec.phone, pinOk: true };
       localStorage.setItem('mk_all_session', JSON.stringify(session));
       applySession(true);
     });
@@ -2349,6 +2365,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const rec = {
         id: 'MT' + Date.now(),
         name, cls, score, total, code, phone: code, mobile, ...copy,
+        ...(byId('monthlyFeedback').value.trim() && { feedback: byId('monthlyFeedback').value.trim() }),
         addedBy: displayName(session.user),
         date: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
       };
@@ -2446,7 +2463,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     function renderMonthlyResult() {
       if (!cloudReady) return;
       const rec = monthlyRecords.find(r => r.phone === session.phone || r.mobile === session.phone);
-      if (!rec) {
+      if (!rec || !session.pinOk) {
         session = null;
         localStorage.removeItem('mk_all_session');
         applySession();
@@ -2469,30 +2486,27 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       cb.onclick = () => openCopy(rec.copy, rec.parts);
 
       const avg = Math.round(sorted.reduce((t, r) => t + (r.total ? r.score / r.total * 100 : 0), 0) / (sorted.length || 1));
-      const cards = sorted.map((r, i) => {
+      const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+      document.getElementById('mLeaderboardWrap').innerHTML = sorted.map((r, i) => {
         const pct = r.total ? Math.round(r.score / r.total * 100) : 0;
         const band = pct >= 75 ? 'good' : pct >= 50 ? 'mid' : pct >= 35 ? 'low' : 'weak';
-        const stu = fees.find(f => f.name.trim().toLowerCase() === r.name.trim().toLowerCase() && f.cls === r.cls);
-        const wk = stu ? marks.filter(m => m.studentCode === stu.code && !m.absent) : [];
-        const wp = wk.length ? Math.round(wk.reduce((t, m) => t + m.obtained / (m.total || FIXED_WEEKLY_TOTAL) * 100, 0) / wk.length) : null;
-        let note = pct >= 90 ? 'Outstanding performance. Praise your child and practise harder questions.'
-          : pct >= 75 ? 'Good performance. Redo the wrong questions to score even higher.'
-          : pct >= 50 ? 'A fair attempt. Revise for 30 minutes daily and focus on weak chapters.'
-          : pct >= 35 ? 'More effort is needed. Fix a daily study time and check the notebooks.'
-          : 'Special attention is needed. Please meet the teacher and practise basics daily.';
-        note += pct >= avg ? ` The score is at or above the class average (${avg}%).` : ` The score is below the class average (${avg}%).`;
-        if (wp !== null) note += wp > pct + 10 ? ` The weekly test average is ${wp}%, so revise fully before exams.` : wp < pct - 10 ? ` The weekly test average is ${wp}%; give weekly preparation attention too.` : ` The weekly test average is also about ${wp}%.`;
-        return `<div class="mcard ${band} ${r.phone === rec.phone ? 'me' : ''}"><div class="mhead"><span class="mrank">${['🥇','🥈','🥉'][i] || '#' + (i + 1)}</span><div><b>${esc(r.name)}</b><small>${esc(r.cls)}${r.phone === rec.phone ? ' • Your Child' : ''}</small></div><strong>${r.score}/${r.total}<small>${pct}%</small></strong></div></div><p class="mnote" lang="hi"><b>टिप्पणी:</b> ${note}</p>`;
+        const me = r.id === rec.id;
+        return `<div class="mcard ${band} ${me ? 'me' : ''}"${me ? ' role="button" tabindex="0"' : ''}><div class="mhead"><span class="mrank">${nth(i + 1)}</span><div><b>${esc(r.name)}</b><small>${esc(r.cls)}${me ? ' • Tap to see your remark' : ''}</small></div><strong>${r.score}/${r.total}<small>${pct}%</small></strong></div></div>`;
       }).join('');
-      document.getElementById('mLeaderboardWrap').innerHTML = cards;
 
-      let remark = '';
-      if (myPct >= 90) remark = `🏆 Excellent, ${rec.name}! You are among the top performers. Keep it up!`;
-      else if (myPct >= 75) remark = `🌟 Very good, ${rec.name}! A little more effort can take you into the top 3.`;
-      else if (myPct >= 50) remark = `👍 Good effort, ${rec.name}! You are above average. More practice will help.`;
-      else if (myPct >= 35) remark = `💪 Keep working, ${rec.name}! You are improving; a little more focus is needed.`;
-      else remark = `📚 ${rec.name}, this result was a little weak. Practise regularly and the next one will be better!`;
-      document.getElementById('mRemark').textContent = remark;
+      const advice = myPct >= 90 ? 'Excellent work. Now practise harder, application-based questions.'
+        : myPct >= 75 ? 'Very good. Redo the questions you got wrong to score even higher.'
+        : myPct >= 50 ? 'Good effort. Revise for 30 minutes daily and focus on your weak chapters.'
+        : myPct >= 35 ? 'You need more practice. Fix a daily study time and complete your notebook.'
+        : 'Please meet your teacher and practise the basics every day.';
+      const box = document.getElementById('mRemark');
+      box.style.whiteSpace = 'pre-line';
+      box.textContent = `${rec.name}, what to do next:\n${rec.feedback || advice}\nClass average: ${avg}% • Your score: ${myPct}%`;
+      const open = () => { box.classList.remove('hidden'); box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+      if (box.dataset.for !== rec.id) { box.dataset.for = rec.id; box.classList.add('hidden'); }
+      const mine = document.querySelector('#mLeaderboardWrap .mcard.me');
+      if (mine) { mine.style.cursor = 'pointer'; mine.onclick = open; mine.onkeydown = e => { if (e.key === 'Enter') open(); }; }
+      else box.classList.remove('hidden');
     }
 
     function renderParent() {
@@ -4283,5 +4297,7 @@ const t=busy&&setInterval(()=>{
 },300);
 })();
 </script>
+<style>body.mtest .header-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:100%}body.mtest .header-actions>*{display:none!important}body.mtest .header-actions>#rfBtn,body.mtest .header-actions>#logoutBtn{display:flex!important;justify-content:center;align-items:center;gap:6px}</style>
+<script>(()=>{const v=document.getElementById("monthlyView"),f=()=>document.body.classList.toggle("mtest",!v.classList.contains("hidden"));new MutationObserver(f).observe(v,{attributes:true,attributeFilter:["class"]});f()})();</script>
 </body>
 </html>
