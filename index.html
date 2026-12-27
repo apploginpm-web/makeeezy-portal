@@ -600,15 +600,15 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
                 <div>
                   <label class="field-label">Paid By</label>
                   <select id="expPaidBy">
-                    <option value="Common Cash">Common Cash</option>
-                    <option value="Priyanshu Sir">Priyanshu Sir</option>
                     <option value="Satyam">Satyam Sir</option>
+                    <option value="Priyanshu Sir">Priyanshu Sir</option>
+                    <option value="Common Cash" selected>Common Cash</option>
                   </select>
                 </div>
               </div>
               <div>
                 <label class="field-label">Amount (₹)</label>
-                <input type="number" id="expAmount" placeholder="Enter Amount" required />
+                <input type="number" inputmode="decimal" id="expAmount" placeholder="Enter Amount" required />
               </div>
               <button type="submit" class="btn-danger">Save Expense</button>
             </form>
@@ -914,11 +914,11 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
   <div class="modal-backdrop" id="payModal" style="z-index:9999; background:#111a30;" role="dialog" aria-modal="true">
     <div style="background:#fff; color:#0f172a; padding:20px; border-radius:14px; width:min(92vw,340px); text-align:center; max-height:90vh; overflow:auto;">
-      <h3 style="margin:0 0 4px;">Pehle fee jama karein</h3>
-      <p style="font-size:13px; margin:0 0 8px;">Fee Paid hone ke baad hi bachche ki details khulengi.</p>
+      <h3 style="margin:0 0 4px;">फ़ीस जमा करें</h3>
+      <p style="font-size:13px; margin:0 0 8px;">भुगतान दर्ज होते ही सभी जानकारी फिर खुल जाएगी।</p>
       <p id="payFor" style="margin:0 0 12px; font-weight:600;"></p>
       <img id="payQrImg" alt="Fee payment QR code" class="hidden" style="width:100%; height:auto;" />
-      <div lang="hi" style="text-align:left;background:#fdecec;border:1.5px solid #c62c30;border-radius:14px;padding:12px 14px;margin:10px 0;color:#111a30;font-size:14px;line-height:1.6"><b style="color:#c62c30">⚠️ अंतिम चेतावनी</b><p style="margin:8px 0 0">• फ़ीस बकाया होने के कारण ऑनलाइन सेवाएँ बंद हैं। ये फ़ीस जमा होने पर ही खुलेंगी।</p><p style="margin:8px 0 0">• <b>7 तारीख तक</b> फ़ीस जमा करें, अन्यथा कोचिंग में आपके बच्चे का प्रवेश वर्जित होगा।</p><p style="margin:8px 0 0">• फ़ीस केवल ऊपर दिए <b>QR कोड से ऑनलाइन</b> जमा होगी। ऑफ़लाइन फ़ीस स्वीकार नहीं होगी।</p><p style="margin:8px 0 0">• निर्धारित राशि से कम भुगतान लौटा दिया जाएगा और फ़ीस जमा नहीं मानी जाएगी।</p></div>
+      <div lang="hi" id="payNote" style="text-align:left;background:#fff7ed;border:1px solid #fdba74;border-radius:14px;padding:12px 14px;margin:10px 0;color:#111a30;font-size:14px;line-height:1.7"></div>
 <p id="payMsg" style="font-size:13px;"></p>
       <button type="button" class="btn-primary" id="payLogout" style="width:100%;">Back / Logout</button>
     </div>
@@ -1613,8 +1613,9 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       await pushState();
     });
 
-    function computeLeaderboard() {
-      const rows = fees.map(s => {
+    function feePaid(f) { return f.status === 'Paid' && (f.paidMonth || '2026-12') === feeMonth(); }
+    function computeLeaderboard(all) {
+      const rows = fees.filter(f => all || feePaid(f)).map(s => {
         const sMarks = marks.filter(m => m.studentCode === s.code && !m.absent);
         let testPct = 0, pdPct = 0, combinedPct = 0;
         if (sMarks.length) {
@@ -1684,19 +1685,21 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       list.forEach(f => { if (f.status === 'Paid' && (f.paidMonth || '2026-12') !== feeMonth()) { f.status = 'Unpaid'; delete f.paidByPartner; delete f.approvedBy; } });
       return list;
     }
-    function feeLocked(stu) { return !!stu && stu.status !== 'Paid' && new Date().getDate() >= 6; }
+    function feeLocked(stu) { return !!stu && stu.status !== 'Paid' && new Date().getDate() >= 8; }
+    function feeTitle() { const d = new Date().getDate(); return d <= 3 ? '💰 फ़ीस देय सूचना' : d <= 7 ? '⚠️ फ़ीस स्मरण' : 'फ़ीस लंबित'; }
     function feeText(stu) {
-      const amt = fmt(stu.amount || STANDARD_FEE);
-      return new Date().getDate() <= 3
-        ? `${stu.name} ki is mahine ki fee ${amt} jama karne ka samay aa gaya hai. Kripya 3 tarikh tak jama karein.`
-        : `Chetavani: ${stu.name} ki fee ${amt} abhi jama nahi hui. 5 tarikh tak jama karein, warna app ki online sevayein band ho jayengi.`;
+      const amt = fmt(stu.amount || STANDARD_FEE), d = new Date().getDate();
+      if (d <= 3) return `आदरणीय अभिभावक, ${stu.name} की इस माह की फ़ीस ${amt} देय हो गई है। कृपया 5 तारीख तक जमा करें। धन्यवाद।`;
+      if (d <= 7) return `आदरणीय अभिभावक, ${stu.name} की फ़ीस ${amt} अभी जमा नहीं हुई है। कृपया ${d <= 5 ? 5 : 7} तारीख तक जमा करें, अन्यथा ऑनलाइन सेवाएँ बंद हो सकती हैं।`;
+      return `आदरणीय अभिभावक, फ़ीस लंबित होने से ${stu.name} की ऑनलाइन व ऑफ़लाइन सेवाएँ फ़िलहाल रोकी गई हैं। कृपया फ़ीस लेकर कोचिंग आएँ, या ऑनलाइन जमा करके रसीद भेजें। रसीद मिलते ही दोनों सेवाएँ पुनः शुरू हो जाएँगी।`;
     }
     function feeRemind(stu) {
-      if (!stu || stu.status === 'Paid' || new Date().getDate() > 5) return;
+      if (!stu || stu.status === 'Paid' || new Date().getDate() > 7) return;
       const key = 'mk_feerem_' + stu.code, today = new Date().toDateString();
-      if (localStorage.getItem(key) === today) return;
-      localStorage.setItem(key, today);
-      const late = new Date().getDate() > 3, title = late ? '⚠️ Fee Chetavani' : '💰 Fee Reminder', body = feeText(stu);
+      const slot = today + (new Date().getHours() < 15 ? ' am' : ' pm');
+      if (localStorage.getItem(key) === slot) return;
+      localStorage.setItem(key, slot);
+      const late = new Date().getDate() > 3, title = feeTitle(), body = feeText(stu);
       parentPopupQueue.push({ title, cls: late ? 'red' : 'blue', boxCls: late ? 'bad' : '', html: esc(body) });
       if (!parentPopupModal.classList.contains('open')) showNextParentPopup();
       if ('Notification' in window && 'serviceWorker' in navigator) {
@@ -1705,6 +1708,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       }
     }
     const openedOn = new Date().toDateString();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && session && session.role === 'parent' && cloudReady) feeRemind(fees.find(f => f.code === session.code)); });
     setInterval(() => { if (new Date().toDateString() !== openedOn && navigator.onLine) location.reload(); }, 60000);
 
     function showNextParentPopup() {
@@ -2412,18 +2416,19 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       document.getElementById('mStuClass').textContent = `${rec.cls}`;
       document.getElementById('mScore').textContent = `${rec.score}/${rec.total}`;
 
-      const sorted = [...monthlyRecords].sort((a, b) => (b.score / b.total) - (a.score / a.total) || b.score - a.score);
+      const dueRec = r => { const f = fees.filter(x => x.name.trim().toLowerCase() === r.name.trim().toLowerCase() && x.cls === r.cls); return f.length > 0 && !f.some(feePaid); };
+      const sorted = monthlyRecords.filter(r => !dueRec(r)).sort((a, b) => (b.score / b.total) - (a.score / a.total) || b.score - a.score);
       const myIdx = sorted.findIndex(r => r.phone === rec.phone);
       const myRank = myIdx + 1;
       const myPct = rec.total ? Math.round((rec.score / rec.total) * 100) : 0;
 
-      document.getElementById('mRank').textContent = `#${myRank} / ${sorted.length}`;
+      document.getElementById('mRank').textContent = myRank ? `#${myRank} / ${sorted.length}` : 'Fee Due';
       let cb = byId('mCopyBtn');
       if (!cb) { cb = make('button', 'btn-primary', '📄 Meri Checked Copy Dekhein'); cb.id = 'mCopyBtn'; cb.type = 'button'; cb.style.cssText = 'width:100%;margin:10px 0'; byId('mRank').parentElement.parentElement.after(cb); }
       cb.classList.toggle('hidden', !rec.copy);
       cb.onclick = () => openCopy(rec.copy, rec.parts);
 
-      const avg = Math.round(sorted.reduce((t, r) => t + (r.total ? r.score / r.total * 100 : 0), 0) / sorted.length);
+      const avg = Math.round(sorted.reduce((t, r) => t + (r.total ? r.score / r.total * 100 : 0), 0) / (sorted.length || 1));
       const cards = sorted.map((r, i) => {
         const pct = r.total ? Math.round(r.score / r.total * 100) : 0;
         const band = pct >= 75 ? 'good' : pct >= 50 ? 'mid' : pct >= 35 ? 'low' : 'weak';
@@ -2472,7 +2477,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         banner.classList.add('hidden');
       }
 
-      const lb = computeLeaderboard();
+      const lb = computeLeaderboard(true);
       const myRow = lb.find(r => r.code === stu.code);
       document.getElementById('pAvgPct').textContent = myRow && myRow.tests ? `${myRow.combinedPct}%` : '0%';
       document.getElementById('pComparisonWrap').innerHTML = buildTableHTML(computeLeaderboard().filter(r => r.cls === stu.cls), stu.code);
@@ -2633,7 +2638,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       document.getElementById('payModal').classList.toggle('open', locked);
       if (!stu) return;
       document.getElementById('parentView').classList.toggle('hidden', locked);
-      if (locked) { document.getElementById('payFor').textContent = `${stu.name} | ${stu.cls} | ${stu.code}`; showQr(); }
+      if (locked) { document.getElementById('payNote').textContent = feeText(stu); document.getElementById('payFor').textContent = `${stu.name} | ${stu.cls} | ${stu.code}`; showQr(); }
     }
 
     ['expCategory', 'expPaidBy'].forEach(id => {
@@ -2990,9 +2995,9 @@ function openQuiz(who){
       const pub={g:group,id,name,tail:phone.slice(-3),score,at};
       const stat={};set.forEach((q,k)=>{const x=stat[q.t]=stat[q.t]||{t:q.t,c:0,n:0};x.n++;if(ans[k]===q.a)x.c++});
       area.innerHTML="<p>Preparing your result...</p>";repaint=()=>{};med.disabled=true;
-      let rows=[pub];
+      let rows=[pub];const listed=feeOk(name,code);if(!listed)rows=[];
       try{
-        await addDoc(collection(db,"quizBoard"),pub);
+        if(listed)await addDoc(collection(db,"quizBoard"),pub);
         await addDoc(collection(db,"quizPhones"),{name,phone,code,cls,sub,ch,score,total:set.length,at,group,pid:id,topics:Object.values(stat)});
         if(code)setDoc(doc(db,"chapterReport",String(code).toUpperCase()),{t:{[`${sub} · ${ch}`.replace(/[.~*\/\[\]]/g," ")]:{s:Math.round(score/set.length*100),at}}},{merge:true}).catch(e=>console.warn("report",e));
         rows=(await getDocs(query(collection(db,"quizBoard"),where("g","==",group)))).docs.map(d=>d.data());
@@ -3000,7 +3005,7 @@ function openQuiz(who){
       const board=rank(rows),pos=board.findIndex(x=>x.id===id),p=score/set.length;
       const note=p>=.8?"🌟 Excellent! You are doing brilliantly.":p>=.5?"👏 Very good! A little more practice will take you to the top.":"💪 Good start! Every attempt makes you better.";
       const badge=["🥇 Gold","🥈 Silver","🥉 Bronze"];
-      area.innerHTML=`<p><b style="font-size:22px">🎯 ${score} / ${set.length}</b><br>${note}<br>Your position: <b>${pos+1}</b> of ${board.length} students</p><h3>🏆 Leaderboard</h3>`+
+      area.innerHTML=`<p><b style="font-size:22px">🎯 ${score} / ${set.length}</b><br>${note}<br>${pos<0?"Your name will appear on the leaderboard once the fee is paid.":`Your position: <b>${pos+1}</b> of ${board.length} students`}</p><h3>🏆 Leaderboard</h3>`+
         board.map((x,k)=>k<10||k===pos?`<div class="mxvid" ${k===pos?'style="border:2px solid #2962e8"':""}><span>${badge[k]||"#"+(k+1)} · ${esc(x.name)} (••${esc(x.tail)})</span><b>${esc(x.score)}</b></div>`:"").join("");
     };
     repaint=()=>{
@@ -3016,7 +3021,9 @@ function openQuiz(who){
     repaint();
   }
 }
-function rank(rows){const best={};for(const x of rows)if(!best[x.id]||x.score>best[x.id].score)best[x.id]=x;
+const feeOk=(name,code)=>{const n=new Date(),ym=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),c=window.newCode(String(code||"").toUpperCase()),t=String(name||"").trim().toLowerCase();
+  const l=students.filter(s=>c?window.newCode(String(s.code).toUpperCase())===c:String(s.name).trim().toLowerCase()===t);return !l.length||l.some(s=>s.status==="Paid"&&(s.paidMonth||"2026-12")===ym)};
+function rank(rows){rows=rows.filter(x=>feeOk(x.name,x.code));const best={};for(const x of rows)if(!best[x.id]||x.score>best[x.id].score)best[x.id]=x;
   return Object.values(best).sort((a,b)=>b.score-a.score||a.at-b.at)}
 /* ---------- 24/7 DOUBT SOLVER ---------- */
 const shrink=(file,max,q)=>new Promise((ok,no)=>{const img=new Image(),r=new FileReader();
@@ -3149,7 +3156,7 @@ const PERKS=[["🤖","24/7 Doubt Solver","रात के 10 बजे भी �
  ["💻","Computer Learning","Basic से आगे तक, एक-एक video पूरा करके अगला खुलता है।"]];
 function openAdmission(){
   const m=modal("");m.classList.add("adm");let name="",cls=0;
-  const step=(n,title,html)=>{m.body.innerHTML=`<h3>🎓 Admission Portal</h3><div class="mxbar"><i style="width:${n*25}%"></i></div><h4>${title}</h4>${html}`;m.firstElementChild.scrollTop=0};
+  let at=0;const step=(n,title,html)=>{const from=at;at=n*25;m.body.innerHTML=`<h3>🎓 Admission Portal</h3><div class="mxbar"><i style="width:${from}%"></i></div><h4>${title}</h4>${html}`;m.firstElementChild.scrollTop=0;const bar=m.body.querySelector(".mxbar i");bar.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width=at+"%"))};
   const s1=()=>{step(1,"आपका नाम क्या है?",`<form><input id="an" maxlength="30" required placeholder="अपना नाम लिखें" value="${esc(name)}"><button class="btn-gold">आगे बढ़ें ➜</button></form>`);
     m.q("form").onsubmit=e=>{e.preventDefault();name=m.q("#an").value.trim();if(name)s2()}};
   const s2=()=>{step(2,`${esc(name)} जी, किस Class में Admission लेना है?`,`<div class="admg">${Array.from({length:12},(_,i)=>`<button type="button" data-c="${i+1}">Class ${i+1}</button>`).join("")}</div>`);
@@ -3661,7 +3668,7 @@ function drawSum(){const n=new Date(),ym=n.getFullYear()+"-"+String(n.getMonth()
   for(const [k,icon,t,list] of [["all","M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M16 4a4 4 0 010 7M18 15a6 6 0 014 6","Students",students],["ok","M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6","Fee Paid",students.filter(isPaid)],["due","M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2","Due",students.filter(s=>!isPaid(s))]]){
     const c=btn("",k,()=>{const l=[...list].sort((x,y)=>String(x.cls).localeCompare(String(y.cls),undefined,{numeric:true})||String(x.name).localeCompare(String(y.name)));
       modal(`<h3>${t} (${l.length})</h3>`+(l.map((s,i)=>`<p><b>${i+1}. ${esc(s.name)}</b><br>${esc(s.cls)} • ${esc(window.newCode(s.code))} • ${isPaid(s)?"✅ Paid":"⏳ Due"}</p>`).join("")||"<p>No students in this list.</p>"))});
-    c.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg><b>${list.length}</b><small>${t}</small>`;tsum.append(c)}
+    c.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg><small>${k==="all"?"Students":k==="ok"?"Paid":"Due"}</small><b>${list.length}</b>`;tsum.append(c)}
   tsum.classList.toggle("hidden",$("teacherChooser").classList.contains("hidden")||$("teacherView").classList.contains("hidden"))}
 for(const el of[$("teacherChooser"),$("teacherView")])new MutationObserver(drawSum).observe(el,{attributes:true,attributeFilter:["class"]});
 onSnapshot(STORE,()=>setTimeout(drawSum),()=>{});
@@ -3943,6 +3950,44 @@ function back(){
 addEventListener("click",arm,true);
 addEventListener("popstate",()=>{if(back())arm()});
 })();
+</script>
+<style>
+.adm>div{background:#fbfcff!important}
+.adm h4{color:#111a30;font-size:16px;line-height:1.5}
+.adm .mxbar{height:6px;background:#e8edfb}
+.adm .mxbar i{background:linear-gradient(90deg,#2962e8,#0bb4d3);border-radius:99px;transition:width .9s cubic-bezier(.4,0,.2,1)}
+.adm input:not([type=checkbox]){border:1px solid #cbd8fb;border-radius:12px;background:#fff;padding:12px}
+.adm form button,.adm #nx,.admty .btn-gold{background:#2962e8!important;color:#fff!important;border:0;border-radius:12px;padding:12px;box-shadow:none}
+.adm form #bk{background:#eef3ff!important;color:#1e3a8a!important}
+.adm .admg button,.adm .admp button{background:#fff;border:1px solid #dbe4fb;box-shadow:none;color:#1e3a8a}
+.adm .admp button[aria-expanded=true]{background:#eef3ff;border-color:#2962e8;color:#111a30}
+.adm .admp button[aria-expanded=true] *{color:#111a30}
+.adm .admq{background:#fff;border:1px solid #e0e7ff}
+.adm .admlast{background:#fff8ec;color:#111a30;border:1px solid #fcd9a0;font-size:14px}
+.adm .admlast b{color:#1e3a8a}
+.lock-card .credit{background:#f4f7ff!important;color:#111a30;border:1px solid #dbe4fb}
+.lock-card .credit-top,.lock-card .credit span{color:#1e3a8a}
+.lock-card .credit small{color:#475569}
+.lock-card .credit-row>div{background:#fff;border:1px solid #e0e7ff;color:#111a30}
+.dstats.tsum{gap:6px}
+.dstats.tsum button{display:flex!important;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:5px!important;min-width:0;padding:7px 4px!important;margin:0;background:#fff;border:1px solid #cbd8fb;box-shadow:none;color:#1e3a8a;white-space:nowrap}
+.dstats.tsum button.ok{background:#effaf5;border-color:#b7e4d1;color:#06614a}
+.dstats.tsum button.due{background:#fdf1f1;border-color:#f3c4c4;color:#a51d22}
+.dstats.tsum button svg{width:15px;height:15px;flex:none;stroke:currentColor}
+.dstats.tsum button small,.dstats.tsum button b{color:inherit;margin:0;line-height:1;font-size:12px!important;font-weight:700}
+.dstats.tsum button b{font-size:15px!important;font-weight:800}
+.chips.xchips>button[aria-pressed=true]{background:#1e3a8a!important;border-color:#1e3a8a!important;color:#fff!important;box-shadow:0 0 0 3px rgba(41,98,232,.25)!important}
+.chips.xchips>button[aria-pressed=true] *{color:#fff!important;stroke:#fff!important}
+#expPaidBy~.chips>button:last-child,.chips.paid>button:last-child{grid-column:1/-1;justify-content:center}
+#rfBtn>*{display:none!important}
+#rfBtn{font-size:0}
+#rfBtn::before{content:none!important}
+#rfBtn::after{content:"";width:18px;height:18px;background:#1e3a8a;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'/%3E%3C/svg%3E") center/contain no-repeat}
+body.teach #rfBtn::after{background:#fff}
+</style>
+<script>
+document.addEventListener("click",e=>{const c=e.target.closest(".chips>button");if(!c)return;const row=c.parentElement;
+  if(row.parentElement.querySelector("#expCategory")&&!row.parentElement.querySelector("#expPaidBy")){const s=document.getElementById("expCategory");if(s.value!=="Other")document.getElementById("expAmount").focus()}});
 </script>
 </body>
 </html>

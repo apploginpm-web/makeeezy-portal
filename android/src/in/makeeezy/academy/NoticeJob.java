@@ -37,13 +37,14 @@ public class NoticeJob extends JobService {
   static void fee(Context c) throws Exception {
     java.util.Calendar n = java.util.Calendar.getInstance();
     int day = n.get(java.util.Calendar.DAY_OF_MONTH);
-    if (day > 5 || n.get(java.util.Calendar.HOUR_OF_DAY) < 9) return;
-    String today = n.get(java.util.Calendar.YEAR) + "-" + n.get(java.util.Calendar.MONTH) + "-" + day;
+    int hour = n.get(java.util.Calendar.HOUR_OF_DAY);
+    if (day > 7 || hour < 9) return;
+    String today = n.get(java.util.Calendar.YEAR) + "-" + n.get(java.util.Calendar.MONTH) + "-" + day + (hour < 17 ? "am" : "pm");
     SharedPreferences p = c.getSharedPreferences("n", MODE_PRIVATE);
     if (today.equals(p.getString("fee", ""))) return;
-    String title = day <= 3 ? "Fee Reminder" : "Fee Chetavani";
-    String body = day <= 3 ? "Is mahine ki fee 3 tarikh tak jama karein. Jama kar di ho to dhyan na dein."
-        : "Fee 5 tarikh tak jama karein, warna app ki online sevayein band ho jayengi. Jama kar di ho to dhyan na dein.";
+    String title = day <= 3 ? "फ़ीस देय सूचना" : "फ़ीस स्मरण";
+    String body = day <= 3 ? "इस माह की फ़ीस देय है। कृपया 5 तारीख तक जमा करें। जमा कर दी हो तो ध्यान न दें।"
+        : "कृपया 7 तारीख तक फ़ीस जमा करें, अन्यथा सेवाएँ रुक सकती हैं। जमा कर दी हो तो ध्यान न दें।";
     PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0x04000000);
     ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(8, builder(c)
         .setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(body)
