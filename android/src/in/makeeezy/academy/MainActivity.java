@@ -90,6 +90,16 @@ public class MainActivity extends Activity {
 
   private void grantMic(PermissionRequest r) { r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); }
 
+  // Login student ka code yaad rakhte hain, taaki app band hone par uski fee jaanch sakein.
+  @Override protected void onPause() {
+    web.evaluateJavascript("(()=>{try{const s=JSON.parse(localStorage.getItem('mk_all_session'));return s&&s.role==='parent'?String(s.code):''}catch(e){return ''}})()",
+        new ValueCallback<String>() { public void onReceiveValue(String v) {
+          if (v == null || "null".equals(v)) return;
+          getSharedPreferences("n", MODE_PRIVATE).edit().putString("code", v.replace("\"", "")).apply();
+        }});
+    super.onPause();
+  }
+
   @Override protected void onResume() {
     super.onResume();
     new Thread(new Runnable() { public void run() {
