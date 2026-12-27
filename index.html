@@ -1086,7 +1086,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     let activePopup = null;
     let parentPopupQueue = [];
     let lastSeenNoticeId = localStorage.getItem('mk_last_seen_notice_id') || '';
-    let teacherSection = null;
+    let teacherSection = sessionStorage.getItem('mk_sec') || null;
     // ===== APNA LOGO AUR QR YAHAN (data:image/png;base64,...) =====
     const LOGO_DATA = 'assets/img-90263f6b.png';
     const QR_DATA = 'assets/img-e745e02e.png';
@@ -1276,6 +1276,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
     function showTeacherSection(sec) {
       teacherSection = sec;
+      sec ? sessionStorage.setItem('mk_sec', sec) : sessionStorage.removeItem('mk_sec');
       renderCustom();
       document.getElementById('teacherChooser').classList.toggle('hidden', !!sec);
       document.getElementById('teacherRegisterSection').classList.toggle('hidden', sec !== 'register');
@@ -1591,6 +1592,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       signOut(auth).catch(() => {});
       session = null;
       teacherSection = null;
+      sessionStorage.removeItem('mk_sec'); sessionStorage.removeItem('mk_win');
       localStorage.removeItem('mk_all_session');
       document.querySelectorAll('.lock-card form').forEach(f => f.reset());
       document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
@@ -4262,5 +4264,24 @@ new MutationObserver(later).observe(document.body,{subtree:true,childList:true,c
 .reg>b{flex:none;min-width:74px;text-align:center;font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid #cbd5e1}
 .reg>b.p{background:#effaf5;border-color:#86d3b5;color:#06614a}.reg>b.a{background:#fde8e8;border-color:#e58b8b;color:#b91c1c}
 </style>
+<script>
+/* Refresh ke baad wahi window dobara kholo */
+(()=>{
+const K="mk_win",wins=()=>document.querySelectorAll(".mx").length;
+let saved=[];try{saved=JSON.parse(sessionStorage.getItem(K))||[]}catch(e){}
+let stack=[...saved],last=null,count=0,busy=saved.length>0;
+const keyOf=b=>b.id?"#"+b.id:b.textContent.trim();
+const find=k=>[...document.querySelectorAll("button,[role=button],a")].find(b=>b.offsetParent!==null&&keyOf(b)===k);
+addEventListener("click",e=>{const b=e.target.closest?.("button,[role=button],a");if(b)last=keyOf(b);if(e.isTrusted)busy=false},true);
+new MutationObserver(()=>{const n=wins();if(n===count)return;
+  if(!busy){if(n>count&&last)stack.push(last);else if(n<count)stack.length=n;sessionStorage.setItem(K,JSON.stringify(stack))}
+  count=n}).observe(document.body,{childList:true,subtree:true});
+let i=0,tries=0;
+const t=busy&&setInterval(()=>{
+  if(!busy||i>=saved.length||++tries>60){busy=false;clearInterval(t);return}
+  const b=find(saved[i]);if(b){b.click();i++}
+},300);
+})();
+</script>
 </body>
 </html>
