@@ -2752,7 +2752,11 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         const f = fees.find(x => x.code === byId('pinStu').value), v = byId('pinVal').value.trim();
         if (!f || (v && !/^\d{4}$/.test(v))) return alert('Enter exactly 4 digits.');
         if (v) f.pinHash = await pinHash(f.code, v); else delete f.pinHash;
-        await pushState(); byId('pinVal').value = ''; alert(v ? `PIN saved for ${f.name}.` : `PIN removed for ${f.name}.`);
+        await pushState(); byId('pinVal').value = '';
+        // PIN ki padhne layak copy sirf teacher wale collection me
+        let shown = true;
+        try { await setDoc(doc(db, 'studentPins', f.code), { pin: v }); } catch (e) { shown = false; }
+        alert((v ? `PIN saved for ${f.name}.` : `PIN removed for ${f.name}.`) + (shown ? '' : ' To see PINs in All Students, publish the new Firestore rules in Firebase Console.'));
       };
     };
     window.mkBackup = () => {
@@ -3759,11 +3763,16 @@ async function adviceList(){
   catch(e){out.innerHTML="<p>Could not load requests. Please log in again.</p>"}
 }
 /* ---------- ALL STUDENTS ---------- */
+let pins={};
 function drawAll(){
   const l=[...students].sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{sensitivity:"base"}));
   $("allStuN").textContent=l.length;
-  $("allStuList").innerHTML=l.map(s=>`<li><b>${esc(s.name)}</b><span>${esc(s.cls)} · ${esc(s.code)}</span></li>`).join("");
+  $("allStuList").innerHTML=l.map(s=>`<li><b>${esc(s.name)}</b><span>${esc(s.cls)} · Code: ${esc(s.code)} · PIN: ${esc(pins[s.code]||(s.pinHash?"set (save again to see)":"not set"))}</span></li>`).join("");
 }
+$("allStu").addEventListener("toggle",async()=>{
+  if(!$("allStu").open)return;
+  try{const q=await getDocs(collection(db,"studentPins"));pins=Object.fromEntries(q.docs.map(d=>[d.id,d.data().pin]));drawAll()}catch(e){console.warn("pins",e)}
+});
 /* ---------- 7 din purani doubt photo hatao (text rehta hai) ---------- */
 const WEEK=7*864e5;
 async function cleanPhotos(){

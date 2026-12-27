@@ -9,6 +9,10 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if isTeacher();
     }
+    // Student PIN: sirf teacher dekh aur badal sakta hai.
+    match /studentPins/{code} {
+      allow read, write: if isTeacher();
+    }
     // Monthly test ki checked copy (PDF ke tukde).
     match /testCopies/{id} {
       allow get: if true;
