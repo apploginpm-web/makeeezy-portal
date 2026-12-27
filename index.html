@@ -3853,7 +3853,6 @@ function openAttendance(){
       save.disabled=false});
     al.append(save)};
 }
-$("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Daily attendance",openAttendance));
 const weekday=d=>new Date(d+"T12:00:00+05:30").toLocaleDateString("en-IN",{weekday:"long",timeZone:"Asia/Kolkata"});
 const clockTime=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"Time not recorded";
 /* The tablet saves only Present; the server's last-write time of that record is the arrival time. Keep it in t.<date>. */
@@ -3964,7 +3963,7 @@ function openManage(){
     }catch(e){box.innerHTML="<p>Could not load the list. Please log in again.</p>"}
   }));
 }
-const uniCard=card("🗂️","Manage & Delete","Sab sections ek jagah",openManage);
+const uniCard=card("🗂️","Manage & Delete","Sab sections ek jagah",openManage);uniCard.style.gridColumn="1/-1";
 $("teacherChooser").querySelector(".chooser-card").parentElement.append(uniCard);
 function uniNotify(){
   if($("teacherView").classList.contains("hidden"))return;
