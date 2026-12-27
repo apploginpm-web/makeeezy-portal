@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src https://www.youtube.com; script-src 'self' https://www.youtube.com https://www.gstatic.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://firestore.googleapis.com; font-src 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src https://www.youtube.com; script-src 'self' https://www.youtube.com https://www.gstatic.com 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://firestore.googleapis.com; font-src 'self';">
   <title>Makeeezy Academy — All-in-One Portal</title>
   <meta name="theme-color" content="#1e3a8a" />
   <link rel="manifest" href="manifest.json" />
@@ -2338,7 +2338,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { alert('Please choose a PDF file.'); return; }
         if (file.size > 10 * 1024 * 1024) { alert('The PDF must be smaller than 10 MB.'); return; }
         saveBtn.disabled = true; saveBtn.textContent = 'Uploading copy...';
-        try { copy = await uploadCopy(file, (i, n) => saveBtn.textContent = `Uploading copy... ${i}/${n}`); }
+        try { copy = await uploadCopy(file); }
         catch (err) { alert('Copy upload failed: ' + (err.code || err.message) + '\nThe record was not saved.'); return; }
         finally { saveBtn.disabled = false; saveBtn.textContent = 'Save Monthly Test Record'; }
       }
@@ -2375,11 +2375,17 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       await pushState();
     };
 
-    async function uploadCopy(file, progress) {
+    const DRIVE = 'https://script.google.com/macros/s/AKfycbwn2GU1P4p02ZmS06Kw72u9OeCBZlgCNtzlKwGohc_QpmF7OyWOEZSsyK-q-a9ToiU4/exec';
+    async function driveCall(url, options) {
+      const r = await (await fetch(url, options)).json();
+      if (r.error) throw new Error(r.error);
+      return r;
+    }
+    async function uploadCopy(file) {
       const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
-      const data = url.slice(url.indexOf(',') + 1), id = crypto.randomUUID(), size = 900000, parts = Math.ceil(data.length / size);
-      for (let i = 0; i < parts; i++) progress(i + 1, parts), await setDoc(doc(db, 'testCopies', id + '_' + i), { data: data.slice(i * size, (i + 1) * size) });
-      return { copy: id, parts };
+      // text/plain (default) body: Apps Script does not answer CORS preflight requests.
+      const r = await driveCall(DRIVE, { method: 'POST', body: JSON.stringify({ token: await auth.currentUser.getIdToken(), name: byId('monthlyCode').value.trim().toUpperCase() + '-' + new Date().toISOString().slice(0, 10) + '.pdf', data: url.slice(url.indexOf(',') + 1) }) });
+      return { copy: 'drive:' + r.id, parts: 0 };
     }
     window.openCopy = async (id, parts) => {
       const box = make('div', '', ''), close = make('button', 'btn-secondary', '✕ Close'), pages = make('div', '', 'Opening the copy...');
@@ -2388,6 +2394,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       box.append(close, pages); document.body.append(box);
       try {
         const got = [];
+        if (id.startsWith('drive:')) {
+          pages.textContent = 'Downloading the copy...';
+          got.push((await driveCall(DRIVE + '?id=' + encodeURIComponent(id.slice(6)))).data);
+        }
         for (let i = 0; i < parts && box.isConnected; i++) {
           pages.textContent = `Downloading the copy... ${i + 1}/${parts}`;
           const g = await getDoc(doc(db, 'testCopies', id + '_' + i));
