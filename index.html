@@ -2499,9 +2499,17 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         : myPct >= 50 ? 'Good effort. Revise for 30 minutes daily and focus on your weak chapters.'
         : myPct >= 35 ? 'You need more practice. Fix a daily study time and complete your notebook.'
         : 'Please meet your teacher and practise the basics every day.';
+      // December 2026 ki checked copy se remark: [marks, remark]
+      const COPY = {
+        CC6523: [34.5, 'शाबाश! पूरी क्लास में सबसे ज़्यादा अंक। English मज़बूत है, concept साफ़ हैं, और decimal वाले सवाल बहुत अच्छे किए।\nआगे क्या करें: word-meaning याद करें, Water Cycle जैसे diagram का अभ्यास करें, और science के लंबे उत्तर (प्रश्न 33-35) न छोड़ें।\nHigh score पर आपको Computer Course free दिया जा रहा है।'],
+        CC8340: [26, 'Diagram आपने अच्छे से समझा है (Very good), और decimal बदलने वाले सवाल सही किए।\nआगे क्या करें: concept clarity और word-meaning पर ध्यान दें, उत्तर पूरा लिखें, decimal का rule लिखें, ascending order का अभ्यास करें और आख़िरी सवाल न छोड़ें।'],
+        CC2081: [25, 'MCQ में पूरे अंक, decimal बदलना भी पूरा सही, और इतिहास वाला उत्तर अच्छा लिखा।\nआगे क्या करें: spelling पर ध्यान दें, Noun के 5 types याद करें, diagram में सही labelling करें, decimal के ज़ीरो और ascending order का doubt class में पूछें।'],
+        CC5916: [15, 'Well done! Class 5 में होते हुए भी आपने अपने level के सवालों में अच्छा score किया। पढ़ाई जारी रखें।\nआगे क्या करें: word-meaning पर ध्यान दें, decimal (आख़िरी ज़ीरो हटाना, छोटे से बड़ा क्रम) का अभ्यास करें, और छोटे उत्तर लिखने की कोशिश करें।']
+      };
+      const copy = COPY[newCode(cleanCode(rec.code || rec.phone))];
       const box = document.getElementById('mRemark');
       box.style.whiteSpace = 'pre-line';
-      box.textContent = `${rec.name}, what to do next:\n${rec.feedback || advice}\nClass average: ${avg}% • Your score: ${myPct}%`;
+      box.textContent = `${rec.name}, what to do next:\n${rec.feedback || (copy && copy[0] === rec.score ? copy[1] : advice)}\nClass average: ${avg}% • Your score: ${myPct}%`;
       const open = () => { box.classList.remove('hidden'); box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
       if (box.dataset.for !== rec.id) { box.dataset.for = rec.id; box.classList.add('hidden'); }
       const mine = document.querySelector('#mLeaderboardWrap .mcard.me');
