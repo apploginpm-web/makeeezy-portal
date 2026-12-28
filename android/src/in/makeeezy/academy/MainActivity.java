@@ -11,6 +11,8 @@ import android.webkit.*;
 
 public class MainActivity extends Activity {
   static final String HOME = "https://apploginpm-web.github.io/makeeezy-portal/";
+  // Coaching tablet wali APK me true: poori screen, notification bar band.
+  static final boolean KIOSK = false;
   private WebView web;
   private ValueCallback<Uri[]> files;
   private Uri photo;
@@ -87,7 +89,18 @@ public class MainActivity extends Activity {
     try { NoticeJob.channel(this); } catch (Exception e) { android.util.Log.w("notice", e); }
     NoticeJob.schedule(this);
     if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
+    if (KIOSK) s.setUserAgentString(s.getUserAgentString() + " MkKiosk");
     web.loadUrl(HOME);
+  }
+
+  @Override public void onWindowFocusChanged(boolean focused) {
+    super.onWindowFocusChanged(focused);
+    if (!KIOSK || !focused) return;
+    getWindow().getDecorView().setSystemUiVisibility(0x1000 | 0x400 | 0x200 | 0x100 | 0x4 | 0x2);
+    // Tablet par screen pinning: isi se upar se notification bar nahi khinchta.
+    if (getResources().getConfiguration().smallestScreenWidthDp >= 600) {
+      try { startLockTask(); } catch (Exception e) { android.util.Log.w("pin", e); }
+    }
   }
 
   // Receipt aur backup ko Downloads folder me save karta hai (sirf PNG/CSV).

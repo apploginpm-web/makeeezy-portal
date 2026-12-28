@@ -3887,7 +3887,23 @@ async function staffSync(){
 window.mkStaffMark=id=>{const date=today(),l=staffQ();if(!l.some(x=>x.id===id&&x.date===date))l.push({id,date,at:Date.now()});localStorage.setItem("mk_staff_q",JSON.stringify(l));staffSync()};
 new MutationObserver(staffSync).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setInterval(staffSync,6e4);
 /* tablet par director ko bachchon ki attendance ka card */
-if((window.MkApp||/; wv\)/.test(navigator.userAgent))&&Math.min(screen.width,screen.height)>=600)$("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Daily attendance",openAttendance));
+if(/MkKiosk/.test(navigator.userAgent)||(window.MkApp||/; wv\)/.test(navigator.userAgent))&&Math.min(screen.width,screen.height)>=600)$("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Daily attendance",openAttendance));
+const MGMT=[["SATYAM","Satyam Kushwaha","Founder & CEO"],["PRIYANSHU","Priyanshu Maurya","Director"],["SARVESH","Sarvesh Kushwaha","Management Head"]];
+const mgmtAt={};let mgmtOn=false,mgmtView=null;
+const mgmtRow=([id,name,role])=>{const at=mgmtAt[id]?.[today()];return `<div class="mgrow ${at?"yes":""}"><span><b>${name}</b><small>${role}</small></span><em>${at?"Present • "+clockTime(at):"Not marked"}</em></div>`};
+const mgmtDraw=()=>{if(mgmtView?.isConnected)mgmtView.innerHTML=`<p><b>📅 ${weekday(today())}, ${today().split("-").reverse().join("-")}</b></p>`+MGMT.map(mgmtRow).join("")};
+function mgmtToast(text){const t=document.createElement("div");t.className="mgtoast";t.textContent=text;document.body.append(t);setTimeout(()=>t.remove(),4500)}
+function mgmtWatch(){
+  if(mgmtOn||$("teacherView").classList.contains("hidden"))return;mgmtOn=true;
+  for(const [id,name,role] of MGMT)onSnapshot(doc(db,"attendance","STAFF-"+id),s=>{
+    const t=s.data()?.t||{};mgmtAt[id]=t;mgmtDraw();
+    const at=t[today()],key="mk_seen_"+id;
+    if(at&&localStorage.getItem(key)!==today()&&!$("teacherView").classList.contains("hidden")){localStorage.setItem(key,today());
+      const text=`${name} (${role}) is present • ${clockTime(at)}`;mgmtToast("✅ "+text);window.mkShade?.("Management Attendance",text,"staff-"+id)}
+  },e=>console.warn("staff",e));
+}
+new MutationObserver(mgmtWatch).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setTimeout(mgmtWatch,3000);
+window.mkStaff=()=>{mgmtWatch();const m=modal('<h3>👔 Management Attendance</h3><div id="ml"></div>');mgmtView=m.q("#ml");mgmtDraw()};
 let timesRun=0;
 const timesSoon=()=>{if(!$("teacherView").classList.contains("hidden")&&Date.now()-timesRun>6e4){timesRun=Date.now();saveTimes().catch(e=>console.warn("times",e))}};
 new MutationObserver(timesSoon).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setInterval(timesSoon,3e5);
@@ -4154,7 +4170,7 @@ const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelecto
 more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
-  for(const[label,icon,c,fn]of[["Today's Attendance","clock",G,()=>window.mkToday()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
+  for(const[label,icon,c,fn]of[["Today's Attendance","clock",G,()=>window.mkToday()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Management Attendance","students",G,()=>window.mkStaff()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
     const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>{m.remove();fn()};box.append(b)}
   document.body.append(m);
 };
@@ -4349,7 +4365,7 @@ body.tab #mgmtBtn{display:block;width:100%;margin-top:12px}
 @media(orientation:portrait){#mg .card{grid-template-columns:1fr}#mg img{max-height:45vh}#mg .hint{margin-top:4vh}}
 </style>
 <script>(()=>{
-if(Math.min(screen.width,screen.height)<600||!(window.MkApp||/; wv\)/.test(navigator.userAgent)))return;
+if(!/MkKiosk/.test(navigator.userAgent)&&(Math.min(screen.width,screen.height)<600||!(window.MkApp||/; wv\)/.test(navigator.userAgent))))return;
 const $=i=>document.getElementById(i),card=document.querySelector(".lock-card");
 document.body.classList.add("tab");
 const logo=new Image();logo.id="tabLogo";logo.src="assets/icon-512.png?v=2";logo.alt="Makeeezy Academy";card.prepend(logo);
@@ -4360,24 +4376,55 @@ const force=()=>{if($("teacherLoginForm").classList.contains("hidden"))$("tabTea
 new MutationObserver(force).observe($("teacherLoginForm"),{attributes:true,attributeFilter:["class"]});setTimeout(force);
 const STAFF=[["SATYAM","assets/staff-satyam.jpg","Founder & CEO","Satyam Kushwaha","Founder & CEO Present"],
 ["PRIYANSHU","assets/staff-priyanshu.jpg","Director","Priyanshu Maurya","Director Present"],
-["SARVESH","assets/icon-512.png?v=2","Management Head","Sarvesh Kushwaha","Management Head Present"]];
+["SARVESH","assets/staff-sarvesh.webp","Management Head","Sarvesh Kushwaha","Management Head Present"]];
+const day=()=>new Date(Date.now()+198e5).toISOString().slice(0,10);
+const done=()=>{try{const d=JSON.parse(localStorage.getItem("mk_staff_done"));return d&&d.date===day()?d.ids:[]}catch(e){return[]}};
 b.onclick=()=>{
   const m=document.createElement("div");m.id="mg";document.body.append(m);
   let timer;const close=()=>{clearTimeout(timer);m.remove()};
-  const show=n=>{
-    if(n>=STAFF.length)return close();
-    const [id,src,role,name,msg]=STAFF[n];
-    m.innerHTML=`<button type="button" class="x" aria-label="Close">✕</button><div class="card"><img src="${src}" alt="${name}" draggable="false"><div><h1>Makeeezy Academy</h1><h3>${role}</h3><h2>${name}</h2><div class="hint">Swipe right to mark present →</div></div></div>`;
-    m.querySelector(".x").onclick=close;
-    let x=null;
-    m.onpointerdown=e=>{if(!e.target.closest(".x"))x=e.clientX};
-    m.onpointerup=e=>{if(x===null||e.clientX-x<80)return;x=null;m.onpointerdown=m.onpointerup=null;
-      window.mkStaffMark?.(id);
-      m.innerHTML=`<div class="done"><img src="${src}" alt=""><h1>${msg}</h1></div>`;
-      timer=setTimeout(()=>{m.firstChild.classList.add("out");timer=setTimeout(()=>show(n+1),500)},2200)};
+  const x=()=>{const k=document.createElement("button");k.type="button";k.className="x";k.textContent="✕";k.setAttribute("aria-label","Close");k.onclick=close;m.append(k)};
+  const pick=()=>{
+    m.onpointerdown=m.onpointerup=null;const d=done();
+    m.innerHTML=`<div class="pick"><h1>Makeeezy Academy</h1><p>Who are you? Tap your card</p><div class="row">${STAFF.map((p,i)=>`<button type="button" data-i="${i}" ${d.includes(p[0])?"disabled":""}><img src="${p[1]}" alt=""><b>${p[3]}</b><span>${p[2]}</span>${d.includes(p[0])?"<em>✅ Present today</em>":""}</button>`).join("")}</div></div>`;
+    x();
+    m.querySelectorAll("[data-i]").forEach(c=>c.onclick=()=>{const r=c.getBoundingClientRect();open(+c.dataset.i,r)});
+    if(d.length>=STAFF.length)timer=setTimeout(close,2500);
   };
-  show(0);
+  const open=(n,r)=>{
+    const [id,src,role,name,msg]=STAFF[n];
+    m.innerHTML=`<div class="card" style="transform-origin:${r.x+r.width/2}px ${r.y+r.height/2}px"><img src="${src}" alt="${name}" draggable="false"><div><h1>Makeeezy Academy</h1><h3>${role}</h3><h2>${name}</h2><div class="hint">Swipe right to mark present →</div></div></div>`;
+    x();
+    let sx=null;
+    m.onpointerdown=ev=>{if(!ev.target.closest(".x"))sx=ev.clientX};
+    m.onpointerup=ev=>{if(sx===null||ev.clientX-sx<80)return;sx=null;m.onpointerdown=m.onpointerup=null;
+      localStorage.setItem("mk_staff_done",JSON.stringify({date:day(),ids:[...done(),id]}));
+      window.mkStaffMark?.(id);
+      m.innerHTML=`<div class="done"><img src="${src}" alt=""><h1>✅ ${msg}</h1></div>`;
+      timer=setTimeout(()=>{m.firstChild.classList.add("out");timer=setTimeout(()=>done().length>=STAFF.length?close():pick(),500)},2200)};
+  };
+  pick();
 };
 })();</script>
+<style>
+body{background:linear-gradient(120deg,#e8efff,#e6f7f0,#fdeeee,#e3f7fb,#e8efff)!important;background-size:300% 300%!important;background-attachment:fixed!important;animation:mkbg 18s ease-in-out infinite}
+@keyframes mkbg{50%{background-position:100% 50%}}
+.blob{animation:mkfloat 9s ease-in-out infinite}.blob-2{animation-delay:-4s}@keyframes mkfloat{50%{transform:translate(24px,-30px) scale(1.12)}}
+.panel,.kpi-card,.lock-card,.split-card{background-color:#fbfcff!important}
+.chooser-card{background:linear-gradient(160deg,#fbfcff,#eef3ff)!important}
+#mg{background:linear-gradient(120deg,#e8efff,#e6f7f0,#fdeeee,#e3f7fb)!important;background-size:300% 300%!important;animation:mkbg 14s ease-in-out infinite}
+#mg .card{animation:mggrow .55s cubic-bezier(.2,.9,.3,1.15) both}@keyframes mggrow{from{transform:scale(.3);opacity:0}}
+#mg .pick{width:min(960px,94vw);max-height:94vh;overflow:auto;text-align:center}#mg .pick h1{font-size:clamp(26px,4vw,42px)}#mg .pick p{color:#475569;font-weight:700}
+#mg .row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+#mg .row button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px;border:0;border-radius:24px;background:#fbfcff;border-top:6px solid #2962e8;box-shadow:0 14px 34px rgba(30,58,138,.16);color:#111a30;animation:mkbob 4s ease-in-out infinite;touch-action:manipulation}
+#mg .row button:nth-child(2){border-color:#0e9a6e;animation-delay:-1.3s}#mg .row button:nth-child(3){border-color:#c62c30;animation-delay:-2.6s}
+#mg .row img{width:100%;height:30vh;object-fit:contain}#mg .row b{font-size:18px}#mg .row span{color:#1e3a8a;font-weight:700;font-size:14px}#mg .row em{font-style:normal;font-weight:700;color:#0e9a6e}
+#mg .row button:disabled{filter:grayscale(1);opacity:.5;animation:none}
+@keyframes mkbob{50%{transform:translateY(-6px)}}
+@media(orientation:portrait) and (max-width:600px){#mg .row{grid-template-columns:1fr}#mg .row img{height:14vh}}
+.mgrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;margin:8px 0;border-radius:14px;background:#f1f4fb}.mgrow small{display:block;color:#64748b}.mgrow em{font-style:normal;font-weight:700;color:#94a3b8}.mgrow.yes{background:#e3f6ee}.mgrow.yes em{color:#0e7a57}
+.mgtoast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:21000;width:min(92vw,460px);box-sizing:border-box;padding:14px 18px;border-radius:18px;background:#fbfcff;border-left:6px solid #0e9a6e;box-shadow:0 16px 40px rgba(17,26,48,.25);color:#111a30;font-weight:700;animation:mgtoast 4.5s both}
+@keyframes mgtoast{0%{opacity:0;transform:translate(-50%,-30px)}10%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-30px)}}
+@media(prefers-reduced-motion:reduce){body,.blob,#mg,#mg .row button{animation:none!important}}
+</style>
 </body>
 </html>
