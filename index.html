@@ -3875,6 +3875,19 @@ async function saveTimes(){
         await updateDoc(doc(db,"attendance",x.name.split("/").pop()),{["t."+date]:at})}
     page=r.nextPageToken?"&pageToken="+encodeURIComponent(r.nextPageToken):""}while(page);
 }
+/* Management present: device par rakho, teacher login hote hi cloud par bhejo */
+const staffQ=()=>{try{return JSON.parse(localStorage.getItem("mk_staff_q"))||[]}catch(e){return[]}};
+async function staffSync(){
+  if(!auth.currentUser)return;
+  for(const q of staffQ()){
+    try{await setDoc(doc(db,"attendance","STAFF-"+q.id),{d:{[q.date]:1},t:{[q.date]:q.at}},{merge:true})}catch(e){console.warn("staff",e);return}
+    localStorage.setItem("mk_staff_q",JSON.stringify(staffQ().filter(x=>!(x.id===q.id&&x.date===q.date))));
+  }
+}
+window.mkStaffMark=id=>{const date=today(),l=staffQ();if(!l.some(x=>x.id===id&&x.date===date))l.push({id,date,at:Date.now()});localStorage.setItem("mk_staff_q",JSON.stringify(l));staffSync()};
+new MutationObserver(staffSync).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setInterval(staffSync,6e4);
+/* tablet par director ko bachchon ki attendance ka card */
+if((window.MkApp||/; wv\)/.test(navigator.userAgent))&&Math.min(screen.width,screen.height)>=600)$("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Daily attendance",openAttendance));
 let timesRun=0;
 const timesSoon=()=>{if(!$("teacherView").classList.contains("hidden")&&Date.now()-timesRun>6e4){timesRun=Date.now();saveTimes().catch(e=>console.warn("times",e))}};
 new MutationObserver(timesSoon).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setInterval(timesSoon,3e5);
@@ -3892,7 +3905,7 @@ window.mkToday=()=>{
         try{await updateDoc(doc(db,"attendance",r.id),{["d."+date]:deleteField(),["t."+date]:deleteField()})}catch(e){denied(e)}}));
       tl.append(row)}};
   td.onchange=draw;draw();
-  const stop=onSnapshot(collection(db,"attendance"),q=>{docs=q.docs.map(d=>({id:d.id,d:d.data().d||{},t:d.data().t||{}}));if(tl.isConnected)draw();else stop()},e=>{tl.textContent="Could not load attendance: "+e.message});
+  const stop=onSnapshot(collection(db,"attendance"),q=>{docs=q.docs.filter(d=>!d.id.startsWith("STAFF-")).map(d=>({id:d.id,d:d.data().d||{},t:d.data().t||{}}));if(tl.isConnected)draw();else stop()},e=>{tl.textContent="Could not load attendance: "+e.message});
   const watch=new MutationObserver(()=>{if(!tl.isConnected){stop();watch.disconnect()}});watch.observe(document.body,{childList:true,subtree:true});
 };
 window.mkShade=async(title,body,tag)=>{
@@ -4315,5 +4328,56 @@ const t=busy&&setInterval(()=>{
 </script>
 <style>body.mtest .header-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:100%}body.mtest .header-actions>*{display:none!important}body.mtest .header-actions>#rfBtn,body.mtest .header-actions>#logoutBtn{display:flex!important;justify-content:center;align-items:center;gap:6px}</style>
 <script>(()=>{const v=document.getElementById("monthlyView"),f=()=>document.body.classList.toggle("mtest",!v.classList.contains("hidden"));new MutationObserver(f).observe(v,{attributes:true,attributeFilter:["class"]});f()})();</script>
+<style>
+.sp-logo{display:flex!important;align-items:center;justify-content:center}.sp-logo img{display:block;margin:0;object-fit:contain}
+#tabLogo,#mgmtBtn{display:none}
+body.tab .lock-card{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;width:min(940px,96vw)!important;max-width:none!important;align-items:center;align-content:center}
+body.tab .lock-card>*{grid-column:2;min-width:0}
+body.tab .lock-card>#tabLogo{display:block;grid-column:1;grid-row:1/span 12;width:100%;max-width:400px;justify-self:center}
+body.tab .lock-card>.brand-icon,body.tab #roleTabs,body.tab .lock-card>.credit{display:none!important}
+body.tab #mgmtBtn{display:block;width:100%;margin-top:12px}
+@media(orientation:portrait) and (max-width:700px){body.tab .lock-card{grid-template-columns:1fr}body.tab .lock-card>*{grid-column:1}body.tab .lock-card>#tabLogo{grid-row:auto;max-width:220px}}
+#mg{position:fixed;inset:0;z-index:19000;background:#fff;color:#111a30;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;overflow:hidden}
+#mg .card{display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:center;width:100%;padding:4vw;box-sizing:border-box;text-align:center}
+#mg img{width:100%;max-height:80vh;object-fit:contain}#mg h1{font-size:clamp(26px,4.5vw,48px);margin:0;color:#1e3a8a}#mg h3{font-size:clamp(18px,3vw,30px);color:#0e9a6e;margin:14px 0}#mg h2{font-size:clamp(22px,3.8vw,40px);margin:0}
+#mg .hint{margin-top:8vh;font-weight:700;font-size:20px;color:#64748b;animation:mgh 1.4s infinite}
+#mg .x{position:absolute;top:12px;right:14px;border:0;background:#eef3ff;border-radius:50%;width:44px;height:44px;font-size:20px}
+#mg .done{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;animation:mgin .8s cubic-bezier(.2,.9,.3,1.2) both}
+#mg .done img{width:min(62vh,70vw);height:min(62vh,70vw)}#mg .done.out{animation:mgout .5s forwards}
+@keyframes mgin{from{transform:translateX(100vw) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes mgout{to{transform:scale(.3);opacity:0}}@keyframes mgh{50%{transform:translateX(14px)}}
+@media(orientation:portrait){#mg .card{grid-template-columns:1fr}#mg img{max-height:45vh}#mg .hint{margin-top:4vh}}
+</style>
+<script>(()=>{
+if(Math.min(screen.width,screen.height)<600||!(window.MkApp||/; wv\)/.test(navigator.userAgent)))return;
+const $=i=>document.getElementById(i),card=document.querySelector(".lock-card");
+document.body.classList.add("tab");
+const logo=new Image();logo.id="tabLogo";logo.src="assets/icon-512.png?v=2";logo.alt="Makeeezy Academy";card.prepend(logo);
+const b=document.createElement("button");b.type="button";b.id="mgmtBtn";b.className="btn-secondary";b.textContent="Management Login";
+$("teacherSubmitBtn").after(b);
+/* director login hi dikhe */
+const force=()=>{if($("teacherLoginForm").classList.contains("hidden"))$("tabTeacher").click()};
+new MutationObserver(force).observe($("teacherLoginForm"),{attributes:true,attributeFilter:["class"]});setTimeout(force);
+const STAFF=[["SATYAM","assets/staff-satyam.jpg","Founder & CEO","Satyam Kushwaha","Founder & CEO Present"],
+["PRIYANSHU","assets/staff-priyanshu.jpg","Director","Priyanshu Maurya","Director Present"],
+["SARVESH","assets/icon-512.png?v=2","Management Head","Sarvesh Kushwaha","Management Head Present"]];
+b.onclick=()=>{
+  const m=document.createElement("div");m.id="mg";document.body.append(m);
+  let timer;const close=()=>{clearTimeout(timer);m.remove()};
+  const show=n=>{
+    if(n>=STAFF.length)return close();
+    const [id,src,role,name,msg]=STAFF[n];
+    m.innerHTML=`<button type="button" class="x" aria-label="Close">✕</button><div class="card"><img src="${src}" alt="${name}" draggable="false"><div><h1>Makeeezy Academy</h1><h3>${role}</h3><h2>${name}</h2><div class="hint">Swipe right to mark present →</div></div></div>`;
+    m.querySelector(".x").onclick=close;
+    let x=null;
+    m.onpointerdown=e=>{if(!e.target.closest(".x"))x=e.clientX};
+    m.onpointerup=e=>{if(x===null||e.clientX-x<80)return;x=null;m.onpointerdown=m.onpointerup=null;
+      window.mkStaffMark?.(id);
+      m.innerHTML=`<div class="done"><img src="${src}" alt=""><h1>${msg}</h1></div>`;
+      timer=setTimeout(()=>{m.firstChild.classList.add("out");timer=setTimeout(()=>show(n+1),500)},2200)};
+  };
+  show(0);
+};
+})();</script>
 </body>
 </html>
