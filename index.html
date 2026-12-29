@@ -3013,6 +3013,7 @@ body:has(#payModal.open) .bnav{display:none!important}
 </style>
 <script type="module">
 import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,runTransaction,onSnapshot,collection,addDoc,getDocs,query,where,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const db=getFirestore(getApp());
@@ -3023,6 +3024,14 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const save=(n,v)=>setDoc(STORE,{["addon_"+n]:v},{merge:true}).catch(e=>alert("Could not save: "+e.message));
 const remove=(n,path)=>updateDoc(STORE,{["addon_"+n+"."+path]:deleteField()}).catch(e=>alert("Could not delete: "+e.message));
 
+const auth=getAuth(getApp());
+/* Popup se popup khule to pichhla yaad rakho; band karne par wahi wapas aata hai. */
+const popStack=[],popOpen=()=>document.querySelector(".mx,.modal-backdrop.open");
+function popCheck(){const top=popStack[popStack.length-1];if(!top)return;
+  if(popOpen())top.seen=true;else if(top.seen){popStack.pop();document.body.append(top.m)}}
+window.mkStep=(m,fn)=>{m.remove();const e={m,seen:false};popStack.push(e);fn();popCheck();
+  setTimeout(()=>{if(!e.seen){const i=popStack.indexOf(e);if(i>-1)popStack.splice(i,1)}},6000)};
+new MutationObserver(popCheck).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
 function modal(html){
   const m=document.createElement("div");m.className="mx";
   m.innerHTML=`<div><button class="x btn-secondary btn-sm">✕</button><section>${html}</section></div>`;
@@ -3514,7 +3523,7 @@ async function openCourse(st,pick){
   const code=String(st.code).toUpperCase();
   const on=liveLists();
   if(!on.length)return alert("No videos are available yet.");
-  if(!pick&&on.length>1){const c=modal(`<h3>💻 Computer Course</h3>`);on.forEach((p,i)=>c.body.append(btn("▶ Course "+(i+1),"btn-primary placebtn",()=>{c.remove();openCourse(st,p.list)})));return}
+  if(!pick&&on.length>1){const c=modal(`<h3>💻 Computer Course</h3>`);on.forEach((p,i)=>c.body.append(btn("▶ Course "+(i+1),"btn-primary placebtn",()=>window.mkStep(c,()=>openCourse(st,p.list)))));return}
   const list=pick||on[0].list,store=`mk_course_${code}_${list}`;
   const report=()=>ids.length&&setDoc(doc(db,"courseProgress",code),{code,list:{[list]:{done:Math.min(max,ids.length),total:ids.length}},done:Math.min(max,ids.length),total:ids.length,at:Date.now()},{merge:true}).catch(e=>console.warn("progress",e));
   let max=+localStorage.getItem(store)||0,cur=max,ids=[],player;
@@ -3658,7 +3667,7 @@ navTab("More","more",()=>{
   const items=[...grid.querySelectorAll(".chooser-card"),...document.querySelectorAll(".header-actions button")];
   for(const el of items){const title=(el.querySelector(".chooser-title")||el).textContent.trim();
     if(el.id==="chooseRegisterBtn"||el.id==="chooseFeeBtn"||el.id==="changeSectionBtn"||(el.closest(".header-actions")&&el.classList.contains("hidden")))continue;
-    const b=btn("","",()=>{m.remove();el.click()});b.innerHTML=svg(/class live/i.test(title)?"bell":iconFor(title))+`<span>${esc(plain(title))}</span>`;box.append(b)}
+    const b=btn("","",()=>window.mkStep(m,()=>el.click()));b.innerHTML=svg(/class live/i.test(title)?"bell":iconFor(title))+`<span>${esc(plain(title))}</span>`;box.append(b)}
 });
 const showNav=()=>{const off=$("teacherView").classList.contains("hidden")||!!document.querySelector(".app-shell.locked, #appShell.locked");nav.classList.toggle("hidden",off);document.body.classList.toggle("hasnav",false);if(off)[...nav.children].forEach((x,i)=>x.classList.toggle("on",!i))};
 const navWatch=new MutationObserver(showNav);for(const el of[$("teacherView"),$("userBadge").closest(".locked,.app-shell,#appShell")])if(el)navWatch.observe(el,{attributes:true,attributeFilter:["class"]});showNav();
@@ -3890,7 +3899,7 @@ new MutationObserver(staffSync).observe($("teacherView"),{attributes:true,attrib
 if(/MkKiosk/.test(navigator.userAgent)||(window.MkApp||/; wv\)/.test(navigator.userAgent))&&Math.min(screen.width,screen.height)>=600)$("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Daily attendance",openAttendance));
 const MGMT=[["SATYAM","Satyam Kushwaha","Founder & CEO"],["PRIYANSHU","Priyanshu Maurya","Director"],["SARVESH","Sarvesh Kushwaha","Management Head"]];
 const mgmtAt={};let mgmtOn=false,mgmtView=null;
-const mgmtRow=([id,name,role])=>{const at=mgmtAt[id]?.[today()];return `<div class="mgrow ${at?"yes":""}"><span><b>${name}</b><small>${role}</small></span><em>${at?"Present • "+clockTime(at):"Not marked"}</em></div>`};
+const mgmtRow=([id,name,role])=>{const at=mgmtAt[id]?.[today()];return `<div class="mgrow ${at?"yes":""}"><span><b>${name}</b><small>${role}</small></span><em>${at?"Present • "+clockTime(at):"Not marked"}</em>${at?`<button type="button" class="btn-secondary btn-sm" data-del="${id}">🗑️ Delete</button>`:""}</div>`};
 const mgmtDraw=()=>{if(mgmtView?.isConnected)mgmtView.innerHTML=`<p><b>📅 ${weekday(today())}, ${today().split("-").reverse().join("-")}</b></p>`+MGMT.map(mgmtRow).join("")};
 function mgmtToast(text){const t=document.createElement("div");t.className="mgtoast";t.textContent=text;document.body.append(t);setTimeout(()=>t.remove(),4500)}
 function mgmtWatch(){
@@ -3903,14 +3912,17 @@ function mgmtWatch(){
   },e=>console.warn("staff",e));
 }
 new MutationObserver(mgmtWatch).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setTimeout(mgmtWatch,3000);
-window.mkStaff=()=>{mgmtWatch();const m=modal('<h3>👔 Management Attendance</h3><div id="ml"></div>');mgmtView=m.q("#ml");mgmtDraw()};
+window.mkStaff=()=>{mgmtWatch();const m=modal('<h3>👔 Management Attendance</h3><div id="ml"></div>');mgmtView=m.q("#ml");mgmtView.onclick=async e=>{const id=e.target.closest("[data-del]")?.dataset.del,date=today();
+  if(!id||!confirm(`Delete today's attendance of ${MGMT.find(x=>x[0]===id)[1]}?`))return;
+  try{localStorage.setItem("mk_staff_q",JSON.stringify(staffQ().filter(x=>!(x.id===id&&x.date===date))));
+    await updateDoc(doc(db,"attendance","STAFF-"+id),{["d."+date]:deleteField(),["t."+date]:deleteField()});localStorage.removeItem("mk_seen_"+id)}catch(x){denied(x)}};mgmtDraw()};
 let timesRun=0;
 const timesSoon=()=>{if(!$("teacherView").classList.contains("hidden")&&Date.now()-timesRun>6e4){timesRun=Date.now();saveTimes().catch(e=>console.warn("times",e))}};
 new MutationObserver(timesSoon).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setInterval(timesSoon,3e5);
 window.mkPick=()=>{
   const m=modal("<h3>✅ Today's Attendance</h3><p>Whose attendance do you want to see?</p>");
   for(const[label,cls,fn]of[["👨‍🎓 Student Attendance","btn-primary placebtn",()=>window.mkToday()],["👔 Management Attendance","btn-gold placebtn",()=>window.mkStaff()]])
-    m.body.append(btn(label,cls,()=>{m.remove();fn()}));
+    m.body.append(btn(label,cls,()=>window.mkStep(m,fn)));
 };
 window.mkToday=()=>{
   timesRun=0;saveTimes().catch(e=>console.warn("times",e));
@@ -4176,7 +4188,7 @@ more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
   for(const[label,icon,c,fn]of[["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Management Attendance","students",G,()=>window.mkStaff()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
-    const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>{m.remove();fn()};box.append(b)}
+    const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>window.mkStep(m,fn);box.append(b)}
   document.body.append(m);
 };
 const role=()=>{const iq=find("Admission");if(iq&&iq.id!=="inqTop")iq.id="inqTop";document.body.classList.toggle("teach",!$("teacherView").classList.contains("hidden")&&!$("appShell").classList.contains("locked"))};
@@ -4431,5 +4443,8 @@ body{background:linear-gradient(120deg,#e8efff,#e6f7f0,#fdeeee,#e3f7fb,#e8efff)!
 @keyframes mgtoast{0%{opacity:0;transform:translate(-50%,-30px)}10%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-30px)}}
 @media(prefers-reduced-motion:reduce){body,.blob,#mg,#mg .row button{animation:none!important}}
 </style>
+<button type="button" id="mkRefresh" aria-label="Refresh" title="Refresh">⟳</button>
+<style>#mkRefresh{position:fixed;top:max(6px,env(safe-area-inset-top));right:6px;z-index:900;width:36px;height:36px;border-radius:50%;border:1px solid #a9bdf0;background:#fff;color:#1e3a8a;font-size:21px;line-height:1;padding:0;box-shadow:0 3px 10px rgba(17,26,48,.2)}#langBar{padding-right:46px!important}</style>
+<script>document.getElementById("mkRefresh").onclick=()=>location.reload()</script>
 </body>
 </html>
