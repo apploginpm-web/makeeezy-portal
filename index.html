@@ -3907,6 +3907,11 @@ window.mkStaff=()=>{mgmtWatch();const m=modal('<h3>👔 Management Attendance</h
 let timesRun=0;
 const timesSoon=()=>{if(!$("teacherView").classList.contains("hidden")&&Date.now()-timesRun>6e4){timesRun=Date.now();saveTimes().catch(e=>console.warn("times",e))}};
 new MutationObserver(timesSoon).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setInterval(timesSoon,3e5);
+window.mkPick=()=>{
+  const m=modal("<h3>✅ Today's Attendance</h3><p>Whose attendance do you want to see?</p>");
+  for(const[label,cls,fn]of[["👨‍🎓 Student Attendance","btn-primary placebtn",()=>window.mkToday()],["👔 Management Attendance","btn-gold placebtn",()=>window.mkStaff()]])
+    m.body.append(btn(label,cls,()=>{m.remove();fn()}));
+};
 window.mkToday=()=>{
   timesRun=0;saveTimes().catch(e=>console.warn("times",e));
   const m=modal(`<h3>✅ Today's Attendance</h3><input type="date" id="td"><div id="tl"></div>`),td=m.q("#td"),tl=m.q("#tl");
@@ -4170,7 +4175,7 @@ const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelecto
 more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
-  for(const[label,icon,c,fn]of[["Today's Attendance","clock",G,()=>window.mkToday()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Management Attendance","students",G,()=>window.mkStaff()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
+  for(const[label,icon,c,fn]of[["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Management Attendance","students",G,()=>window.mkStaff()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
     const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>{m.remove();fn()};box.append(b)}
   document.body.append(m);
 };
