@@ -5,6 +5,13 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid in
         ['hsogxOrsvUhdJuz886rBUcGL11n1', 'y5Vmf0MusvWea18YNolUFJIRGgC3'];
     }
+    // Tablet ke panel PIN: tablet likhta hai, sirf teacher dekhte hain.
+    match /tabletPins/main {
+      allow get: if isTeacher();
+      allow create, update: if request.resource.data.keys().hasOnly(['s','m'])
+                    && request.resource.data.get('s', '').matches('([0-9]{4})?')
+                    && request.resource.data.get('m', '').matches('([0-9]{4})?');
+    }
     function tabletDoc(code) {
       return code.matches('CC[0-9]{4}|STAFF-(SATYAM|PRIYANSHU|SARVESH)')
              && request.resource.data.keys().hasOnly(['d', 't']);
