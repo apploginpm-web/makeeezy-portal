@@ -3032,19 +3032,34 @@ window.mkPinsTab=()=>{
 };
 /* Upload to Tab: ek photo testCopies/tabPhoto me (rules wahi: sab padh sakte, teacher likhe) */
 window.mkPoster=()=>{
-  const m=modal('<h3>🖼️ Upload to Tab</h3><input type="file" id="pf" accept="image/*"><div id="pv"></div>'),pf=m.q("#pf"),pv=m.q("#pv"),ref=doc(db,"testCopies","tabPhoto");
-  const fail=e=>alert("Could not save: "+(e.code||e.message));
-  const stop=onSnapshot(ref,s=>{if(!pv.isConnected)return stop();const d=s.data();pv.innerHTML="";
-    if(!d){pv.innerHTML="<p>No photo on the tab. Choose a photo above.</p>";return}
-    const img=new Image();img.src="data:image/jpeg;base64,"+d.data;img.style.cssText="width:100%;border-radius:12px;margin:10px 0";
-    pv.append(img,Object.assign(document.createElement("p"),{textContent:d.open?"🟢 Showing on the tab":"Uploaded. Not showing yet."}),
-      btn(d.open?"Close on Tab":"📺 Present on Tab","btn-primary placebtn",()=>updateDoc(ref,{open:!d.open}).catch(fail)),
-      btn("🗑️ Delete Photo","btn-secondary placebtn",()=>{if(confirm("Delete this photo?"))deleteDoc(ref).catch(fail)}))},e=>{pv.textContent="Could not load: "+e.message});
-  pf.onchange=async()=>{const file=pf.files[0];if(!file)return;pv.innerHTML="<p>Uploading...</p>";
-    try{const url=URL.createObjectURL(file),img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
-      const k=Math.min(1,1280/img.width,800/img.height),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-      const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-      await setDoc(ref,{data:c.toDataURL("image/jpeg",.85).split(",")[1],at:Date.now(),open:false})}catch(e){fail(e);pv.innerHTML=""}pf.value=""};
+  const m=modal('<h3>🖼️ Upload to Tab</h3><p>Choose a photo or a video (MP4, up to 20 MB).</p><input type="file" id="pf" accept="image/*,video/*"><p id="ps"></p><div id="pv"></div>'),pf=m.q("#pf"),ps=m.q("#ps"),pv=m.q("#pv"),ref=doc(db,"testCopies","tabPhoto");
+  const fail=e=>{ps.textContent="";alert("Could not save: "+(e?.code||e?.message||"this file could not be read"))};
+  const read=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(file)});
+  const chunk=i=>doc(db,"testCopies","tabMedia_"+i);
+  const clear=async from=>{const old=(await getDoc(ref)).data()?.parts||0;for(let i=from;i<old;i++)await deleteDoc(chunk(i))};
+  const stop=onSnapshot(ref,x=>{if(!pv.isConnected)return stop();const d=x.data();pv.innerHTML="";
+    if(!d){pv.innerHTML="<p>Nothing on the tab. Choose a file above.</p>";return}
+    const video=d.type==="video";
+    if(video)pv.append(Object.assign(document.createElement("p"),{textContent:"🎬 "+(d.name||"Video")}));
+    else{const img=new Image();img.src="data:image/jpeg;base64,"+d.data;img.style.cssText="width:100%;border-radius:12px;margin:10px 0";pv.append(img)}
+    pv.append(Object.assign(document.createElement("p"),{textContent:d.open?"🟢 Showing on the tab":"Uploaded. Not showing yet."}),
+      btn(d.open?"Close on Tab":"📺 Present on Tab","btn-primary placebtn",()=>updateDoc(ref,{open:!d.open,paused:false}).catch(fail)));
+    if(video&&d.open)pv.append(btn(d.paused?"▶ Play":"⏸ Pause","btn-gold placebtn",()=>updateDoc(ref,{paused:!d.paused}).catch(fail)));
+    pv.append(btn("🗑️ Delete","btn-secondary placebtn",async()=>{if(!confirm("Delete this from the tab?"))return;try{await clear(0);await deleteDoc(ref)}catch(e){fail(e)}}))},e=>{pv.textContent="Could not load: "+e.message});
+  pf.onchange=async()=>{const file=pf.files[0];if(!file)return;ps.textContent="Reading the file...";
+    try{if(file.type.startsWith("video/")){
+        if(file.size>20*1024*1024)throw new Error("The video must be smaller than 20 MB.");
+        const url=await read(file),b64=url.slice(url.indexOf(",")+1),parts=Math.ceil(b64.length/900000);
+        await updateDoc(ref,{open:false}).catch(()=>{});await clear(parts);
+        for(let i=0;i<parts;i++){ps.textContent=`Uploading ${i+1}/${parts}... keep this window open`;await setDoc(chunk(i),{data:b64.slice(i*900000,(i+1)*900000)})}
+        await setDoc(ref,{type:"video",name:file.name,parts,at:Date.now(),open:false,paused:false});
+      }else{
+        const img=new Image(),url=await read(file);await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error("This photo could not be read. Choose a JPG or PNG."));img.src=url});
+        const k=Math.min(1,1280/img.width,800/img.height),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+        const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+        ps.textContent="Uploading...";await clear(0);
+        await setDoc(ref,{type:"image",data:c.toDataURL("image/jpeg",.85).split(",")[1],parts:0,at:Date.now(),open:false});
+      }ps.textContent="✅ Uploaded"}catch(e){fail(e)}pf.value=""};
 };
 /* Today's Class Timing: teacher ke ON/OFF se banta record */
 window.mkClass=()=>{
