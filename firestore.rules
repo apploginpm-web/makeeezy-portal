@@ -5,6 +5,10 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid in
         ['hsogxOrsvUhdJuz886rBUcGL11n1', 'y5Vmf0MusvWea18YNolUFJIRGgC3'];
     }
+    function tabletDoc(code) {
+      return code.matches('CC[0-9]{4}|STAFF-(SATYAM|PRIYANSHU|SARVESH)')
+             && request.resource.data.keys().hasOnly(['d', 't']);
+    }
     match /makeeezy/sharedState {
       allow get: if true;
       allow create, update: if isTeacher();
@@ -61,7 +65,14 @@ service cloud.firestore {
     }
     match /attendance/{code} {
       allow get: if true;
-      allow list, write: if isTeacher();
+      allow list, delete: if isTeacher();
+      // Tablet bina login ke: sirf maane hue code, ek baar me ek tarikh, purani tarikh hata nahi sakta.
+      allow create: if isTeacher() || (tabletDoc(code)
+                    && request.resource.data.d is map && request.resource.data.d.size() == 1);
+      allow update: if isTeacher() || (tabletDoc(code)
+                    && request.resource.data.d is map
+                    && request.resource.data.d.keys().hasAll(resource.data.get('d', {}).keys())
+                    && request.resource.data.d.diff(resource.data.get('d', {})).affectedKeys().size() <= 1);
     }
     match /chapterReport/{code} {
       allow get: if true;
