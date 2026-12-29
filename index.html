@@ -3021,6 +3021,22 @@ const STORE=doc(db,"makeeezy","sharedState");
 const data={site:{},bank:{},quiz:{},inqSeen:{},adm:{}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+/* Upload to Tab: ek photo testCopies/tabPhoto me (rules wahi: sab padh sakte, teacher likhe) */
+window.mkPoster=()=>{
+  const m=modal('<h3>🖼️ Upload to Tab</h3><input type="file" id="pf" accept="image/*"><div id="pv"></div>'),pf=m.q("#pf"),pv=m.q("#pv"),ref=doc(db,"testCopies","tabPhoto");
+  const fail=e=>alert("Could not save: "+(e.code||e.message));
+  const stop=onSnapshot(ref,s=>{if(!pv.isConnected)return stop();const d=s.data();pv.innerHTML="";
+    if(!d){pv.innerHTML="<p>No photo on the tab. Choose a photo above.</p>";return}
+    const img=new Image();img.src="data:image/jpeg;base64,"+d.data;img.style.cssText="width:100%;border-radius:12px;margin:10px 0";
+    pv.append(img,Object.assign(document.createElement("p"),{textContent:d.open?"🟢 Showing on the tab":"Uploaded. Not showing yet."}),
+      btn(d.open?"Close on Tab":"📺 Open in Tab","btn-primary placebtn",()=>updateDoc(ref,{open:!d.open}).catch(fail)),
+      btn("🗑️ Delete Photo","btn-secondary placebtn",()=>{if(confirm("Delete this photo?"))deleteDoc(ref).catch(fail)}))},e=>{pv.textContent="Could not load: "+e.message});
+  pf.onchange=async()=>{const file=pf.files[0];if(!file)return;pv.innerHTML="<p>Uploading...</p>";
+    try{const url=URL.createObjectURL(file),img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});
+      const k=Math.min(1,1280/img.width,800/img.height),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      await setDoc(ref,{data:c.toDataURL("image/jpeg",.85).split(",")[1],at:Date.now(),open:false})}catch(e){fail(e);pv.innerHTML=""}pf.value=""};
+};
 /* Today's Class Timing: teacher ke ON/OFF se banta record */
 window.mkClass=()=>{
   const m=modal('<h3>⏱️ Class Timing</h3><input type="date" id="cd"><div id="cl"></div>'),cd=m.q("#cd"),out=m.q("#cl");
@@ -4204,7 +4220,7 @@ const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelecto
 more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
-  for(const[label,icon,c,fn]of[["Today's Class Timing","clock",C,()=>window.mkClass()],["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Management Attendance","students",G,()=>window.mkStaff()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
+  for(const[label,icon,c,fn]of[["Upload to Tab","folder",B,()=>window.mkPoster()],["Today's Class Timing","clock",C,()=>window.mkClass()],["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Management Attendance","students",G,()=>window.mkStaff()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
     const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>window.mkStep(m,fn);box.append(b)}
   document.body.append(m);
 };
@@ -4460,8 +4476,5 @@ body{background:linear-gradient(120deg,#e8efff,#e6f7f0,#fdeeee,#e3f7fb,#e8efff)!
 @keyframes mgtoast{0%{opacity:0;transform:translate(-50%,-30px)}10%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-30px)}}
 @media(prefers-reduced-motion:reduce){body,.blob,#mg,#mg .row button{animation:none!important}}
 </style>
-<button type="button" id="mkRefresh" aria-label="Refresh" title="Refresh">⟳</button>
-<style>#mkRefresh{position:fixed;top:max(6px,env(safe-area-inset-top));right:6px;z-index:900;width:36px;height:36px;border-radius:50%;border:1px solid #a9bdf0;background:#fff;color:#1e3a8a;font-size:21px;line-height:1;padding:0;box-shadow:0 3px 10px rgba(17,26,48,.2)}#langBar{padding-right:46px!important}</style>
-<script>document.getElementById("mkRefresh").onclick=()=>location.reload()</script>
 </body>
 </html>
