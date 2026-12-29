@@ -3040,6 +3040,10 @@ window.mkPoster=()=>{
     if(!/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2,3}$/.test(a)){alert("Type the address shown on the tab, like 192.168.1.5");return}
     try{localStorage.mkTabIp=a}catch(e){}
     location.href="http://"+a+":8080/"}));
+  /* address ek baar save ho gaya to sirf upload button dikhe */
+  if(ip.value){ip.style.display="none";
+    m.q("#go").append(Object.assign(document.createElement("p"),{textContent:"Saved tab address: "+ip.value}),
+      btn("Change address","btn-secondary placebtn",()=>{ip.style.display="";ip.focus()}))}
 };
 /* Today's Class Timing: teacher ke ON/OFF se banta record */
 window.mkClass=()=>{
