@@ -4089,21 +4089,33 @@ attCard.onclick=()=>{
   m.q("#yy").onchange=m.q("#mm").onchange=draw;
 };
 window.mkAttHistory=()=>{
-  const m=modal(`<h3>🗓️ Attendance History</h3><div class="attpick"><select id="yy">${yearOptions()}</select><select id="mm">${monthOptions("en")}</select><select id="dd" disabled><option value="">Choose Date</option></select><select id="cc"><option value="">All classes</option>${[...new Set(students.map(s=>String(s.cls)))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).map(c=>`<option>${esc(c)}</option>`).join("")}</select></div><div id="al"></div>`);
-  const q=x=>m.q(x);let data=null;
-  const draw=()=>{const al=q("#al"),mm=q("#mm").value,dd=q("#dd");
-    if(!data){return}if(!mm){al.innerHTML="<p>Choose a month to see the register.</p>";dd.disabled=true;return}
-    const pre=`${q("#yy").value}-${mm}`,list=students.filter(s=>s.code&&(!q("#cc").value||String(s.cls)===q("#cc").value)).sort((a,b)=>String(a.cls).localeCompare(String(b.cls),"en",{numeric:true})||a.name.localeCompare(b.name));
-    const of=s=>data[String(s.code).toUpperCase()]||{},dates=[...new Set(list.flatMap(s=>Object.keys(of(s)).filter(k=>k.startsWith(pre))))].sort(),pick=dates.includes(dd.value)?dd.value:"";
-    dd.innerHTML='<option value="">Choose Date</option>'+dates.map(k=>`<option value="${k}">${dayText(k)}</option>`).join("");dd.value=pick;dd.disabled=!dates.length;
-    if(!dates.length){al.innerHTML="<p>No attendance marked for this month.</p>";return}
-    al.innerHTML=(pick?`<div class="attsum"><span>${dayText(pick)}</span><b>${list.filter(s=>of(s)[pick]===1).length} Present · ${list.filter(s=>of(s)[pick]===0).length} Absent</b></div>`:`<div class="attsum"><span>Class days this month</span><b>${dates.length}</b></div>`)+
-      list.map((s,i)=>{const d=of(s),mine=dates.filter(k=>k in d),v=d[pick];
-        return `<div class="reg"><span>${i+1}. ${esc(s.name)}<small>${esc(s.cls)}</small></span>${pick?`<b class="${v===1?"p":v===0?"a":""}">${v===1?"Present":v===0?"Absent":"—"}</b>`:`<b class="p">${mine.filter(k=>d[k]).length} / ${mine.length} days</b>`}</div>`}).join("")};
-  for(const x of["#yy","#mm","#dd","#cc"])q(x).onchange=draw;
-  q("#al").textContent="Loading...";
-  getDocs(collection(db,"attendance")).then(r=>{data={};r.docs.forEach(d=>data[d.id]=d.data().d||{});draw()}).catch(e=>{console.warn(e);q("#al").textContent="Could not load attendance. Check the internet and Firestore rules."});
+  const m=modal("<h3>🗓️ Attendance History</h3><p>Whose history do you want to see?</p>");
+  for(const[label,cls,staff]of[["👨‍🎓 Student Attendance History","btn-primary placebtn",false],["👔 Management Attendance History","btn-gold placebtn",true]])m.body.append(btn(label,cls,()=>attHistory(staff)));
 };
+/* Year -> Month -> (student: Class) -> Date. Record cloud me hamesha rehta hai, apne aap delete nahi hota. */
+function attHistory(staff){
+  const classes=[...new Set(students.map(s=>String(s.cls)))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
+  const m=modal(`<h3>${staff?"👔 Management":"👨‍🎓 Student"} Attendance History</h3><div class="attpick"><select id="yy">${yearOptions()}</select><select id="mm">${monthOptions("en")}</select>${staff?"":`<select id="cc"><option value="">Choose Class</option><option value="*">All classes</option>${classes.map(c=>`<option>${esc(c)}</option>`).join("")}</select>`}<select id="dd"><option value="">Whole month</option></select></div><div id="al">Loading...</div>`);
+  const q=x=>m.q(x);let data=null;
+  const draw=()=>{if(!data)return;const al=q("#al"),mm=q("#mm").value,dd=q("#dd"),cc=staff?"*":q("#cc").value;
+    if(!staff)q("#cc").disabled=!mm;dd.disabled=!mm||!cc;
+    if(!mm){al.innerHTML="<p>Choose a month.</p>";return}
+    if(!cc){al.innerHTML="<p>Choose a class.</p>";return}
+    const pre=`${q("#yy").value}-${mm}`,id=s=>staff?"STAFF-"+s.id:String(s.code).toUpperCase(),of=s=>data[id(s)]||{};
+    const list=staff?MGMT.map(([i,name,role])=>({id:i,name,cls:role})):students.filter(s=>s.code&&(cc==="*"||String(s.cls)===cc)).sort((a,b)=>String(a.cls).localeCompare(String(b.cls),"en",{numeric:true})||a.name.localeCompare(b.name));
+    /* class day = us class me kisi ki bhi attendance lagi ho; management me koi bhi ek */
+    const days=group=>[...new Set(group.flatMap(s=>Object.keys(of(s)).filter(k=>k.startsWith(pre))))].sort();
+    const dates=days(list),byCls={};for(const s of list)byCls[s.cls]||=staff?dates:days(list.filter(x=>x.cls===s.cls));
+    const pick=dates.includes(dd.value)?dd.value:"";
+    dd.innerHTML='<option value="">Whole month</option>'+dates.map(k=>`<option value="${k}">${dayText(k)}</option>`).join("");dd.value=pick;
+    if(!dates.length){al.innerHTML="<p>No attendance recorded for this month.</p>";return}
+    const stat=s=>{const d=of(s),mine=staff?dates:byCls[s.cls],p=mine.filter(k=>d[k]===1).length;return{p,a:mine.length-p,v:!pick?null:d[pick]===1?1:mine.includes(pick)?0:null}};
+    const rows=list.map(s=>({s,...stat(s)}));
+    al.innerHTML=(pick?`<div class="attsum"><span>${dayText(pick)}</span><b>${rows.filter(r=>r.v===1).length} Present · ${rows.filter(r=>r.v===0).length} Absent</b></div>`:`<div class="attsum"><span>Days recorded this month</span><b>${dates.length}</b></div>`)+
+      rows.map((r,i)=>`<div class="reg"><span>${i+1}. ${esc(r.s.name)}<small>${esc(r.s.cls)}</small></span>${pick?`<b class="${r.v===1?"p":r.v===0?"a":""}">${r.v===1?"Present":r.v===0?"Absent":"—"}</b>`:`<b class="p">${r.p} Present · ${r.a} Absent</b>`}</div>`).join("")};
+  for(const x of m.body.querySelectorAll(".attpick select"))x.onchange=draw;
+  getDocs(collection(db,"attendance")).then(r=>{data={};r.docs.forEach(d=>data[d.id]=d.data().d||{});draw()}).catch(e=>{console.warn(e);q("#al").textContent="Could not load attendance. Check the internet and Firestore rules."});
+}
 function paintMine(){
   const d=att,keys=Object.keys(d).filter(k=>k.startsWith(today().slice(0,7))),p=keys.filter(k=>d[k]).length,t=d[today()];
   const ch=Object.entries(rep_).sort((a,b)=>a[1].s-b[1].s);
