@@ -3021,6 +3021,20 @@ const STORE=doc(db,"makeeezy","sharedState");
 const data={site:{},bank:{},quiz:{},inqSeen:{},adm:{}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+/* Today's Class Timing: teacher ke ON/OFF se banta record */
+window.mkClass=()=>{
+  const m=modal('<h3>⏱️ Class Timing</h3><input type="date" id="cd"><div id="cl"></div>'),cd=m.q("#cd"),out=m.q("#cl");
+  const day=t=>new Date(t+198e5).toISOString().slice(0,10),dur=ms=>{const x=Math.floor(ms/1000);return `${Math.floor(x/3600)} h ${Math.floor(x%3600/60)} min ${x%60} sec`},
+    at=t=>new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Kolkata"});
+  cd.value=cd.max=day(Date.now());
+  const draw=()=>{const d=cd.value,list=[...(data.site.classLog?.[d]||[])],run=data.site.live&&data.site.liveSince;
+    if(run&&day(run)===d)list.push({s:run,e:Date.now(),on:true});
+    const total=list.reduce((a,x)=>a+x.e-x.s,0),past=Object.entries(data.site.classLog||{}).sort().reverse();
+    out.innerHTML=`<div class="attsum"><span>Total on ${d.split("-").reverse().join("-")}</span><b>${dur(total)}</b></div>`+
+      (list.map((x,i)=>`<div class="reg"><span>Class ${i+1}<br><small>${at(x.s)} – ${x.on?"running now":at(x.e)}</small></span><b>${dur(x.e-x.s)}</b></div>`).join("")||"<p>No class on this date.</p>")+
+      (past.length?"<p><b>All days</b></p>"+past.map(([k,v])=>`<div class="reg"><span>${k.split("-").reverse().join("-")}</span><b>${dur(v.reduce((a,x)=>a+x.e-x.s,0))}</b></div>`).join(""):"")};
+  cd.onchange=draw;draw();const t=setInterval(()=>out.isConnected?draw():clearInterval(t),1000);
+};
 const save=(n,v)=>setDoc(STORE,{["addon_"+n]:v},{merge:true}).catch(e=>alert("Could not save: "+e.message));
 const remove=(n,path)=>updateDoc(STORE,{["addon_"+n+"."+path]:deleteField()}).catch(e=>alert("Could not delete: "+e.message));
 
@@ -3308,7 +3322,10 @@ async function doubtHistory(){
     for(const d of list){const t=document.createElement("small");t.textContent=new Date(+d.at).toLocaleString("en-IN")+" · Class "+d.cls;out.append(t);bubble(out,"me",String(d.q),Date.now()-d.at<7*864e5?d.img:"");bubble(out,"ai",String(d.a))}};
 }
 
-const liveBtn=btn("","live-toggle",()=>{const on=!data.site.live;data.site={...data.site,live:on};drawLive();save("site",{live:on})});
+const liveBtn=btn("","live-toggle",()=>{const on=!data.site.live,now=Date.now(),since=data.site.liveSince,change={live:on};
+  if(on)change.liveSince=now;
+  else if(since){const day=new Date(since+198e5).toISOString().slice(0,10);change.classLog={...data.site.classLog,[day]:[...(data.site.classLog?.[day]||[]),{s:since,e:now}]};change.liveSince=0}
+  data.site={...data.site,...change};drawLive();save("site",change)});
 const liveBar=document.createElement("div");liveBar.className="livebar hidden";const liveBar2=liveBar.cloneNode();
 function liveAlert(){
   let role;try{role=JSON.parse(localStorage.getItem("mk_all_session")).role}catch(e){}
@@ -4187,7 +4204,7 @@ const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelecto
 more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
-  for(const[label,icon,c,fn]of[["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Management Attendance","students",G,()=>window.mkStaff()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
+  for(const[label,icon,c,fn]of[["Today's Class Timing","clock",C,()=>window.mkClass()],["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Management Attendance","students",G,()=>window.mkStaff()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
     const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>window.mkStep(m,fn);box.append(b)}
   document.body.append(m);
 };
