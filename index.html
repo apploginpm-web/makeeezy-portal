@@ -3047,7 +3047,7 @@ window.mkPoster=()=>{
 };
 /* Today's Class Timing: teacher ke ON/OFF se banta record */
 window.mkClass=()=>{
-  const m=modal('<h3>⏱️ Class Timing</h3><input type="date" id="cd"><div id="cl"></div>'),cd=m.q("#cd"),out=m.q("#cl");
+  const m=modal('<h3>⏱️ Class Timing History</h3><input type="date" id="cd"><div id="cl"></div>'),cd=m.q("#cd"),out=m.q("#cl");
   const day=t=>new Date(t+198e5).toISOString().slice(0,10),dur=ms=>{const x=Math.floor(ms/1000);return `${Math.floor(x/3600)} h ${Math.floor(x%3600/60)} min ${x%60} sec`},
     at=t=>new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true,timeZone:"Asia/Kolkata"});
   cd.value=cd.max=day(Date.now());
@@ -3663,18 +3663,25 @@ setInterval(()=>{
 },5000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flushUsage()});
 const dur=s=>s<60?s+" sec":s<3600?Math.round(s/60)+" min":Math.floor(s/3600)+" hr "+Math.round(s%3600/60)+" min";
-async function usageBoard(){
-  const m=modal(`<h3>⏱ Today's App Usage</h3><div id="ub"><p>Loading...</p></div>`),out=m.q("#ub");
-  try{const start=new Date().setHours(0,0,0,0),by={};
-    for(const d of(await getDocs(query(collection(db,"quizPhones"),where("at",">=",start)))).docs){const x=d.data();if(x.group!=="usage")continue;
-      const r=by[x.code]=by[x.code]||{name:x.name,code:x.code,cls:x.cls,total:0,use:{}};r.total+=+x.total||0;r.use[x.sub]=(r.use[x.sub]||0)+(+x.total||0)}
-    const list=Object.values(by).sort((a,b)=>b.total-a.total);
-    out.innerHTML=list.length?"<small>Tap a name for details</small>":"<p>No student has used the app today.</p>";
-    list.forEach((r,i)=>{const d=document.createElement("details");d.className="inq";
-      d.innerHTML=`<summary><b>${["🥇","🥈","🥉"][i]||(i+1)+"."} ${esc(r.name)}</b> <small>${esc(r.code)} · ${esc(r.cls)}</small><span>${dur(r.total)}</span></summary>`+
+function usageBoard(){
+  const day=t=>new Date(t+198e5).toISOString().slice(0,10),now=Date.now();
+  const m=modal(`<h3>⏱ App Usage History</h3><input type="date" id="ud" value="${day(now)}" max="${day(now)}" min="${day(now-184*864e5)}"><input id="uq" placeholder="Search by CC code, e.g. CC1234"><div id="ub"></div>`),ud=m.q("#ud"),uq=m.q("#uq"),out=m.q("#ub");
+  let list=[],run=0;
+  const key=x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const at=t=>new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"});
+  const draw=()=>{const q=key(uq.value),show=list.filter(r=>!q||key(r.code).includes(q));
+    out.innerHTML=show.length?`<small>${ud.value.split("-").reverse().join("-")} · Tap a name for details</small>`:`<p>${q?"This code has no app usage on this date.":"No student used the app on this date."}</p>`;
+    show.forEach((r,i)=>{const d=document.createElement("details");d.className="inq";d.open=!!q&&show.length===1;
+      d.innerHTML=`<summary><b>${i+1}. ${esc(r.name)}</b> <small>${esc(r.code)} · ${esc(r.cls)}</small><span>${dur(r.total)}</span></summary><div class="mxvid"><span>Used between</span><b>${at(r.from)} – ${at(r.to)}</b></div>`+
         Object.entries(r.use).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="mxvid"><span>${esc(k)}</span><b>${dur(v)}</b></div>`).join("");
-      out.append(d)});
-  }catch(e){console.warn(e);out.innerHTML="<p>Could not load usage. Check your internet and retry.</p>"}
+      out.append(d)})};
+  const load=async()=>{const my=++run,start=Date.parse(ud.value+"T00:00:00+05:30");if(!start)return;out.innerHTML="<p>Loading...</p>";
+    try{const by={},snap=await getDocs(query(collection(db,"quizPhones"),where("at",">=",start),where("at","<",start+864e5)));if(my!==run)return;
+      for(const d of snap.docs){const x=d.data();if(x.group!=="usage")continue;
+        const r=by[x.code]=by[x.code]||{name:x.name,code:x.code,cls:x.cls,total:0,use:{},from:x.at,to:x.at};r.total+=+x.total||0;r.use[x.sub]=(r.use[x.sub]||0)+(+x.total||0);
+        r.from=Math.min(r.from,x.at-(+x.total||0)*1000);r.to=Math.max(r.to,x.at)}
+      list=Object.values(by).sort((a,b)=>b.total-a.total);draw()}catch(e){console.warn(e);out.innerHTML="<p>Could not load usage. Check your internet and retry.</p>"}};
+  ud.onchange=load;uq.oninput=draw;load();
 }
 /* ---------- THEME WALE POPUP (browser ka address wala box nahi) ---------- */
 function popup(title,text,ph,done){
@@ -4096,7 +4103,8 @@ window.mkAttHistory=()=>{
 function attHistory(staff){
   const classes=[...new Set(students.map(s=>String(s.cls)))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
   const m=modal(`<h3>${staff?"👔 Management":"👨‍🎓 Student"} Attendance History</h3><div class="attpick"><select id="yy">${yearOptions()}</select><select id="mm">${monthOptions("en")}</select>${staff?"":`<select id="cc"><option value="">Choose Class</option><option value="*">All classes</option>${classes.map(c=>`<option>${esc(c)}</option>`).join("")}</select>`}<select id="dd"><option value="">Whole month</option></select></div><div id="al">Loading...</div>`);
-  const q=x=>m.q(x);let data=null;
+  const q=x=>m.q(x);let data=null,times={};
+  const hm=t=>t?new Date(+t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"time not recorded";
   const draw=()=>{if(!data)return;const al=q("#al"),mm=q("#mm").value,dd=q("#dd"),cc=staff?"*":q("#cc").value;
     if(!staff)q("#cc").disabled=!mm;dd.disabled=!mm||!cc;
     if(!mm){al.innerHTML="<p>Choose a month.</p>";return}
@@ -4111,10 +4119,14 @@ function attHistory(staff){
     if(!dates.length){al.innerHTML="<p>No attendance recorded for this month.</p>";return}
     const stat=s=>{const d=of(s),mine=staff?dates:byCls[s.cls],p=mine.filter(k=>d[k]===1).length;return{p,a:mine.length-p,v:!pick?null:d[pick]===1?1:mine.includes(pick)?0:null}};
     const rows=list.map(s=>({s,...stat(s)}));
+    const open=new Set([...al.querySelectorAll("details[open]")].map(x=>x.dataset.id));
     al.innerHTML=(pick?`<div class="attsum"><span>${dayText(pick)}</span><b>${rows.filter(r=>r.v===1).length} Present · ${rows.filter(r=>r.v===0).length} Absent</b></div>`:`<div class="attsum"><span>Days recorded this month</span><b>${dates.length}</b></div>`)+
-      rows.map((r,i)=>`<div class="reg"><span>${i+1}. ${esc(r.s.name)}<small>${esc(r.s.cls)}</small></span>${pick?`<b class="${r.v===1?"p":r.v===0?"a":""}">${r.v===1?"Present":r.v===0?"Absent":"—"}</b>`:`<b class="p">${r.p} Present · ${r.a} Absent</b>`}</div>`).join("")};
+      rows.map((r,i)=>{const t=times[id(r.s)]||{},head=`<span>${i+1}. ${esc(r.s.name)}<small>${esc(r.s.cls)}</small></span>`;
+        if(pick)return `<div class="reg">${head}<b class="${r.v===1?"p":r.v===0?"a":""}">${r.v===1?"Present<br><small>"+hm(t[pick])+"</small>":r.v===0?"Absent":"—"}</b></div>`;
+        const mine=staff?dates:byCls[r.s.cls];
+        return `<details data-id="${esc(id(r.s))}"${open.has(id(r.s))?" open":""}><summary class="reg">${head}<b class="p">${r.p} Present · ${r.a} Absent ▾</b></summary>`+mine.map(k=>{const on=of(r.s)[k]===1;return `<div class="reg"><span>${dayText(k)}</span><b class="${on?"p":"a"}">${on?"Present · "+hm(t[k]):"Absent"}</b></div>`}).join("")+`</details>`}).join("")};
   for(const x of m.body.querySelectorAll(".attpick select"))x.onchange=draw;
-  getDocs(collection(db,"attendance")).then(r=>{data={};r.docs.forEach(d=>data[d.id]=d.data().d||{});draw()}).catch(e=>{console.warn(e);q("#al").textContent="Could not load attendance. Check the internet and Firestore rules."});
+  getDocs(collection(db,"attendance")).then(r=>{data={};r.docs.forEach(d=>{data[d.id]=d.data().d||{};times[d.id]=d.data().t||{}});draw()}).catch(e=>{console.warn(e);q("#al").textContent="Could not load attendance. Check the internet and Firestore rules."});
 }
 function paintMine(){
   const d=att,keys=Object.keys(d).filter(k=>k.startsWith(today().slice(0,7))),p=keys.filter(k=>d[k]).length,t=d[today()];
@@ -4240,7 +4252,7 @@ const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelecto
 more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
-  for(const[label,icon,c,fn]of[["Attendance PIN","lock",V,()=>window.mkPinsTab()],["Upload to Tab","folder",B,()=>window.mkPoster()],["Today's Class Timing","clock",C,()=>window.mkClass()],["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
+  for(const[label,icon,c,fn]of[["Attendance PIN","lock",V,()=>window.mkPinsTab()],["Upload to Tab","folder",B,()=>window.mkPoster()],["Class Timing History","clock",C,()=>window.mkClass()],["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
     const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>window.mkStep(m,fn);box.append(b)}
   document.body.append(m);
 };
