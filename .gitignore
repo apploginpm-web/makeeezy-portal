@@ -3,6 +3,12 @@
 !.env.example
 *.jks
 *.keystore
+*signing*.zip
+*private*.zip
+*keystore*.zip
+*credentials*.json
+*.bundle
+**/Backup/
 *.p12
 *.pem
 *.sealed

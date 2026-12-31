@@ -27,7 +27,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site/apk _site/.well-known
-          cp index.html privacy.mjs academy-security.mjs manifest.json service-worker.js status.html version.json .nojekyll _site/
+          cp index.html manifest.json service-worker.js status.html version.json .nojekyll _site/
+          if grep -Fq './academy-security.mjs' index.html; then
+            cp privacy.mjs academy-security.mjs _site/
+          fi
           cp .well-known/assetlinks.json _site/.well-known/
           cp apk/MakeeezyAcademy.apk _site/apk/
           cp -r assets data _site/
