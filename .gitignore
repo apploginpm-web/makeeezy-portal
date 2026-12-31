@@ -1,0 +1,26 @@
+# Local development and sensitive exports
+.env*
+!.env.example
+*.jks
+*.keystore
+*signing*.zip
+*private*.zip
+*keystore*.zip
+*credentials*.json
+*.bundle
+**/Backup/
+*.p12
+*.pem
+*.sealed
+*.key
+*.sqlite
+*.log
+*service-account*.json
+*serviceAccount*.json
+application_default_credentials.json
+*firebase-adminsdk*.json
+*backup*.zip
+**/cloud-auth/
+**/node_modules/
+_site/
+.firebase/
