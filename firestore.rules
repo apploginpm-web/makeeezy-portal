@@ -20,26 +20,31 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if isTeacher();
     }
-    // Student PIN: sirf teacher dekh aur badal sakta hai.
-    match /studentPins/{code} {
-      allow read, write: if isTeacher();
-    }
-    // Monthly test ki checked copy (PDF ke tukde).
+    // Disable separate readable PIN copies during transition.
     match /testCopies/{id} {
-      allow get: if true;
-      allow create, update, delete: if isTeacher();
+      allow get: if isTeacher() || id == 'tabPhoto' || id.matches('tabMedia_[0-9]{1,4}');
+      allow create, update: if isTeacher();
     }
-    // Fee payment screenshot: students send, only teachers read or remove.
     match /payProofs/{id} {
-      allow read, delete: if isTeacher();
+      allow read: if isTeacher();
       allow create: if request.resource.data.keys().hasOnly(['code','name','img','at'])
-                    && request.resource.data.img is string && request.resource.data.img.size() <= 300000;
+        && request.resource.data.code.matches('CC[0-9]{4}')
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+        && request.resource.data.at is int && request.resource.data.img is string && request.resource.data.img.size() <= 300000
+        && request.resource.data.img.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+      allow update: if isTeacher() && resource.data.get('reviewed',false)==false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reviewed','reviewer','reviewedAt'])
+        && request.resource.data.reviewed==true && request.resource.data.reviewer==request.auth.uid && request.resource.data.reviewedAt==request.time;
     }
-    match /quizBoard/{id} {
+    match /quizBoard/{id} { allow read: if isTeacher(); }
+    // Anonymous practice scores only. Never used as an official grade.
+    match /practiceRanks/{id} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['g','id','name','tail','score','at'])
-                    && request.resource.data.name is string && request.resource.data.name.size() <= 30
-                    && request.resource.data.score is int && request.resource.data.score <= 25;
+      allow create: if request.resource.data.keys().hasOnly(['g','id','score','at'])
+        && request.resource.data.g.matches('[a-f0-9]{64}')
+        && request.resource.data.id.matches('[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}')
+        && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 10
+        && request.resource.data.at is int && request.resource.data.at >= request.time.toMillis() - 900000 && request.resource.data.at <= request.time.toMillis() + 900000;
     }
     match /quizPhones/{id} {
       allow read: if isTeacher();
@@ -60,8 +65,7 @@ service cloud.firestore {
                     && request.resource.data.q.size() <= 1000 && request.resource.data.a.size() <= 8000
                     && request.resource.data.img.size() < 90000;
       // Teacher sirf purani photo khali kar sakta hai; text nahi badal sakta.
-      allow update: if isTeacher() && request.resource.data.img == ''
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['img']);
+      // Keep existing submitted photos.
     }
     match /courseProgress/{code} {
       allow read: if isTeacher();
@@ -72,7 +76,7 @@ service cloud.firestore {
     }
     match /attendance/{code} {
       allow get: if true;
-      allow list, delete: if isTeacher();
+      allow list: if isTeacher();
       // Tablet bina login ke: sirf maane hue code, ek baar me ek tarikh, purani tarikh hata nahi sakta.
       allow create: if isTeacher() || (tabletDoc(code)
                     && request.resource.data.d is map && request.resource.data.d.size() == 1);

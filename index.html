@@ -2745,10 +2745,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         if (!f || (v && !/^\d{4}$/.test(v))) return alert('Enter exactly 4 digits.');
         if (v) f.pinHash = await pinHash(f.code, v); else delete f.pinHash;
         await pushState(); byId('pinVal').value = '';
-        // PIN ki padhne layak copy sirf teacher wale collection me
-        let shown = true;
-        try { await setDoc(doc(db, 'studentPins', f.code), { pin: v }); } catch (e) { shown = false; }
-        alert((v ? `PIN saved for ${f.name}.` : `PIN removed for ${f.name}.`) + (shown ? '' : ' To see PINs in All Students, publish the new Firestore rules in Firebase Console.'));
+        alert('PIN settings updated. A readable copy will not be stored.');
       };
     };
     window.mkBackup = () => {
@@ -3006,7 +3003,7 @@ body:has(#payModal.open) .bnav{display:none!important}
 <script type="module">
 import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,runTransaction,onSnapshot,collection,addDoc,getDocs,query,where,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,runTransaction,onSnapshot,collection,addDoc,getDocs,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const db=getFirestore(getApp());
 const STORE=doc(db,"makeeezy","sharedState");
@@ -3155,10 +3152,10 @@ function sendProof(){
 }
 window.mkProofs=async()=>{
   const m=modal(`<h3>Payment Proofs</h3><div id="pl">Loading...</div>`),out=m.q("#pl");
-  try{const docs=(await getDocs(collection(db,"payProofs"))).docs;out.innerHTML=docs.length?"<p>Record the fee in Student Fee Entry, then mark the proof as checked.</p>":"<p>No payment proofs.</p>";
+  try{const docs=(await getDocs(collection(db,"payProofs"))).docs.filter(d=>!d.data().reviewed);out.innerHTML=docs.length?"<p>Record the fee in Student Fee Entry, then mark the proof as checked.</p>":"<p>No payment proofs.</p>";
     for(const d of docs){const x=d.data();if(!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.img))continue;
       const box=document.createElement("div");box.innerHTML=`<p><b>${esc(x.name)}</b> (${esc(x.code)})<br>${esc(new Date(+x.at).toLocaleString("en-IN"))}</p><img alt="Payment proof" style="width:100%" src="${x.img}">`;
-      box.append(btn("Mark as checked (remove)","btn-secondary",async()=>{if(!confirm("Remove this proof?"))return;try{await deleteDoc(d.ref);box.remove()}catch(e){alert("Could not remove: "+e.message)}}));out.append(box)}}
+      box.append(btn("Mark as checked","btn-secondary",async()=>{if(!confirm("Archive this proof as reviewed? The original will be retained."))return;try{await updateDoc(d.ref,{reviewed:true,reviewer:auth.currentUser.uid,reviewedAt:serverTimestamp()});box.remove()}catch(e){alert("Could not mark reviewed: "+e.message)}}));out.append(box)}}
   catch(e){console.warn(e);out.textContent="Could not load. Publish the new Firestore rules in Firebase Console first."}
 };
 for(const[at,cls]of[["receiptPanel","btn-primary"],["payLogout","btn-gold"]]){const b=btn("📎 Send Payment Proof",cls,sendProof);b.style.cssText="width:100%;margin:8px 0";at==="payLogout"?$(at).before(b):$(at).append(b)}
@@ -3195,22 +3192,26 @@ function openQuiz(who){
       const left=set.length-ans.filter(x=>x!==undefined).length;
       if(left&&!confirm(left+" question(s) unanswered. Submit anyway?"))return;
       const score=set.filter((q,k)=>ans[k]===q.a).length,at=Date.now(),group=[cls,sub,ch,week(),10].join("_");
-      let id=localStorage.getItem("mk_q_"+phone);if(!id){id=crypto.randomUUID();localStorage.setItem("mk_q_"+phone,id)}
-      const pub={g:group,id,name,tail:phone.slice(-3),score,at};
+      const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,"0")).join("");
+      const g=await digest(group),lookup="mk_practice_"+await digest(group+"|"+phone);
+      let id=localStorage.getItem(lookup);
+      if(!id){id=crypto.randomUUID();localStorage.setItem(lookup,id)}
+      const pub={g,id,score,at};
       const stat={};set.forEach((q,k)=>{const x=stat[q.t]=stat[q.t]||{t:q.t,c:0,n:0};x.n++;if(ans[k]===q.a)x.c++});
       area.innerHTML="<p>Preparing your result...</p>";repaint=()=>{};med.disabled=true;
       let rows=[pub];const listed=feeOk(name,code);if(!listed)rows=[];
       try{
-        if(listed)await addDoc(collection(db,"quizBoard"),pub);
+        
         await addDoc(collection(db,"quizPhones"),{name,phone,code,cls,sub,ch,score,total:set.length,at,group,pid:id,topics:Object.values(stat)});
         if(code)setDoc(doc(db,"chapterReport",String(code).toUpperCase()),{t:{[`${sub} · ${ch}`.replace(/[.~*\/\[\]]/g," ")]:{s:Math.round(score/set.length*100),at}}},{merge:true}).catch(e=>console.warn("report",e));
-        rows=(await getDocs(query(collection(db,"quizBoard"),where("g","==",group)))).docs.map(d=>d.data());
+        if(listed)await addDoc(collection(db,"practiceRanks"),pub);
+        rows=(await getDocs(query(collection(db,"practiceRanks"),where("g","==",g)))).docs.map(d=>d.data());
       }catch(e){console.warn(e);alert("Your result was not saved. Please tell your teacher.")}
-      const board=rank(rows),pos=board.findIndex(x=>x.id===id),p=score/set.length;
+      const board=rank(rows,true),pos=board.findIndex(x=>x.id===id),p=score/set.length;
       const note=p>=.8?"🌟 Excellent! You are doing brilliantly.":p>=.5?"👏 Very good! A little more practice will take you to the top.":"💪 Good start! Every attempt makes you better.";
       const badge=["🥇 Gold","🥈 Silver","🥉 Bronze"];
-      area.innerHTML=`<p><b style="font-size:22px">🎯 ${score} / ${set.length}</b><br>${note}<br>${pos<0?"Your name will appear on the leaderboard once the fee is paid.":`Your position: <b>${pos+1}</b> of ${board.length} students`}</p><h3>🏆 Leaderboard</h3>`+
-        board.map((x,k)=>k<10||k===pos?`<div class="mxvid" ${k===pos?'style="border:2px solid #2962e8"':""}><span>${badge[k]||"#"+(k+1)} · ${esc(x.name)} (••${esc(x.tail)})</span><b>${esc(x.score)}</b></div>`:"").join("");
+      area.innerHTML=`<p><b style="font-size:22px">🎯 ${score} / ${set.length}</b><br>${note}<br>${pos<0?"Eligible scores use anonymous labels.":`Your position: <b>${pos+1}</b> of ${board.length} students`}</p><h3>🏆 Practice ranking · unverified</h3>`+
+        board.map((x,k)=>k<10||k===pos?`<div class="mxvid" ${k===pos?'style="border:2px solid #2962e8"':""}><span>${badge[k]||"#"+(k+1)} · ${k===pos?"You":"Player "+(k+1)}</span><b>${esc(x.score)}</b></div>`:"").join("");
     };
     repaint=()=>{
       const q=set[i],v=q[med.value];
@@ -3227,7 +3228,7 @@ function openQuiz(who){
 }
 const feeOk=(name,code)=>{const n=new Date(),ym=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),c=window.newCode(String(code||"").toUpperCase()),t=String(name||"").trim().toLowerCase();
   const l=students.filter(s=>c?window.newCode(String(s.code).toUpperCase())===c:String(s.name).trim().toLowerCase()===t);return !l.length||l.some(s=>s.status==="Paid"&&(s.paidMonth||"2026-12")===ym)};
-function rank(rows){rows=rows.filter(x=>feeOk(x.name,x.code));const best={};for(const x of rows)if(!best[x.id]||x.score>best[x.id].score)best[x.id]=x;
+function rank(rows,practice=false){if(!practice)rows=rows.filter(x=>feeOk(x.name,x.code));const best=Object.create(null);for(const x of rows)if(!best[x.id]||x.score>best[x.id].score)best[x.id]=x;
   return Object.values(best).sort((a,b)=>b.score-a.score||a.at-b.at)}
 /* ---------- 24/7 DOUBT SOLVER ---------- */
 const shrink=(file,max,q)=>new Promise((ok,no)=>{const img=new Image(),r=new FileReader();
@@ -3816,19 +3817,10 @@ let pins={};
 function drawAll(){
   const l=[...students].sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{sensitivity:"base"}));
   $("allStuN").textContent=l.length;
-  $("allStuList").innerHTML=l.map(s=>`<li><b>${esc(s.name)}</b><span>${esc(s.cls)} · Code: ${esc(s.code)} · PIN: ${esc(pins[s.code]||(s.pinHash?"set (save again to see)":"not set"))}</span></li>`).join("");
+  $("allStuList").innerHTML=l.map(s=>`<li><b>${esc(s.name)}</b><span>${esc(s.cls)} · Code: ${esc(s.code)} · PIN: ${s.pinHash?"set":"not set"}</span></li>`).join("");
 }
-$("allStu").addEventListener("toggle",async()=>{
-  if(!$("allStu").open)return;
-  try{const q=await getDocs(collection(db,"studentPins"));pins=Object.fromEntries(q.docs.map(d=>[d.id,d.data().pin]));drawAll()}catch(e){console.warn("pins",e)}
-});
-/* ---------- 7 din purani doubt photo hatao (text rehta hai) ---------- */
-const WEEK=7*864e5;
-async function cleanPhotos(){
-  try{const s=await getDocs(query(collection(db,"doubts"),where("img","!=","")));
-    for(const d of s.docs)if(Date.now()-d.data().at>WEEK)await updateDoc(doc(db,"doubts",d.id),{img:""});
-  }catch(e){console.warn("photo cleanup",e)}
-}
+$("allStu").addEventListener("toggle",drawAll);
+function cleanPhotos(){}
 /* ---------- INTERNET BAND ---------- */
 function net(){
   const on=navigator.onLine,dot=$("syncDot");
