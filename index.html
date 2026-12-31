@@ -333,7 +333,7 @@
     .pw{position:relative;display:block}.pw input{padding-right:44px}.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;padding:4px 8px}
     .livebar{background:#b91c1c;color:#fff;font-weight:700;text-align:center;padding:12px;border-radius:12px;margin-bottom:12px}
   </style>
-  <style>#changePinBtn{display:none!important}</style>
+
 <style>
 #splash{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:linear-gradient(160deg,#fff,#eef3ff 60%,#eefbf6);color:#111a30;font-family:system-ui,sans-serif;transition:opacity .45s}
 #splash.out{opacity:0;pointer-events:none}
@@ -399,7 +399,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
           <label class="field-label" for="parentCodeInput">Student Access Code</label>
           <input type="text" id="parentCodeInput" placeholder="e.g. CC4827" required />
         </div>
-        <div><label class="field-label" for="parentPin">PIN (only if your teacher has set one)</label><input type="password" inputmode="numeric" maxlength="4" id="parentPin" placeholder="4-digit PIN" autocomplete="off" /></div>
+<div><label class="field-label" for="parentPin">Private access key from your teacher</label><input type="password" id="parentPin" maxlength="28" placeholder="5 groups of 4 characters" autocomplete="current-password" required></div>
         <div class="err-box" id="parentErr"></div>
         <button type="submit" class="btn-primary">View Progress &amp; Fee Status</button>
       </form>
@@ -417,10 +417,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
       <form id="monthlyLoginForm" class="form-stack hidden">
         <div>
-          <label class="field-label" for="monthlyPhoneInput">Mobile Number / Student Code</label>
-          <input type="text" id="monthlyPhoneInput" class="placeholder-light" placeholder="Enter mobile number / student code" required />
+          <label class="field-label" for="monthlyPhoneInput">Student Code</label>
+          <input type="text" id="monthlyPhoneInput" class="placeholder-light" placeholder="Enter student code" required />
         </div>
-        <div><label class="field-label" for="monthlyPin">PIN</label><input type="password" inputmode="numeric" maxlength="4" id="monthlyPin" placeholder="4-digit PIN" autocomplete="off" required /></div>
+<div><label class="field-label" for="monthlyPin">Private access key from your teacher</label><input type="password" id="monthlyPin" maxlength="28" placeholder="5 groups of 4 characters" autocomplete="current-password" required></div>
         <div class="err-box" id="monthlyErr"></div>
         <button type="submit" class="btn-primary">View Monthly Test Result</button>
       </form>
@@ -517,7 +517,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <div class="chooser-desc">Request deletion (needs partner approval)</div>
             </button>
           </div>
-          
+
         </div>
       </div>
 
@@ -759,7 +759,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
                 <input type="number" id="monthlyTotal" value="50" readonly disabled />
               </div>
             </div>
-            
+
             <div>
               <label class="field-label" for="monthlyFile">📎 Upload File — Student's answer copy (PDF, up to 10 MB)</label>
               <input type="file" id="monthlyFile" accept="application/pdf" />
@@ -790,7 +790,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       <div id="parentFeeBanner" class="fee-alert-banner hidden"></div>
       <div class="panel" id="receiptPanel"><h3>Fee Receipts</h3><div id="receiptList"></div></div>
 
-      
+
 
       <section class="summary">
         <div class="kpi-card">
@@ -1048,9 +1048,12 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js';
     import { getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, doc, writeBatch, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+ import * as vault from './academy-security.mjs';
+ const {onSnapshot,setDoc}=vault;
 
     const firebaseConfig = {
       apiKey: "AIzaSyAEeN4-zaRX96TduVGYz2-R9Zq5Z2fEVV8",
@@ -1062,16 +1065,23 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     };
 
     const app = initializeApp(firebaseConfig);
+    // Set only the public site key after registering these exact app origins.
+    const siteKey=document.querySelector('meta[name="makeeezy-app-check"]')?.content;
+    if(siteKey){
+
+      initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(siteKey),isTokenAutoRefreshEnabled:true});
+    }
     const db = getFirestore(app);
     const auth = getAuth(app);
-    setPersistence(auth, browserLocalPersistence).catch(() => {});
+
     const TEACHERS = { hsogxOrsvUhdJuz886rBUcGL11n1: 'Priyanshu Sir', y5Vmf0MusvWea18YNolUFJIRGgC3: 'Satyam' };
+const securityReady=vault.setup(db,auth,TEACHERS,false);
     const STATE_DOC = doc(db, "makeeezy", "sharedState");
     const STANDARD_FEE = 700;
     const FIXED_WEEKLY_TOTAL = 30;
     const FIXED_PD_TOTAL = 20;
 
-    let teacherPins = {};
+
     let fees = [];
     let pendingFees = [];
     let pendingExpDeletes = [];
@@ -1085,7 +1095,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     let monthlyRecords = [];
     let monthlyTestEnabled = false;
 
-    let session = JSON.parse(localStorage.getItem('mk_all_session') || 'null');
+let session=null;
     let selectedCustomAmount = null;
     let selectedOtherExpense = null;
     let activePopup = null;
@@ -1097,10 +1107,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     const QR_DATA = 'assets/img-e745e02e.png';
     let customSections = [];
     let cloudReady = false; // data load hone se pehle na login, na save
-    if (session) delete session.expiry; // login sirf Logout button se hatega
-    onAuthStateChanged(auth, u => {
-      if (!u && session && session.role === 'teacher') { session = null; localStorage.removeItem('mk_all_session'); if (cloudReady) applySession(); }
-    });
+
+
+
+
     if (window.top !== window.self) { document.body.textContent = 'Security: this portal cannot be opened inside a frame.'; throw new Error('framed'); }
 
     // Database se aane/jaane wale har text se HTML/JS wale characters hatao
@@ -1159,10 +1169,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     }
 
     // ===== SECURITY: PIN Hashing =====
-    async function hashPin(pin) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(pin)));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
+
+
+
+
 
     // ===== SECURITY: Brute-force protection =====
     function getAttempts(key) {
@@ -1222,7 +1232,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       try {
         syncText.textContent = 'Online';
         await setDoc(STATE_DOC, clean({
-          teacherPinsV3: teacherPins, fees, pendingFees, pendingExpDeletes, pendingExpAdds, pendingMarkDeletes,
+          fees, pendingFees, pendingExpDeletes, pendingExpAdds, pendingMarkDeletes,
           pendingStudentDeletes, expenses, notifications, marks, notices,
           monthlyRecords, monthlyTestEnabled, customSections,
           updatedAt: new Date().toISOString()
@@ -1513,21 +1523,42 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       syncTeacherFormMode();
     });
 
-    teacherLoginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const show = t => { teacherErr.textContent = t; teacherErr.style.display = 'block'; };
-      teacherErr.style.display = 'none';
-      if (!cloudReady) return show('Connecting to the cloud, please wait.');
-      try {
-        const { user } = await signInWithEmailAndPassword(auth, byId('teacherEmail').value.trim(), byId('teacherPass').value);
-        if (!TEACHERS[user.uid]) { await signOut(auth); return show('This is not a teacher account.'); }
-        session = { role: 'teacher', user: ({'mauryapriyanshu90@gmail.com':'Priyanshu Sir','satyamdhamma@gmail.com':'Satyam'})[String(user.email).toLowerCase()] || TEACHERS[user.uid] };
-        localStorage.setItem('mk_all_session', JSON.stringify(session));
-        teacherSection = null;
-        byId('teacherPass').value = '';
-        applySession();
-      } catch (err) { show('Login failed. Please check your email and password. (' + (err.code || 'error') + ')'); }
-    });
+
+ let signing=false;
+ function signInForm(id,kind,userId,passId,errId){
+   byId(id).addEventListener('submit',async e=>{
+    e.preventDefault();
+    const err=byId(errId),pass=byId(passId),key='login';
+    if(signing)return;
+    const show=msg=>{err.textContent=msg;err.style.display='block'};
+    if(isLocked(key))return show('Too many attempts. Wait five minutes.');
+    signing=true;err.style.display='none';
+    try{
+      await securityReady;
+      session=await vault.login(kind,byId(userId).value,pass.value);
+      teacherSection=null;clearAttempts(key);applySession(true);
+    }catch(e){
+      recordFail(key);show('Could not sign in. Check your details and internet connection or contact your teacher.');
+    }finally{pass.value='';signing=false}
+   });
+ }
+ signInForm('teacherLoginForm','teacher','teacherEmail','teacherPass','teacherErr');
+ signInForm('parentLoginForm','parent','parentCodeInput','parentPin','parentErr');
+ signInForm('monthlyLoginForm','monthly','monthlyPhoneInput','monthlyPin','monthlyErr');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     byId('teacherForgot').addEventListener('click', async () => {
       const email = byId('teacherEmail').value.trim();
       if (!email) return alert('Please enter your email first.');
@@ -1535,108 +1566,117 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       catch (err) { alert('The reset link could not be sent. Please try again.'); }
     });
 
-    parentLoginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const code = cleanCode(document.getElementById('parentCodeInput').value);
-      const lockKey = 'parent';
-      const pe = document.getElementById('parentErr');
-      if (isLocked(lockKey)) {
-        pe.textContent = `Too many wrong attempts. Try again in ${lockRemaining(lockKey)}s.`;
-        pe.style.display = 'block'; return;
-      }
-      const stu = fees.find(f => newCode(cleanCode(f.code)) === newCode(code));
-      if (!stu) {
-        recordFail(lockKey);
-        pe.textContent = 'Student code not found! Please ask Priyanshu Sir or Satyam Sir for help.';
-        pe.style.display = 'block'; return;
-      }
-      if (stu.pinHash && await pinHash(stu.code, byId('parentPin').value.trim()) !== stu.pinHash) {
-        recordFail(lockKey);
-        pe.textContent = 'Wrong PIN. Please ask your teacher if you have forgotten it.';
-        pe.style.display = 'block'; return;
-      }
-      byId('parentPin').value = '';
-      clearAttempts(lockKey);
-      pe.style.display = 'none';
-      session = { role: 'parent', code: stu.code };
-      localStorage.setItem('mk_all_session', JSON.stringify(session));
-      applySession(true);
-    });
 
-    monthlyLoginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const val = document.getElementById('monthlyPhoneInput').value.trim();
-      const digits = val.replace(/\D/g, '');
-      const err = document.getElementById('monthlyErr');
-      const lockKey = 'monthly';
-      if (isLocked(lockKey)) {
-        err.textContent = `Too many wrong attempts. Try again in ${lockRemaining(lockKey)}s.`;
-        err.style.display = 'block'; return;
-      }
-      let rec = null;
-      if (digits.length === 10) {
-        rec = monthlyRecords.find(r => r.phone === digits || r.mobile === digits);
-      } else {
-        const code = cleanCode(val);
-        rec = monthlyRecords.find(r => cleanCode(r.phone) === code);
-      }
-      if (!rec) {
-        recordFail(lockKey);
-        err.textContent = 'Record not found! Please enter correct mobile number / student code.';
-        err.style.display = 'block';
-        return;
-      }
-      const stu = fees.find(f => newCode(cleanCode(f.code)) === newCode(cleanCode(rec.code || rec.phone))) || fees.find(f => f.name.trim().toLowerCase() === rec.name.trim().toLowerCase() && f.cls === rec.cls);
-      if (!stu || !stu.pinHash) {
-        err.textContent = 'Your PIN is not set yet. Please ask your teacher.';
-        err.style.display = 'block'; return;
-      }
-      if (await pinHash(stu.code, byId('monthlyPin').value.trim()) !== stu.pinHash) {
-        recordFail(lockKey);
-        err.textContent = 'Wrong PIN. Please ask your teacher if you have forgotten it.';
-        err.style.display = 'block'; return;
-      }
-      byId('monthlyPin').value = '';
-      clearAttempts(lockKey);
-      err.style.display = 'none';
-      session = { role: 'monthly', phone: rec.phone, pinOk: true };
-      localStorage.setItem('mk_all_session', JSON.stringify(session));
-      applySession(true);
-    });
+ byId('logoutBtn').addEventListener('click',()=>vault.logout());
+ changePinBtn.textContent='Reset password';
+ changePinBtn.addEventListener('click',async()=>{
+   if(session?.role!=='teacher'||!auth.currentUser?.email)return;
+   if(confirm('Send a password reset link to your teacher email?')){
+     try{await sendPasswordResetEmail(auth,auth.currentUser.email);alert('Check your email.')}
+     catch{alert('Reset unavailable. Please try later.')}
+   }
+ });
 
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      signOut(auth).catch(() => {});
-      session = null;
-      teacherSection = null;
-      sessionStorage.removeItem('mk_sec'); sessionStorage.removeItem('mk_win');
-      localStorage.removeItem('mk_all_session');
-      document.querySelectorAll('.lock-card form').forEach(f => f.reset());
-      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
-      applySession();
-    });
 
-    const changePinModal = document.getElementById('changePinModal');
-    changePinBtn.addEventListener('click', () => {
-      document.getElementById('changePinError').style.display = 'none';
-      changePinModal.classList.add('open');
-    });
-    document.getElementById('changePinCancel').addEventListener('click', () => changePinModal.classList.remove('open'));
-    document.getElementById('changePinSave').addEventListener('click', async () => {
-      const o = document.getElementById('oldPinInput').value.trim();
-      const n = document.getElementById('newPinInput').value.trim();
-      const c = document.getElementById('confirmNewPinInput').value.trim();
-      const err = document.getElementById('changePinError');
-      const lockKey = 'teacher_' + session.user;
-      if (isLocked(lockKey)) { err.textContent = 'Too many wrong attempts. Try again in 5 minutes.'; err.style.display = 'block'; return; }
-      const oldHash = await hashPin(o);
-      if (teacherPins[session.user] !== oldHash) { recordFail(lockKey); err.textContent = 'Wrong old PIN.'; err.style.display = 'block'; return; }
-      if (!/^\d{4,6}$/.test(n) || n !== c) { err.textContent = 'New PIN must be 4-6 digits & match.'; err.style.display = 'block'; return; }
-      const newHash = await hashPin(n);
-      teacherPins[session.user] = newHash;
-      changePinModal.classList.remove('open');
-      ['oldPinInput','newPinInput','confirmNewPinInput'].forEach(id => document.getElementById(id).value = '');
-      await pushState();
-    });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     function feePaid(f) { return f.status === 'Paid' && (f.paidMonth || '2026-12') === feeMonth(); }
     function computeLeaderboard(all) {
@@ -1686,8 +1726,8 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               const meta = perfMeta(r.combinedPct, r.tests);
               const isMe = highlightCode && r.code === highlightCode;
               return `
-                <tr class="${highlightCode ? (i === 0 && r.tests ? 'top-1' : '') : meta.rowCls} ${isMe ? 'row-me' : ''}">
-                  <td>#${i + 1} ${i === 0 && r.tests ? '🏆' : ''}</td>
+                <tr class="${highlightCode ? (fees[0]?.classRank===1 && r.tests ? 'top-1' : '') : meta.rowCls} ${isMe ? 'row-me' : ''}">
+                  <td>#${(highlightCode?(fees[0]?.rankMonth===feeMonth()?Number(fees[0]?.classRank)||'–':'–'):i+1)} ${(highlightCode?fees[0]?.classRank===1:i===0) && r.tests ? '🏆' : ''}</td>
                   <td>${esc(r.name)} ${isMe ? '<span class="pill pill-blue">Your Child</span>' : ''}</td>
                   <td>${esc(r.cls)}</td>
                   <td>${r.tests ? r.testPct + '%' : '-'}</td>
@@ -1839,24 +1879,24 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
 
     setInterval(checkSaturdayWeeklyNotification, 60000);
 
-    // ===== SECURITY: Session expiry auto-check =====
-    setInterval(() => {
-      if (session && session.expiry && Date.now() > session.expiry) {
-        session = null;
-        localStorage.removeItem('mk_all_session');
-        alert('Session expired. Please login again.');
-        applySession();
-      }
-    }, 60000);
+
+
+
+
+
+
+
+
+
 
     function applySession(justLoggedIn = false) {
       if (!session || session.role !== 'parent') { document.getElementById('payModal').classList.remove('open'); document.querySelector('.titlebar').inert = false; }
-      // ===== SECURITY: Session expiry check =====
-      if (session && session.expiry && Date.now() > session.expiry) {
-        session = null;
-        localStorage.removeItem('mk_all_session');
-        alert('Session expired. Please login again.');
-      }
+if(session&&Date.now()>session.expiry)return vault.logout();
+
+
+
+
+
       if (!session) {
         lockScreen.classList.remove('hidden');
         appShell.classList.add('locked');
@@ -2394,18 +2434,27 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       await pushState();
     };
 
-    const DRIVE = 'https://script.google.com/macros/s/AKfycbwn2GU1P4p02ZmS06Kw72u9OeCBZlgCNtzlKwGohc_QpmF7OyWOEZSsyK-q-a9ToiU4/exec';
-    async function driveCall(url, options) {
-      const r = await (await fetch(url, options)).json();
-      if (r.error) throw new Error(r.error);
-      return r;
-    }
-    async function uploadCopy(file) {
-      const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(file); });
-      // text/plain (default) body: Apps Script does not answer CORS preflight requests.
-      const r = await driveCall(DRIVE, { method: 'POST', body: JSON.stringify({ token: await auth.currentUser.getIdToken(), name: byId('monthlyCode').value.trim().toUpperCase() + '-' + new Date().toISOString().slice(0, 10) + '.pdf', data: url.slice(url.indexOf(',') + 1) }) });
-      return { copy: 'drive:' + r.id, parts: 0 };
-    }
+
+ async function uploadCopy(file){
+   if(session?.role!=='teacher'||file.size>10000000||file.size===0)throw Error('Choose a PDF of up to 10 MB.');
+   if(!((await file.slice(0,5).text())==='%PDF-'))throw Error('Only a valid PDF can be uploaded.');
+   const text=await new Promise((ok,no)=>{const r=new FileReader();r.onerror=()=>no(r.error);r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(file)});
+   const copy=crypto.randomUUID(),parts=Math.ceil(text.length/480000),batch=writeBatch(db);
+   for(let i=0;i<parts;i++)batch.set(doc(db,'testCopies',copy+'_'+i),{data:text.slice(480000*i,480000*(i+1))});
+   await batch.commit();
+   return {copy,parts};
+ }
+
+
+
+
+
+
+
+
+
+
+
     window.openCopy = async (id, parts) => {
       const box = make('div', '', ''), close = make('button', 'btn-secondary', '✕ Close'), pages = make('div', '', 'Opening the copy...');
       box.style.cssText = 'position:fixed;inset:0;z-index:15000;background:#111a30;color:#fff;overflow:auto;padding:12px;text-align:center';
@@ -2413,10 +2462,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       box.append(close, pages); document.body.append(box);
       try {
         const got = [];
-        if (id.startsWith('drive:')) {
-          pages.textContent = 'Downloading the copy...';
-          got.push((await driveCall(DRIVE + '?id=' + encodeURIComponent(id.slice(6)))).data);
-        }
+if(String(id).startsWith('drive:'))throw Error('This older file requires a private transfer by the teacher.');
+
+
+
         for (let i = 0; i < parts && box.isConnected; i++) {
           pages.textContent = `Downloading the copy... ${i + 1}/${parts}`;
           const g = await getDoc(doc(db, 'testCopies', id + '_' + i));
@@ -2450,7 +2499,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
               <div class="item-meta">
                 <div class="item-title">${esc(r.name)} <span class="pill pill-blue">${esc(r.cls)}</span> <span class="pill pill-green">${r.score}/${r.total} (${pct}%)</span></div>
                 <div class="item-sub">🆔 ${esc(r.code || r.phone)} • By ${esc(r.addedBy)} • ${esc(r.date)}</div>
-              </div>
+              </div>${String(r.copy||'').startsWith('drive:')?'<button class="btn-sm btn-secondary" data-transfer="'+esc(r.id)+'">Transfer PDF</button>':''}
               <div class="item-right">
                 ${r.copy ? `<button class="btn-sm btn-secondary" onclick="openCopy('${esc(r.copy)}',${Number(r.parts)})">📄 Copy</button>` : ''}
                 <button class="btn-del" title="Delete Record" onclick="deleteMonthlyRecord('${r.id}')">✕</button>
@@ -2459,15 +2508,30 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
           }).join('')
         : '<li class="empty">No monthly test records yet.</li>';
     }
+    byId('monthlyList').addEventListener('click',e=>{
+      const id=e.target.closest('[data-transfer]')?.dataset.transfer;
+      if(!id||session?.role!=='teacher')return;
+      const r=monthlyRecords.find(x=>String(x.id)===id);
+      if(!r||!String(r.copy).startsWith('drive:'))return;
+      const input=document.createElement('input');input.type='file';input.accept='application/pdf';
+      input.onchange=async()=>{
+        const f=input.files[0];if(!f||!confirm('Attach the verified PDF for '+r.name+' / '+r.code+'? The old record will be archived.'))return;
+        try{
+         const uploaded=await uploadCopy(f);
+         await vault.attachCopy(id,r.copy,r.code,uploaded);
+         alert('Private copy attached.');
+        }catch{alert('Transfer incomplete. Check the current record and try again.')}
+      };input.click();
+    });
 
     function renderMonthlyResult() {
       if (!cloudReady) return;
       const rec = monthlyRecords.find(r => r.phone === session.phone || r.mobile === session.phone);
       if (!rec || !session.pinOk) {
-        session = null;
-        localStorage.removeItem('mk_all_session');
-        applySession();
-        return;
+return vault.logout();
+
+
+
       }
       document.getElementById('mStuName').textContent = rec.name;
       document.getElementById('mStuClass').textContent = `${rec.cls}`;
@@ -2476,22 +2540,22 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       const dueRec = r => { const f = fees.filter(x => x.name.trim().toLowerCase() === r.name.trim().toLowerCase() && x.cls === r.cls); return f.length > 0 && !f.some(feePaid); };
       const sorted = monthlyRecords.filter(r => !dueRec(r)).sort((a, b) => (b.score / b.total) - (a.score / a.total) || b.score - a.score);
       const myIdx = sorted.findIndex(r => r.id === rec.id);
-      const myRank = myIdx + 1;
+const myRank=rec.rankMonth===feeMonth()?Number(rec.rank)||0:0;
       const myPct = rec.total ? Math.round((rec.score / rec.total) * 100) : 0;
 
-      document.getElementById('mRank').textContent = myRank ? `#${myRank} / ${sorted.length}` : 'Fee Due';
+byId('mRank').textContent=myRank?'#'+myRank+' / '+rec.cohort:'Unranked';
       let cb = byId('mCopyBtn');
       if (!cb) { cb = make('button', 'btn-primary', '📄 View My Checked Copy'); cb.id = 'mCopyBtn'; cb.type = 'button'; cb.style.cssText = 'width:100%;margin:10px 0'; byId('mRank').parentElement.parentElement.after(cb); }
-      cb.classList.toggle('hidden', !rec.copy);
+cb.classList.toggle('hidden',!rec.copy);if(rec.needsTransfer){cb.classList.remove('hidden');cb.textContent='Ask teacher to transfer the old copy';cb.disabled=true}else{cb.disabled=false;cb.textContent='View my checked copy'}
       cb.onclick = () => openCopy(rec.copy, rec.parts);
 
-      const avg = Math.round(sorted.reduce((t, r) => t + (r.total ? r.score / r.total * 100 : 0), 0) / (sorted.length || 1));
+const avg=rec.average;
       const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
       document.getElementById('mLeaderboardWrap').innerHTML = sorted.map((r, i) => {
         const pct = r.total ? Math.round(r.score / r.total * 100) : 0;
         const band = pct >= 75 ? 'good' : pct >= 50 ? 'mid' : pct >= 35 ? 'low' : 'weak';
         const me = r.id === rec.id;
-        return `<div class="mcard ${band} ${me ? 'me' : ''}"${me ? ' role="button" tabindex="0"' : ''}><div class="mhead"><span class="mrank">${nth(i + 1)}</span><div><b>${esc(r.name)}</b><small>${esc(r.cls)}${me ? ' • Tap to see your remark' : ''}</small></div><strong>${r.score}/${r.total}<small>${pct}%</small></strong></div></div>`;
+        return `<div class="mcard ${band} ${me ? 'me' : ''}"${me ? ' role="button" tabindex="0"' : ''}><div class="mhead"><span class="mrank">${myRank?nth(myRank):'—'}</span><div><b>${esc(r.name)}</b><small>${esc(r.cls)}${me ? ' • Tap to see your remark' : ''}</small></div><strong>${r.score}/${r.total}<small>${pct}%</small></strong></div></div>`;
       }).join('');
 
       const advice = myPct >= 90 ? 'Excellent work. Now practise harder, application-based questions.'
@@ -2499,9 +2563,17 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         : myPct >= 50 ? 'Good effort. Revise for 30 minutes daily and focus on your weak chapters.'
         : myPct >= 35 ? 'You need more practice. Fix a daily study time and complete your notebook.'
         : 'Please meet your teacher and practise the basics every day.';
+
+
+
+
+
+
+
+
       const box = document.getElementById('mRemark');
       box.style.whiteSpace = 'pre-line';
-      box.textContent = `${rec.name}, what to do next:\n${rec.feedback || advice}\nClass average: ${avg}% • Your score: ${myPct}%`;
+      box.textContent = `${rec.name}, what to do next:\n${rec.feedback || advice}\n${avg==null?'':'Group average: '+avg+'% • '}Your score: ${myPct}%`;
       const open = () => { box.classList.remove('hidden'); box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
       if (box.dataset.for !== rec.id) { box.dataset.for = rec.id; box.classList.add('hidden'); }
       const mine = document.querySelector('#mLeaderboardWrap .mcard.me');
@@ -2513,7 +2585,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       if (!cloudReady) return null; // net band ho to logout nahi
       const stu = fees.find(f => newCode(f.code) === newCode(session.code));
       if (stu) session.code = stu.code;
-      if (!stu) { session = null; localStorage.removeItem('mk_all_session'); applySession(); return null; }
+if(!stu){vault.logout();return null;}
 
       userBadge.textContent = `Parent: ${stu.name}`;
       document.getElementById('pStuName').textContent = stu.name;
@@ -2677,10 +2749,10 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     });
     let qrImage = '';
     /* ---------- receipts, PINs, backup ---------- */
-    async function pinHash(code, pin) {
-      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(newCode(code) + ':' + pin));
-      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-    }
+
+
+
+
     // Every paid month gets one receipt: student code + 01, 02, 03...
     function receiptsOf(f) {
       const m = feeMonth(), list = [...(f.receipts || [])], paid = f.status === 'Paid' && (f.paidMonth || '2026-12') === m;
@@ -2699,7 +2771,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       return w(Math.round(n)) || 'Zero';
     }
     function saveFile(dataUrl, name, mime) {
-      if (window.MkApp && window.MkApp.save) { alert(window.MkApp.save(dataUrl.split(',')[1], name, mime) ? 'Saved in the Downloads folder.' : 'Could not save the file.'); return; }
+if(window.MkApp?.save){if(!window.MkApp.confirmSave&&!confirm('Save this private file to Downloads?'))return;window.MkApp.save(dataUrl.split(',')[1],name,mime);return;}
       const a = document.createElement('a'); a.href = dataUrl; a.download = name; document.body.append(a); a.click(); a.remove();
     }
     function overlay(title) {
@@ -2736,21 +2808,58 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       box.innerHTML = list.length ? '' : '<p>No receipts yet. A receipt appears here after the fee is recorded as paid.</p>';
       list.forEach(rec => { const b = make('button', 'btn-secondary', `Receipt ${stu.code}${String(rec.no).padStart(2, '0')} • ${rec.month}`); b.type = 'button'; b.style.cssText = 'width:100%;margin-top:8px'; b.onclick = () => showReceipt(stu, rec); box.append(b); });
     }
-    window.mkPins = () => {
-      const box = overlay('Student PINs');
-      box.insertAdjacentHTML('beforeend', `<select id="pinStu">${fees.map(f => `<option value="${esc(f.code)}">${esc(f.name)} (${esc(f.code)})${f.pinHash ? ' • PIN set' : ''}</option>`).join('')}</select><input id="pinVal" inputmode="numeric" maxlength="4" placeholder="4-digit PIN (empty removes it)">`);
-      const b = make('button', 'btn-primary', 'Save PIN'); b.type = 'button'; box.append(b);
-      b.onclick = async () => {
-        const f = fees.find(x => x.code === byId('pinStu').value), v = byId('pinVal').value.trim();
-        if (!f || (v && !/^\d{4}$/.test(v))) return alert('Enter exactly 4 digits.');
-        if (v) f.pinHash = await pinHash(f.code, v); else delete f.pinHash;
-        await pushState(); byId('pinVal').value = '';
-        // PIN ki padhne layak copy sirf teacher wale collection me
-        let shown = true;
-        try { await setDoc(doc(db, 'studentPins', f.code), { pin: v }); } catch (e) { shown = false; }
-        alert((v ? `PIN saved for ${f.name}.` : `PIN removed for ${f.name}.`) + (shown ? '' : ' To see PINs in All Students, publish the new Firestore rules in Firebase Console.'));
-      };
+
+ window.mkPins=()=>{
+   if(session?.role!=='teacher')return;
+   const box=overlay('Student access & recovery');
+   box.insertAdjacentHTML('beforeend','<p>Issue only after confirming the family’s identity. A new key replaces the old one. Give it to them privately.</p><select id="privateStudent"></select><input id="privatePassword" type="password" autocomplete="off" placeholder="Confirm teacher password"><p id="privateResult" role="status" style="overflow-wrap:anywhere;user-select:text"></p>');
+   const pick=box.querySelector('#privateStudent'),pwd=box.querySelector('#privatePassword'),out=box.querySelector('#privateResult');
+   for(const f of fees)pick.add(new Option(f.name+' ('+f.code+')',f.code));
+   function action(title,fn){
+    const b=make('button','btn-secondary',title);b.type='button';box.append(b);
+    b.onclick=async()=>{
+     const code=pick.value,secret=pwd.value;pwd.value='';out.textContent='';b.disabled=true;
+     try{out.textContent=await fn(code,secret)||'Done.'}
+     catch{out.textContent='Unable to complete. Check password, access and connection. Review changes before retrying.'}
+     finally{b.disabled=false}
     };
+   }
+   action('Issue or replace access key',async(code,p)=>{
+     if(!p||!code||!confirm('Replace access for '+code+'?'))return 'Cancelled.';
+     const key=await vault.issue(code,p);setTimeout(()=>{if(out.textContent.includes(key))out.textContent='Key hidden.'},60000);
+     return code+' · '+key+' · Shown for 60 seconds.';
+   });
+   action('Disable student access',async(code,p)=>{
+     if(!p||!code||!confirm('Disable sign-in for '+code+'?'))return 'Cancelled.';
+     await vault.revoke(code,p);return 'Access disabled. Records retained.';
+   });
+   action('Refresh all student records',async(_,p)=>{await vault.recheck(p);await vault.synchronize()});
+   action('Recover a missing student',async(_,p)=>{
+     const code=(prompt('Student code to restore')||'').trim().toUpperCase();
+     if(!/^CC[0-9]{4}$/.test(code)||!p)return 'Enter your password and a valid code.';
+     const row=(await vault.recent()).find(x=>x.state.fees.some(f=>f.code===code));
+     if(!row)return 'No match in the last 15 versions. Use the encrypted archive.';
+     if(!confirm('Restore missing '+code+' from before revision '+row.revision+'?'))return 'Cancelled.';
+     await vault.restoreStudent(row,code,p);return 'Restored. Issue a new key.';
+   });
+ };
+ const accessButton=make('button','btn-secondary','Student access & recovery');
+ accessButton.type='button';accessButton.onclick=window.mkPins;
+ byId('teacherView').prepend(accessButton);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     window.mkBackup = () => {
       const q = v => '"' + String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""') + '"';
       const rows = [['Code', 'Name', 'Class', 'Fee Status', 'Paid Month', 'Amount'], ...fees.map(f => [f.code, f.name, f.cls, f.status, f.paidMonth, f.amount]), [], ['Code', 'Name', 'Subject', 'Date', 'Marks', 'Out of', 'PD', 'Absent'],
@@ -2795,7 +2904,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
     onSnapshot(STATE_DOC, (snap) => {
       if (snap.exists()) {
         const d = clean(snap.data());
-        teacherPins = d.teacherPinsV3 || {};
+
         fees = feeReset(Array.isArray(d.fees) ? d.fees : []);
         pendingFees = Array.isArray(d.pendingFees) ? d.pendingFees : [];
         pendingExpDeletes = Array.isArray(d.pendingExpDeletes) ? d.pendingExpDeletes : [];
@@ -2811,7 +2920,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
         customSections = Array.isArray(d.customSections) ? d.customSections : [];
         cloudReady = true;
         serverData = !snap.metadata.fromCache;
-        if (ensureCodes()) pushState();
+
       } else if (!snap.metadata.fromCache) cloudReady = true;
       syncDot.classList.remove('offline');
       syncText.textContent = navigator.onLine ? 'Online' : 'Offline';
@@ -2825,6 +2934,7 @@ addEventListener("offline",set);addEventListener("online",set);set()})();
       syncText.textContent = 'Offline';
       cloudStatus.textContent = 'Cloud connection failed — check Firestore Rules.';
     });
+securityReady.then(vault.clearScreen).catch(()=>{cloudStatus.textContent="Secure sign-in unavailable. Reload to retry."});
   </script>
 <!-- ===== MAKEEEZY ADD-ON: poora block </body> se theek pehle paste karein ===== -->
 <style>
@@ -3006,7 +3116,9 @@ body:has(#payModal.open) .bnav{display:none!important}
 <script type="module">
 import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteField,runTransaction,onSnapshot,collection,addDoc,getDocs,query,where,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,serverTimestamp,doc,getDoc,deleteField,collection,addDoc,getDocs,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+ import * as vault from './academy-security.mjs';
+ const {setDoc,updateDoc,runTransaction,onSnapshot}=vault;
 
 const db=getFirestore(getApp());
 const STORE=doc(db,"makeeezy","sharedState");
@@ -3014,15 +3126,15 @@ const data={site:{},bank:{},quiz:{},inqSeen:{},adm:{}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 /* Tablet ke panel PIN: tablet bhejta hai, sirf teacher padh sakte hain */
-window.mkPinsTab=()=>{
-  const m=modal('<h3>🔑 Attendance PIN</h3><p>Which PIN do you want to see?</p><div id="pt"></div>'),out=m.q("#pt");
-  for(const[label,key,prefix]of[["👨‍🎓 Student Attendance PIN","s","CC"],["👔 Management Attendance PIN","m","MA"]])
-    m.body.insertBefore(btn(label,"btn-primary placebtn",async()=>{out.textContent="Loading...";
-      try{const v=(await getDoc(doc(db,"tabletPins","main"))).data()?.[key];
-        out.innerHTML=v?`<div class="attsum"><span>${label.slice(label.indexOf(" ")+1)}</span><b>${prefix} ${esc(v)}</b></div>`:"<p>Not set yet. Set it on the tablet and keep the tablet online.</p>"}
-      catch(e){out.textContent=e.code==="permission-denied"?"Publish the new Firestore rules first.":"Could not load: "+e.message}}),out);
-};
-/* Upload to Tab: ek photo testCopies/tabPhoto me (rules wahi: sab padh sakte, teacher likhe) */
+window.mkPinsTab=()=>window.mkPins();
+
+
+
+
+
+
+
+
 window.mkPoster=()=>{
   /* file phone se seedha tablet ko Wi-Fi par jaati hai, cloud par nahi */
   const m=modal('<h3>🖼️ Upload to Tab</h3><p>Connect this phone and the tab to the same Wi-Fi. Type the address shown on the tab under Management Login.</p><input id="ip" inputmode="decimal" placeholder="192.168.1.5"><div id="go"></div>'),ip=m.q("#ip");
@@ -3145,7 +3257,7 @@ async function getSet(cls,sub,ch){
   return set;
 }
 function sendProof(){
-  const code=String((JSON.parse(localStorage.getItem("mk_all_session")||"{}")||{}).code||"");
+  const code=String((JSON.parse(sessionStorage.getItem("mk_all_session")||"{}")||{}).code||"");
   const stu=students.find(x=>x.code===code);if(!stu)return alert("Please sign in again.");
   const m=modal(`<h3>Send Payment Proof</h3><p>Choose the screenshot or receipt of your payment.</p><input type="file" accept="image/*" id="pf">`);
   const go=btn("Send to Teacher","btn-primary",async()=>{const f=m.q("#pf").files[0];if(!f)return alert("Please choose a photo first.");
@@ -3156,9 +3268,9 @@ function sendProof(){
 window.mkProofs=async()=>{
   const m=modal(`<h3>Payment Proofs</h3><div id="pl">Loading...</div>`),out=m.q("#pl");
   try{const docs=(await getDocs(collection(db,"payProofs"))).docs;out.innerHTML=docs.length?"<p>Record the fee in Student Fee Entry, then mark the proof as checked.</p>":"<p>No payment proofs.</p>";
-    for(const d of docs){const x=d.data();if(!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.img))continue;
+    for(const d of docs){const x=d.data();if(x.reviewed)continue;if(!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x.img))continue;
       const box=document.createElement("div");box.innerHTML=`<p><b>${esc(x.name)}</b> (${esc(x.code)})<br>${esc(new Date(+x.at).toLocaleString("en-IN"))}</p><img alt="Payment proof" style="width:100%" src="${x.img}">`;
-      box.append(btn("Mark as checked (remove)","btn-secondary",async()=>{if(!confirm("Remove this proof?"))return;try{await deleteDoc(d.ref);box.remove()}catch(e){alert("Could not remove: "+e.message)}}));out.append(box)}}
+      box.append(btn("Mark as checked","btn-secondary",async()=>{if(!confirm("Archive as checked? The proof is retained."))return;try{await updateDoc(d.ref,{reviewed:true,reviewer:auth.currentUser.uid,reviewedAt:serverTimestamp()});box.remove()}catch(e){alert("Could not remove: "+e.message)}}));out.append(box)}}
   catch(e){console.warn(e);out.textContent="Could not load. Publish the new Firestore rules in Firebase Console first."}
 };
 for(const[at,cls]of[["receiptPanel","btn-primary"],["payLogout","btn-gold"]]){const b=btn("📎 Send Payment Proof",cls,sendProof);b.style.cssText="width:100%;margin:8px 0";at==="payLogout"?$(at).before(b):$(at).append(b)}
@@ -3175,16 +3287,16 @@ function openQuiz(who){
   qc.onchange=()=>{if(qc.value&&!med.value){alert("Please choose a medium first.");qc.value="";return}qh.hidden=true;msg.innerHTML="";qs.hidden=!qc.value;qs.innerHTML=options("Choose Subject",SUB(+qc.value))};
   qs.onchange=async()=>{qh.hidden=true;msg.innerHTML="";if(!qs.value)return;
     const c=qc.value,s=qs.value;msg.innerHTML="<p>⏳ Loading NCERT chapters...</p>";
-    try{const list=await getChapters(+c,s);if(qc.value!==c||qs.value!==s)return;msg.innerHTML="";qh.hidden=false;qh.innerHTML=options("Choose Chapter",list)}
+    try{await vault.guest();const list=await getChapters(+c,s);if(qc.value!==c||qs.value!==s)return;msg.innerHTML="";qh.hidden=false;qh.innerHTML=options("Choose Chapter",list)}
     catch(e){console.warn(e);failed(qs.onchange,e)}};
   qh.onchange=()=>{msg.innerHTML="";if(!qh.value)return;
-    msg.innerHTML=`<input id="nm" maxlength="30" placeholder="Your name"><input id="ph" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"><input id="cd" maxlength="12" placeholder="Student code (if you have one)">`;
-    m.q("#nm").value=me0.name||"";m.q("#cd").value=me0.code||"";
+msg.textContent="Practice only. Results are private. No phone number needed.";
+
     const go=btn("▶ Start Quiz","btn-gold",async()=>{
-      const name=m.q("#nm").value.trim(),phone=m.q("#ph").value.trim(),code=m.q("#cd").value.trim();
-      if(code!==code.toUpperCase())return alert("Enter the student code in CAPITAL letters, e.g. CC1234.");
-      if(!name||!/^[6-9]\d{9}$/.test(phone))return alert("Enter your name and a valid 10-digit mobile number.");
-      if(code&&!students.some(x=>String(x.code).toUpperCase()===code))return alert("The student code is not valid.");
+const code=me0.code||"",name=me0.name||"Practice";
+
+
+
       const cls=+qc.value,sub=qs.value,ch=qh.value;go.disabled=true;go.textContent="⏳ Preparing 10 questions...";
       try{const set=await getSet(cls,sub,ch);if(m.isConnected)run(set,{cls,sub,ch,name,phone,code})}
       catch(e){console.warn(e);go.disabled=false;go.textContent="▶ Start Quiz";alert("The quiz could not be loaded.\n\n"+why(e))}
@@ -3195,22 +3307,26 @@ function openQuiz(who){
       const left=set.length-ans.filter(x=>x!==undefined).length;
       if(left&&!confirm(left+" question(s) unanswered. Submit anyway?"))return;
       const score=set.filter((q,k)=>ans[k]===q.a).length,at=Date.now(),group=[cls,sub,ch,week(),10].join("_");
-      let id=localStorage.getItem("mk_q_"+phone);if(!id){id=crypto.randomUUID();localStorage.setItem("mk_q_"+phone,id)}
-      const pub={g:group,id,name,tail:phone.slice(-3),score,at};
-      const stat={};set.forEach((q,k)=>{const x=stat[q.t]=stat[q.t]||{t:q.t,c:0,n:0};x.n++;if(ans[k]===q.a)x.c++});
-      area.innerHTML="<p>Preparing your result...</p>";repaint=()=>{};med.disabled=true;
-      let rows=[pub];const listed=feeOk(name,code);if(!listed)rows=[];
-      try{
-        if(listed)await addDoc(collection(db,"quizBoard"),pub);
-        await addDoc(collection(db,"quizPhones"),{name,phone,code,cls,sub,ch,score,total:set.length,at,group,pid:id,topics:Object.values(stat)});
-        if(code)setDoc(doc(db,"chapterReport",String(code).toUpperCase()),{t:{[`${sub} · ${ch}`.replace(/[.~*\/\[\]]/g," ")]:{s:Math.round(score/set.length*100),at}}},{merge:true}).catch(e=>console.warn("report",e));
-        rows=(await getDocs(query(collection(db,"quizBoard"),where("g","==",group)))).docs.map(d=>d.data());
-      }catch(e){console.warn(e);alert("Your result was not saved. Please tell your teacher.")}
-      const board=rank(rows),pos=board.findIndex(x=>x.id===id),p=score/set.length;
+
+ const p=score/set.length;
+ if(code)try{
+   await addDoc(collection(db,"quizPhones"),{name,code,cls,sub,ch,score,total:set.length,at,group,pid:crypto.randomUUID(),verified:false});
+ }catch{alert('Practice result could not be saved.')}
+
+
+
+
+
+
+
+
+
+
+
       const note=p>=.8?"🌟 Excellent! You are doing brilliantly.":p>=.5?"👏 Very good! A little more practice will take you to the top.":"💪 Good start! Every attempt makes you better.";
       const badge=["🥇 Gold","🥈 Silver","🥉 Bronze"];
-      area.innerHTML=`<p><b style="font-size:22px">🎯 ${score} / ${set.length}</b><br>${note}<br>${pos<0?"Your name will appear on the leaderboard once the fee is paid.":`Your position: <b>${pos+1}</b> of ${board.length} students`}</p><h3>🏆 Leaderboard</h3>`+
-        board.map((x,k)=>k<10||k===pos?`<div class="mxvid" ${k===pos?'style="border:2px solid #2962e8"':""}><span>${badge[k]||"#"+(k+1)} · ${esc(x.name)} (••${esc(x.tail)})</span><b>${esc(x.score)}</b></div>`:"").join("");
+area.replaceChildren();area.textContent="Practice · "+score+" / "+set.length+" · "+note+" · This is not a verified grade.";
+
     };
     repaint=()=>{
       const q=set[i],v=q[med.value];
@@ -3344,7 +3460,7 @@ const liveBtn=btn("","live-toggle",()=>{const on=!data.site.live,now=Date.now(),
   data.site={...data.site,...change};drawLive();save("site",change)});
 const liveBar=document.createElement("div");liveBar.className="livebar hidden";const liveBar2=liveBar.cloneNode();
 function liveAlert(){
-  let role;try{role=JSON.parse(localStorage.getItem("mk_all_session")).role}catch(e){}
+  let role;try{role=JSON.parse(sessionStorage.getItem("mk_all_session")).role}catch(e){}
   if(!data.site.live){sessionStorage.removeItem("mk_live");return}
   if(!["parent","monthly"].includes(role)||sessionStorage.getItem("mk_live"))return;
   sessionStorage.setItem("mk_live","1");navigator.vibrate?.(300);
@@ -3393,7 +3509,7 @@ function openAdmission(){
     m.q("form").onsubmit=async e=>{e.preventDefault();const phone=m.q("#ph").value.replace(/\D/g,"");
       if(!/^[6-9]\d{9}$/.test(phone))return alert("Enter a valid 10-digit mobile number.");
       const b=m.q("#snd");b.disabled=true;b.textContent="Sending...";
-      try{await addDoc(collection(db,"quizPhones"),{name,phone,cls,at:Date.now(),group:"admission"});thanks()}
+      try{await vault.guest();await addDoc(collection(db,"quizPhones"),{name,phone,cls,at:Date.now(),group:"admission"});thanks()}
       catch(err){console.warn("inquiry",err);b.disabled=false;b.textContent="📨 Send Inquiry";alert("The inquiry was not sent. Check your internet and try again.")}}};
   const thanks=()=>{m.body.innerHTML=`<div class="admty"><div>🎉</div><h4>Thank you for choosing<br>Makeeezy Academy!</h4><p>Thank you, ${esc(name)}, for choosing the <b>Best Innovative Coaching</b> in Prayagraj.</p>
       <p>We have received your Class ${cls} inquiry. Our teacher will contact you.</p>
@@ -3559,7 +3675,7 @@ async function openCourse(st,pick){
   if(!pick&&on.length>1){const c=modal(`<h3>💻 Computer Course</h3>`);on.forEach((p,i)=>c.body.append(btn("▶ Course "+(i+1),"btn-primary placebtn",()=>window.mkStep(c,()=>openCourse(st,p.list)))));return}
   const list=pick||on[0].list,store=`mk_course_${code}_${list}`;
   const report=()=>ids.length&&setDoc(doc(db,"courseProgress",code),{code,list:{[list]:{done:Math.min(max,ids.length),total:ids.length}},done:Math.min(max,ids.length),total:ids.length,at:Date.now()},{merge:true}).catch(e=>console.warn("progress",e));
-  let max=+localStorage.getItem(store)||0,cur=max,ids=[],player;
+let max=0,cur=0,ids=[],player;try{const progress=(await getDoc(doc(db,"courseProgress",code))).data();max=Number(progress?.list?.[list]?.done)||0;cur=max}catch{}
   const m=modal(`<h3>💻 Computer Course</h3><div class="vbox"><div id="yt"></div><button type="button" class="vexit">✕ Close</button></div><button type="button" class="btn-gold vgo">⛶ Landscape / Full screen</button><div id="vids" class="mxrow">Loading...</div>`);
   m.onclose=()=>player?.destroy();
   // Rotate CSS se hota hai, isliye purane app aur auto-rotate band hone par bhi chalta hai
@@ -3571,7 +3687,7 @@ async function openCourse(st,pick){
     onReady:()=>{player.cuePlaylist({listType:"playlist",list});
       const t=setInterval(()=>{const p=player.getPlaylist?.();if(!m.isConnected)return clearInterval(t);
         if(p?.length){clearInterval(t);ids=p;cur=Math.min(cur,p.length-1);player.cueVideoById(ids[cur]);paint();report()}},500)},
-    onStateChange:e=>{if(e.data===0&&ids.length){max=Math.max(max,cur+1);localStorage.setItem(store,max);paint();report()}}
+    onStateChange:e=>{if(e.data===0&&ids.length){max=Math.max(max,cur+1);paint();report()}}
   }});
 }
 
@@ -3816,19 +3932,19 @@ let pins={};
 function drawAll(){
   const l=[...students].sort((a,b)=>String(a.name).localeCompare(String(b.name),"en",{sensitivity:"base"}));
   $("allStuN").textContent=l.length;
-  $("allStuList").innerHTML=l.map(s=>`<li><b>${esc(s.name)}</b><span>${esc(s.cls)} · Code: ${esc(s.code)} · PIN: ${esc(pins[s.code]||(s.pinHash?"set (save again to see)":"not set"))}</span></li>`).join("");
+  $("allStuList").innerHTML=l.map(s=>`<li><b>${esc(s.name)}</b><span>${esc(s.cls)} · Code: ${esc(s.code)}</span></li>`).join("");
 }
-$("allStu").addEventListener("toggle",async()=>{
-  if(!$("allStu").open)return;
-  try{const q=await getDocs(collection(db,"studentPins"));pins=Object.fromEntries(q.docs.map(d=>[d.id,d.data().pin]));drawAll()}catch(e){console.warn("pins",e)}
-});
-/* ---------- 7 din purani doubt photo hatao (text rehta hai) ---------- */
-const WEEK=7*864e5;
-async function cleanPhotos(){
-  try{const s=await getDocs(query(collection(db,"doubts"),where("img","!=","")));
-    for(const d of s.docs)if(Date.now()-d.data().at>WEEK)await updateDoc(doc(db,"doubts",d.id),{img:""});
-  }catch(e){console.warn("photo cleanup",e)}
-}
+function cleanPhotos(){}
+
+
+
+
+
+
+
+
+
+
 /* ---------- INTERNET BAND ---------- */
 function net(){
   const on=navigator.onLine,dot=$("syncDot");
@@ -3915,7 +4031,7 @@ const weekday=d=>new Date(d+"T12:00:00+05:30").toLocaleDateString("en-IN",{weekd
 const clockTime=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"}):"Time not recorded";
 /* The tablet saves only Present; the server's last-write time of that record is the arrival time. Keep it in t.<date>. */
 async function saveTimes(){
-  const u=auth.currentUser;if(!u)return;
+const u=auth.currentUser;if(!u||$("teacherView").classList.contains("hidden"))return;
   const token=await u.getIdToken(),base=`https://firestore.googleapis.com/v1/projects/${db.app.options.projectId}/databases/(default)/documents/attendance?pageSize=300`;
   let page="";
   do{const r=await(await fetch(base+page,{headers:{Authorization:"Bearer "+token}})).json();
@@ -3927,13 +4043,13 @@ async function saveTimes(){
 /* Management present: device par rakho, teacher login hote hi cloud par bhejo */
 const staffQ=()=>{try{return JSON.parse(localStorage.getItem("mk_staff_q"))||[]}catch(e){return[]}};
 async function staffSync(){
-  if(!auth.currentUser)return;
-  for(const q of staffQ()){
+if(!auth.currentUser||$("teacherView").classList.contains("hidden"))return;
+  for(const q of staffQ()){if(!confirm("Confirm staff attendance for "+q.id+" on "+q.date+"?"))continue;
     try{await setDoc(doc(db,"attendance","STAFF-"+q.id),{d:{[q.date]:1},t:{[q.date]:q.at}},{merge:true})}catch(e){console.warn("staff",e);return}
     localStorage.setItem("mk_staff_q",JSON.stringify(staffQ().filter(x=>!(x.id===q.id&&x.date===q.date))));
   }
 }
-window.mkStaffMark=id=>{const date=today(),l=staffQ();if(!l.some(x=>x.id===id&&x.date===date))l.push({id,date,at:Date.now()});localStorage.setItem("mk_staff_q",JSON.stringify(l));staffSync()};
+window.mkStaffMark=id=>{if($("teacherView").classList.contains("hidden"))return;const date=today(),l=staffQ();if(!l.some(x=>x.id===id&&x.date===date))l.push({id,date,at:Date.now()});localStorage.setItem("mk_staff_q",JSON.stringify(l));staffSync()};
 new MutationObserver(staffSync).observe($("teacherView"),{attributes:true,attributeFilter:["class"]});setInterval(staffSync,6e4);
 /* tablet par director ko bachchon ki attendance ka card */
 if(/MkKiosk/.test(navigator.userAgent)||(window.MkApp||/; wv\)/.test(navigator.userAgent))&&Math.min(screen.width,screen.height)>=600)$("teacherChooser").querySelector(".chooser-card").parentElement.append(card("🗓️","Attendance","Daily attendance",openAttendance));
@@ -4244,7 +4360,7 @@ const openShare=()=>{$("chooseExpenseBtn").click();const g=document.querySelecto
 more.onclick=()=>{
   const m=document.createElement("div");m.className="mx";m.innerHTML='<div><button type="button" class="x btn-secondary btn-sm">✕</button><section><h3>More</h3><div class="moregrid"></div></section></div>';
   m.querySelector(".x").onclick=()=>m.remove();const box=m.querySelector(".moregrid");
-  for(const[label,icon,c,fn]of[["Attendance PIN","lock",V,()=>window.mkPinsTab()],["Upload to Tab","folder",B,()=>window.mkPoster()],["Class Timing History","clock",C,()=>window.mkClass()],["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student PINs","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
+  for(const[label,icon,c,fn]of[["Student access","lock",V,()=>window.mkPinsTab()],["Upload to Tab","folder",B,()=>window.mkPoster()],["Class Timing History","clock",C,()=>window.mkClass()],["Today's Attendance","clock",G,()=>window.mkPick()],["Academic Extras","star",V,()=>find("Extras")?.click()],["Profit Share","money",G,openShare],["AI Doubt History","bot",V,()=>find("Doubt")?.click()],["App Usage","clock",C,()=>find("Usage")?.click()],["Notice History","doc",A,()=>$("openNoticeHistoryBtn").click()],["Attendance History","clock",B,()=>window.mkAttHistory()],["Payment Proofs","inbox",G,()=>window.mkProofs()],["Student access","lock",V,()=>window.mkPins()],["Download Backup","folder",C,()=>window.mkBackup()]]){
     const b=document.createElement("button");b.type="button";b.append(svg(icon,c),document.createTextNode(" "+label));b.onclick=()=>window.mkStep(m,fn);box.append(b)}
   document.body.append(m);
 };
@@ -4358,7 +4474,7 @@ const RULES=[[/^Excellent, (.*)! You are among the top performers\. Keep it up!$
  [/^Class is live$/,"कक्षा लाइव चल रही है"],[/^Class is off$/,"अभी कक्षा बंद है"],[/^Please join your class now\.$/,"कृपया अभी अपनी कक्षा में आइए।"],[/^Parent: /,"अभिभावक: "],[/^Receipt /,"रसीद "],[/^Test: /,"टेस्ट: "],[/^Personality Dev: /,"व्यक्तित्व विकास: "],[/^By /,"द्वारा "],[/• By /,"• द्वारा "],[/Remark: /,"टिप्पणी: "],[/^Class (\d+)/,"कक्षा $1"],
  [/^(.*) ji, aapki baat hamare liye zaroori hai\. Likhiye ya bolkar likhwaiye\.$/,"$1 जी, आपकी बात हमारे लिए ज़रूरी है। लिखिए या बोलकर लिखवाइए।","$1, your message matters to us. Type it or speak it."]];
 const seen=new WeakMap();let lang=localStorage.getItem("mk_lang")==="hi"?"hi":"en";
-const student=()=>{try{return["parent","monthly"].includes(JSON.parse(localStorage.getItem("mk_all_session")).role)}catch(e){return false}};
+const student=()=>{try{return["parent","monthly"].includes(JSON.parse(sessionStorage.getItem("mk_all_session")).role)}catch(e){return false}};
 function conv(text,on){
   const m=text.match(/^([^A-Za-z0-9\u0900-\u097F—(]*)([\s\S]*?)(\s*)$/),core=m[2];if(!core)return text;
   const map=on&&lang==="hi"?HI:EN;let out=map.get(core);
@@ -4444,7 +4560,7 @@ const $=i=>document.getElementById(i),card=document.querySelector(".lock-card");
 document.body.classList.add("tab");
 const logo=new Image();logo.id="tabLogo";logo.src="assets/icon-512.png?v=2";logo.alt="Makeeezy Academy";card.prepend(logo);
 const b=document.createElement("button");b.type="button";b.id="mgmtBtn";b.className="btn-secondary";b.textContent="Management Login";
-$("teacherSubmitBtn").after(b);
+document.getElementById('teacherView').prepend(b);b.textContent='Staff attendance';
 /* director login hi dikhe */
 const force=()=>{if($("teacherLoginForm").classList.contains("hidden"))$("tabTeacher").click()};
 new MutationObserver(force).observe($("teacherLoginForm"),{attributes:true,attributeFilter:["class"]});setTimeout(force);

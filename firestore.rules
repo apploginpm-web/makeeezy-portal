@@ -1,91 +1,179 @@
 rules_version = '2';
+// Private academy register. Migration never grants public access to the register.
+// makeeezy/sharedState: legacy staff-only lists plus a revision, actor and immutable history reference.
+// historyV2: previous register state, positive new revision, actor, server time, reason. No edits/deletes.
+// studentLinks/{CCnnnn}: staff-bound uid and enabled flag. studentViews: one student's projected lists.
+// copyLinks/{chunk}: code and enabled flag. testCopies: bounded base64 data only.
+// attendance: code or staff ID, date maps d/t. attendanceHistoryV2: append-only snapshots.
+// quizPhones and doubts: bounded submissions. Scores here are unverified practice data.
+// courseProgress: private progress hints. Official reports and quizBoard are written by trusted backend only.
+// payProofs: immutable image and code. Staff may mark reviewed. Payment can only be posted by staff.
+// All other data is denied. The Admin SDK is subject to IAM and is not controlled by these rules.
 service cloud.firestore {
-  match /databases/{database}/documents {
-    function isTeacher() {
-      return request.auth != null && request.auth.uid in
-        ['hsogxOrsvUhdJuz886rBUcGL11n1', 'y5Vmf0MusvWea18YNolUFJIRGgC3'];
-    }
-    // Tablet ke panel PIN: tablet likhta hai, sirf teacher dekhte hain.
-    match /tabletPins/main {
-      allow get: if isTeacher();
-      allow create, update: if request.resource.data.keys().hasOnly(['s','m'])
-                    && request.resource.data.get('s', '').matches('([0-9]{4})?')
-                    && request.resource.data.get('m', '').matches('([0-9]{4})?');
-    }
-    function tabletDoc(code) {
-      return code.matches('CC[0-9]{4}|STAFF-(SATYAM|PRIYANSHU|SARVESH)')
-             && request.resource.data.keys().hasOnly(['d', 't']);
-    }
-    match /makeeezy/sharedState {
-      allow get: if true;
-      allow create, update: if isTeacher();
-    }
-    // Student PIN: sirf teacher dekh aur badal sakta hai.
-    match /studentPins/{code} {
-      allow read, write: if isTeacher();
-    }
-    // Monthly test ki checked copy (PDF ke tukde).
-    match /testCopies/{id} {
-      allow get: if true;
-      allow create, update, delete: if isTeacher();
-    }
-    // Fee payment screenshot: students send, only teachers read or remove.
-    match /payProofs/{id} {
-      allow read, delete: if isTeacher();
-      allow create: if request.resource.data.keys().hasOnly(['code','name','img','at'])
-                    && request.resource.data.img is string && request.resource.data.img.size() <= 300000;
-    }
-    match /quizBoard/{id} {
-      allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['g','id','name','tail','score','at'])
-                    && request.resource.data.name is string && request.resource.data.name.size() <= 30
-                    && request.resource.data.score is int && request.resource.data.score <= 25;
-    }
-    match /quizPhones/{id} {
-      allow read: if isTeacher();
-      allow create: if request.resource.data.keys().hasOnly(['name','phone','code','cls','sub','ch','score','total','at','group','pid','topics']);
-    }
-    match /quizSets/{id} {
-      allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['q','at'])
-                    && request.resource.data.q is list && request.resource.data.q.size() in [10, 25];
-    }
-    match /chapters/{id} {
-      allow read: if true;
-      allow create, update: if isTeacher() && request.resource.data.keys().hasOnly(['list']);
-    }
-    match /doubts/{id} {
-      allow read: if isTeacher();
-      allow create: if request.resource.data.keys().hasOnly(['code','name','cls','q','a','img','at'])
-                    && request.resource.data.q.size() <= 1000 && request.resource.data.a.size() <= 8000
-                    && request.resource.data.img.size() < 90000;
-      // Teacher sirf purani photo khali kar sakta hai; text nahi badal sakta.
-      allow update: if isTeacher() && request.resource.data.img == ''
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['img']);
-    }
-    match /courseProgress/{code} {
-      allow read: if isTeacher();
-      allow create, update: if request.resource.data.keys().hasOnly(['code','list','done','total','at'])
-                    && request.resource.data.code == code
-                    && request.resource.data.done is int && request.resource.data.total is int
-                    && request.resource.data.total <= 500 && request.resource.data.done <= request.resource.data.total;
-    }
-    match /attendance/{code} {
-      allow get: if true;
-      allow list, delete: if isTeacher();
-      // Tablet bina login ke: sirf maane hue code, ek baar me ek tarikh, purani tarikh hata nahi sakta.
-      allow create: if isTeacher() || (tabletDoc(code)
-                    && request.resource.data.d is map && request.resource.data.d.size() == 1);
-      allow update: if isTeacher() || (tabletDoc(code)
-                    && request.resource.data.d is map
-                    && request.resource.data.d.keys().hasAll(resource.data.get('d', {}).keys())
-                    && request.resource.data.d.diff(resource.data.get('d', {})).affectedKeys().size() <= 1);
-    }
-    match /chapterReport/{code} {
-      allow get: if true;
-      allow list: if isTeacher();
-      allow create, update: if request.resource.data.keys().hasOnly(['t']) && request.resource.data.t is map
-                    && request.resource.data.t.size() <= 200;
-    }
+ match /databases/{database}/documents {
+  function signed(){return request.auth != null;}
+  function staff(){return signed() && request.auth.uid in ['hsogxOrsvUhdJuz886rBUcGL11n1','y5Vmf0MusvWea18YNolUFJIRGgC3'];}
+  function freshStaff(){return staff() && request.auth.token.auth_time * 1000 > request.time.toMillis() - 300000;}
+  function code(c){return c is string && c.matches('CC[0-9]{4}');}
+  function owned(c){
+    return signed() && code(c)
+     && get(/databases/$(database)/documents/studentLinks/$(c)).data.enabled==true
+     && get(/databases/$(database)/documents/studentLinks/$(c)).data.uid==request.auth.uid;
   }
+  function only(x,k){return x.keys().hasOnly(k)&&x.keys().hasAll(k);}
+  function txt(x,n){return x is string && x.size()>0 && x.size()<=n;}
+  function stamp(x){return x is int && x>request.time.toMillis()-600000 && x<request.time.toMillis()+600000;}
+  function userID(x){return txt(x,128);}
+  function validRegister(x){
+   return x.keys().hasOnly(['teacherPinsV3','fees','pendingFees','pendingExpDeletes','pendingExpAdds','pendingMarkDeletes',
+    'pendingStudentDeletes','expenses','notifications','marks','notices','monthlyRecords','monthlyTestEnabled','customSections',
+    'updatedAt','addon_site','addon_bank','addon_quiz','addon_inqSeen','addon_adm','uniDel','uniHidden','v2Revision','v2History','v2Actor'])
+    && x.fees is list && x.fees.size()<=400 && x.marks is list && x.marks.size()<=5000
+    && x.monthlyRecords is list && x.monthlyRecords.size()<=3000
+    && x.monthlyTestEnabled is bool && x.notices is list && x.notices.size()<=1000
+    && x.get('addon_site',{}) is map && x.get('expenses',[]) is list
+    && x.v2Actor==request.auth.uid && x.v2Revision is int && x.v2Revision==resource.data.get('v2Revision',0)+1
+    && x.v2History is string && x.v2History.matches('[A-Za-z0-9]{20}')
+    && !exists(/databases/$(database)/documents/historyV2/$(x.v2History))
+    && getAfter(/databases/$(database)/documents/historyV2/$(x.v2History)).data.revision==x.v2Revision;
+  }
+  match /makeeezy/sharedState {
+    allow get: if staff();
+    allow update: if staff() && validRegister(request.resource.data);
+  }
+  match /historyV2/{h} {
+    function validHistory(x){
+     return only(x,['state','actor','at','reason','revision']) && x.actor==request.auth.uid && x.at==request.time
+     && x.reason in ['edit','sync','restore','review'] && x.revision is int && x.state is map
+     && x.state==get(/databases/$(database)/documents/makeeezy/sharedState).data
+     && x.revision==x.state.get('v2Revision',0)+1
+     && getAfter(/databases/$(database)/documents/makeeezy/sharedState).data.v2History==h;
+    }
+    allow read: if staff();
+    allow create: if staff() && validHistory(request.resource.data);
+  }
+  match /studentLinks/{c} {
+    function validLink(x){return code(c) && only(x,['uid','enabled']) && userID(x.uid) && x.enabled is bool && (!x.enabled || x.uid!='revoked');}
+    allow get: if staff();
+    allow create,update: if staff() && validLink(request.resource.data) && (!request.resource.data.enabled || freshStaff());
+  }
+  match /studentViews/{c} {
+    function validView(x){
+     return code(c) && x.code==c && ((only(x,['code','disabled']) && x.disabled==true)
+      || (only(x,['code','fees','marks','monthlyRecords','monthlyTestEnabled','notices','customSections','addon_site'])
+       && x.fees is list && x.fees.size()==1 && x.fees[0].code==c
+       && x.fees[0].keys().hasOnly(['code','addedBy','name','cls','status','amount','paidAt','payMode','paidByPartner','approvedBy','paidMonth','receipts','classRank','rankMonth'])
+       && x.fees[0].status in ['Paid','Unpaid'] && x.fees[0].amount is number && x.fees[0].amount>=0
+       && x.fees[0].amount<=1000000 && x.marks is list && x.marks.size()<=1000
+       && x.monthlyRecords is list && x.monthlyRecords.size()<=300 && x.monthlyTestEnabled is bool
+       && x.notices is list && x.notices.size()<=1000 && x.customSections is list && x.customSections.size()<=250
+       && x.addon_site is map && x.addon_site.keys().hasOnly(['buttons','live','liveSince','courseOn','access','list','lists'])));
+    }
+    allow get: if staff() || (owned(c) && resource.data.code==c && resource.data.get('disabled',false)==false);
+    allow create,update: if staff() && validView(request.resource.data);
+  }
+  match /eventsV2/{id} {
+    allow read: if staff();
+    allow create: if freshStaff() && only(request.resource.data,['actor','action','at','code'])
+      && request.resource.data.actor==request.auth.uid && request.resource.data.at==request.time
+      && code(request.resource.data.code) && request.resource.data.action in ['issue','revoke'];
+  }
+  match /copyLinks/{key} {
+    function valid(x){return only(x,['code','enabled']) && code(x.code) && x.enabled is bool;}
+    allow get: if staff();
+    allow create,update: if staff() && valid(request.resource.data);
+  }
+  match /testCopies/{key} {
+    function canSee(){
+     let link=get(/databases/$(database)/documents/copyLinks/$(key)).data;
+     return link.enabled==true && owned(link.code);
+    }
+    allow get: if staff() || (signed() && canSee());
+    allow create: if staff() && only(request.resource.data,['data']) && txt(request.resource.data.data,550000);
+  }
+  match /payProofs/{id} {
+    function validProof(x){
+     return x.keys().hasOnly(['code','name','img','at','reviewed','reviewer','reviewedAt'])
+      && code(x.code) && txt(x.name,100) && txt(x.img,300000)
+      && x.img.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+') && x.at is int;
+    }
+    allow read: if staff();
+    allow create: if only(request.resource.data,['code','name','img','at']) && validProof(request.resource.data)
+      && owned(request.resource.data.code) && stamp(request.resource.data.at)
+      && request.resource.data.name==get(/databases/$(database)/documents/studentViews/$(request.resource.data.code)).data.fees[0].name;
+    allow update: if staff() && validProof(request.resource.data)
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reviewed','reviewer','reviewedAt'])
+      && resource.data.get('reviewed',false)==false && request.resource.data.reviewed==true
+      && request.resource.data.reviewer==request.auth.uid && request.resource.data.reviewedAt==request.time;
+  }
+  match /attendance/{c} {
+    function valid(x){
+      return (code(c)||c.matches('STAFF-(SATYAM|PRIYANSHU|SARVESH)')) && x.keys().hasOnly(['d','t','history'])
+        && x.d is map && x.d.size()<=6000 && x.get('t',{}) is map && x.get('t',{}).size()<=6000
+        && x.history.matches('[A-Za-z0-9]{20}')
+        && !exists(/databases/$(database)/documents/attendanceHistoryV2/$(x.history))
+        && getAfter(/databases/$(database)/documents/attendanceHistoryV2/$(x.history)).data.code==c;
+    }
+    allow get: if staff() || owned(c);
+    allow list: if staff();
+    allow create,update: if staff() && valid(request.resource.data);
+  }
+  match /attendanceHistoryV2/{id} {
+    allow read: if staff();
+    allow create: if staff() && only(request.resource.data,['actor','at','code','state'])
+       && request.resource.data.at==request.time && request.resource.data.actor==request.auth.uid
+       && txt(request.resource.data.code,40) && request.resource.data.state is map && request.resource.data.state.size()<=4
+       && getAfter(/databases/$(database)/documents/attendance/$(request.resource.data.code)).data.history==id
+       && (!exists(/databases/$(database)/documents/attendance/$(request.resource.data.code))
+           || request.resource.data.state==get(/databases/$(database)/documents/attendance/$(request.resource.data.code)).data);
+  }
+  match /tabletPins/main {allow get: if staff();}
+  match /chapters/{id} {
+    function valid(x){return only(x,['list']) && x.list is list && x.list.size()>0 && x.list.size()<=60;}
+    allow get: if signed();
+    allow create,update: if staff() && valid(request.resource.data);
+  }
+  match /quizSets/{id} {
+    allow get: if signed();
+    allow create: if staff() && only(request.resource.data,['q','at']) && request.resource.data.q is list
+     && request.resource.data.q.size() in [10,25] && stamp(request.resource.data.at);
+  }
+  match /quizBoard/{id} {allow read: if staff();}
+  match /approvedBoard/{id} {allow read: if signed();}
+  match /quizPhones/{id} {
+    function validSubmission(x){
+     return x.keys().hasOnly(['code','name','phone','cls','sub','ch','score','total','at','group','pid','topics','verified'])
+      && txt(x.name,100) && txt(x.group,300) && stamp(x.at) && (txt(x.cls,30) || (x.cls is int && x.cls>=1 && x.cls<=12))
+      && ((x.group=='admission' && only(x,['name','phone','cls','at','group']) && x.phone is string && x.phone.matches('[6-9][0-9]{9}'))
+      || (x.group=='usage' && only(x,['code','name','cls','sub','total','at','group']) && owned(x.code) && txt(x.sub,80) && x.total is int && x.total>=5 && x.total<=3600)
+      || (x.group=='advice' && only(x,['name','code','cls','topics','at','group']) && owned(x.code) && txt(x.topics,3000))
+      || (!(x.group in ['admission','usage','advice']) && only(x,['name','code','cls','sub','ch','score','total','at','group','pid','verified'])
+          && owned(x.code) && x.verified==false && txt(x.pid,64) && txt(x.sub,100) && txt(x.ch,180)
+          && x.score is int && x.score>=0 && x.total in [10,25] && x.score<=x.total));
+    }
+    allow read: if staff();
+    allow create: if signed() && validSubmission(request.resource.data);
+  }
+  match /doubts/{id} {
+    function valid(x){
+      return only(x,['code','name','cls','q','a','img','at']) && txt(x.name,100)
+      && (txt(x.cls,30) || (x.cls is int && x.cls>=1 && x.cls<=12))
+      && txt(x.q,1000) && x.a is string && x.a.size()<=8000 && x.img is string && x.img.size()<90000
+      && (x.img==''||x.img.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')) && stamp(x.at);
+    }
+    allow read: if staff();
+    allow create: if owned(request.resource.data.code) && valid(request.resource.data);
+  }
+  match /courseProgress/{c} {
+    function valid(x){
+      return only(x,['code','list','done','total','at']) && x.code==c && stamp(x.at) && x.list is map
+       && x.list.size()<=100 && x.done is int && x.total is int && x.done>=0 && x.total>=1 && x.total<=500 && x.done<=x.total;
+    }
+    allow get: if staff() || owned(c);
+    allow list: if staff();
+    allow create,update: if (staff() || (owned(c) && get(/databases/$(database)/documents/studentViews/$(c)).data.addon_site.access.course==c)) && valid(request.resource.data);
+  }
+  match /chapterReport/{c} {allow get: if owned(c)||staff();allow list: if staff();}
+  match /{rest=**} {allow read, write: if false;}
+ }
 }

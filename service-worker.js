@@ -1,6 +1,22 @@
-const CACHE_NAME = "makeeezy-academy-v49-private-1";
-const APP_SHELL = ["./", "./index.html", "./manifest.json", "./assets/icon-192.png", "./assets/icon-512.png?v=2", "./assets/staff-satyam.jpg", "./assets/staff-priyanshu.jpg", "./assets/staff-sarvesh.webp"];
-self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("makeeezy-academy-") && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim())); });
-self.addEventListener("fetch", event => { const request = event.request; if (request.method !== "GET") return; const url = new URL(request.url); if (url.origin !== self.location.origin) return; if (url.pathname.includes("/data/") || url.pathname.endsWith("status.html")) { event.respondWith(fetch(request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE_NAME).then(c => c.put(request, copy)); } return r; }).catch(() => caches.match(request))); return; } if (request.mode === "navigate") { event.respondWith(fetch(request).then(response => { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy)); return response; }).catch(() => caches.match("./index.html"))); return; } event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => { if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); } return response; }))); });
-self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(clients.openWindow('./')); });
+// Cache only public static assets. A failed login or private read never falls back to old data.
+const CACHE='makeeezy-academy-public-50';
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ for(const k of await caches.keys())if(k.startsWith('makeeezy-academy-')&&k!==CACHE)await caches.delete(k);
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+ const r=e.request, u=new URL(r.url);
+ if(r.method!=='GET'||u.origin!==self.location.origin||r.headers.has('Authorization'))return;
+ const assets=new URL('assets/',self.registration.scope);
+ if(!u.href.startsWith(assets.href)||!/[.](png|webp|jpg|js)$/i.test(u.pathname)||u.search)return;
+ e.respondWith((async()=>{
+  const c=await caches.open(CACHE);
+  try{
+   const result=await fetch(r);
+   if(result.ok&&result.type==='basic'&&!result.redirected)await c.put(r,result.clone());
+   return result;
+  }catch(e){return await c.match(r)||Response.error();}
+ })());
+});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.openWindow('./'))});

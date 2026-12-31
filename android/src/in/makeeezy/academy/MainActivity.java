@@ -21,6 +21,57 @@ public class MainActivity extends Activity {
   private android.view.View full;
   private WebChromeClient.CustomViewCallback fullDone;
 
+  private WebMessagePort savePort;
+  private static final String HOST = "apploginpm-web.github.io";
+  private boolean origin(Uri u) {
+    return u != null && "https".equalsIgnoreCase(u.getScheme()) && HOST.equalsIgnoreCase(u.getHost())
+        && (u.getPort() == -1 || u.getPort() == 443) && u.getUserInfo() == null;
+  }
+  private boolean trusted(String url) {
+    if (url == null) return false;
+    Uri u = Uri.parse(url);
+    return origin(u) && ("/makeeezy-portal/".equals(u.getEncodedPath()) ||
+        "/makeeezy-portal/index.html".equals(u.getEncodedPath()));
+  }
+  private void closePort() {
+    if (savePort != null) { try { savePort.close(); } catch (Exception ignored) {} savePort = null; }
+  }
+  private void initPort(WebView v) {
+    closePort();
+    if (Build.VERSION.SDK_INT < 29 || !trusted(v.getUrl())) return;
+    WebMessagePort[] pair = v.createWebMessageChannel();
+    final WebMessagePort port = pair[0];
+    savePort = port;
+    port.setWebMessageCallback(new WebMessagePort.WebMessageCallback(){
+      public void onMessage(WebMessagePort p, WebMessage message) {
+        if (p!=savePort || !trusted(web.getUrl()) || message.getData()==null || message.getData().length()>8100000) return;
+        try {
+          org.json.JSONObject x=new org.json.JSONObject(message.getData());
+          final String data=x.getString("data"), name=x.getString("name"), type=x.getString("type");
+          if (!(("image/png".equals(type) && name.endsWith(".png")) ||
+              ("text/csv".equals(type) && name.endsWith(".csv"))) || name.length()>120) return;
+          new android.app.AlertDialog.Builder(MainActivity.this)
+              .setTitle("Save private file?").setMessage("Save "+name+" to Downloads on this device?")
+              .setNegativeButton("Cancel",null).setPositiveButton("Save",new DialogInterface.OnClickListener(){public void onClick(DialogInterface dialog,int which){
+                if(p==savePort && trusted(web.getUrl())){
+                  boolean ok=new Saver().save(data,name,type);
+                  android.widget.Toast.makeText(MainActivity.this,ok?"Saved to Downloads":"Could not save",android.widget.Toast.LENGTH_SHORT).show();
+                }
+              }}).show();
+        } catch (Exception ignored) {}
+      }
+    });
+    v.evaluateJavascript("(function(){const listen=e=>{if(e.data!=='mk-port'||e.ports.length!==1||e.source!==null)return;window.removeEventListener('message',listen);const p=e.ports[0];window.MkApp={save:(data,name,type)=>{p.postMessage(JSON.stringify({data,name,type}));return true},confirmSave:true}};window.addEventListener('message',listen)})();", new ValueCallback<String>(){public void onReceiveValue(String val){
+      if (port==savePort && trusted(v.getUrl()))
+        v.postWebMessage(new WebMessage("mk-port",new WebMessagePort[]{pair[1]}),Uri.parse("https://"+HOST));
+    }});
+  }
+  @Override protected void onDestroy() {
+    closePort();
+    if (web!=null) {web.stopLoading();web.destroy();}
+    super.onDestroy();
+  }
+
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     web = new WebView(this);
@@ -31,12 +82,32 @@ public class MainActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false);
 
-    if (Build.VERSION.SDK_INT >= 29) web.addJavascriptInterface(new Saver(), "MkApp");
+    s.setAllowContentAccess(false);
+    s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    s.setJavaScriptCanOpenWindowsAutomatically(false);
+    s.setSafeBrowsingEnabled(true);
+    s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+    WebView.setWebContentsDebuggingEnabled(false);
+    getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
 
     web.setWebViewClient(new WebViewClient() {
-      @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
-        if (url.startsWith(HOME)) return false;
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (ActivityNotFoundException ignored) { }
+      @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){
+        closePort();
+        if (micRequest!=null){micRequest.deny();micRequest=null;}
+      }
+      @Override public void onPageFinished(WebView view,String url){
+        if(trusted(url) && trusted(view.getUrl()))initPort(view);
+      }
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        Uri u=r.getUrl();
+        if (!r.isForMainFrame()) return !"https".equalsIgnoreCase(u.getScheme());
+        if (trusted(u.toString())) return false;
+        if (!r.hasGesture()) return true;
+        String scheme=u.getScheme();
+        if ("https".equalsIgnoreCase(scheme) || "tel".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme)){
+          try {startActivity(new Intent(Intent.ACTION_VIEW,u).addCategory(Intent.CATEGORY_BROWSABLE));}
+          catch (ActivityNotFoundException ignored){}
+        }
         return true;
       }
       @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
@@ -62,14 +133,18 @@ public class MainActivity extends Activity {
         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
       }
       @Override public void onPermissionRequest(PermissionRequest r) {
-        boolean ours = HOME.startsWith(r.getOrigin().toString());
+        boolean ours = origin(r.getOrigin()) && trusted(web.getUrl()) && micRequest == null;
         boolean audio = false;
         for (String x : r.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)) audio = true;
         if (!ours || !audio) { r.deny(); return; }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) grantMic(r);
         else { micRequest = r; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2); }
       }
+      @Override public void onPermissionRequestCanceled(PermissionRequest r) {
+        if(micRequest==r)micRequest=null;
+      }
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+        if (!trusted(v.getUrl())) return false;
         if (files != null) files.onReceiveValue(null);
         files = cb;
         photo = null;
@@ -104,8 +179,8 @@ public class MainActivity extends Activity {
   }
 
   // Receipt aur backup ko Downloads folder me save karta hai (sirf PNG/CSV).
-  public class Saver {
-    @JavascriptInterface public boolean save(String base64, String name, String mime) {
+  private class Saver {
+    private boolean save(String base64, String name, String mime) {
       if (base64 == null || base64.length() > 8000000 || !("image/png".equals(mime) || "text/csv".equals(mime))) return false;
       try {
         ContentValues v = new ContentValues();
@@ -118,15 +193,9 @@ public class MainActivity extends Activity {
     }
   }
 
-  private void grantMic(PermissionRequest r) { r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); }
+  private void grantMic(PermissionRequest r) { if(!trusted(web.getUrl()) || !origin(r.getOrigin())){r.deny();return;} r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); }
 
-  // Login student ka code yaad rakhte hain, taaki app band hone par uski fee jaanch sakein.
   @Override protected void onPause() {
-    web.evaluateJavascript("(()=>{try{const s=JSON.parse(localStorage.getItem('mk_all_session'));return s&&s.role==='parent'?String(s.code):''}catch(e){return ''}})()",
-        new ValueCallback<String>() { public void onReceiveValue(String v) {
-          if (v == null || "null".equals(v)) return;
-          getSharedPreferences("n", MODE_PRIVATE).edit().putString("code", v.replace("\"", "")).apply();
-        }});
     super.onPause();
   }
 
@@ -148,6 +217,8 @@ public class MainActivity extends Activity {
     Uri[] picked = null;
     if (result == RESULT_OK) picked = photo != null ? new Uri[]{photo} : WebChromeClient.FileChooserParams.parseResult(result, data);
     else if (photo != null) getContentResolver().delete(photo, null, null);
+    if (!trusted(web.getUrl())) picked=null;
+    if (picked!=null) for (Uri u:picked) if(u==null || !"content".equalsIgnoreCase(u.getScheme())){picked=null;break;}
     files.onReceiveValue(picked);
     files = null;
   }
